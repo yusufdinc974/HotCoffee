@@ -8,7 +8,7 @@ Page {
     name: "agents"; icon: ""
     title: "Agents"
     blurb: "How your coding agents are drawn, and where they live."
-    keys: ["agents.style", "agents.children", "agents.workspace"]
+    keys: ["agents.style", "agents.children", "agents.workspace", "agents.approve", "agents.sound", "agents.show_done", "agents.quiet_minutes"]
 
     readonly property string style: Prefs.get("agents.style", "cafe")
 
@@ -97,6 +97,30 @@ Page {
             hint: "The workspace that shows the agents instead of windows."
             line: false
             Stepper { from: 1; to: 10; value: Prefs.get("agents.workspace", 2); onMoved: v => Prefs.set("agents.workspace", v) }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Allow or Deny on the desktop"
+            hint: "When an agent asks for permission, answer it from its cup or the island."
+            Toggle { on: Prefs.get("agents.approve", true); onToggled: v => Prefs.set("agents.approve", v) }
+        }
+        SettingRow {
+            title: "Chime"
+            hint: "A soft sound when an agent newly needs you or fails."
+            Toggle { on: Prefs.get("agents.sound", true); onToggled: v => Prefs.set("agents.sound", v) }
+        }
+        SettingRow {
+            title: "Show when one finishes"
+            hint: "The island opens for a moment when an agent is done."
+            Toggle { on: Prefs.get("agents.show_done", true); onToggled: v => Prefs.set("agents.show_done", v) }
+        }
+        SettingRow {
+            title: "Quiet after"
+            hint: "Minutes without a sign of life before a working agent is marked quiet."
+            line: false
+            Stepper { from: 1; to: 120; value: Prefs.get("agents.quiet_minutes", 10); onMoved: v => Prefs.set("agents.quiet_minutes", v) }
         }
     }
 }
