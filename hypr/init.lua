@@ -18,7 +18,7 @@ local defaults = {
     },
     keyboard = { layout = "us", variant = "" },
     look     = { gaps_in = 5, gaps_out = 12, border = 2, rounding = 14, blur = true },
-    apps     = { terminal = "kitty", files = "nautilus", browser = "xdg-open https://" },
+    apps     = { terminal = "kitty", files = "nautilus", browser = "firefox" },
 }
 
 local ok, generated = pcall(dofile, state)

@@ -43,7 +43,7 @@ DEFAULT_SETTINGS = {
     "theme": "lavender-haze",
     "keyboard": {"layout": "us", "variant": ""},
     "look": {"gaps_in": 5, "gaps_out": 12, "border": 2, "rounding": 14, "blur": True},
-    "apps": {"terminal": "kitty", "files": "nautilus", "browser": "xdg-open https://"},
+    "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
 }
 # Themes are shown in this order first; any others follow alphabetically.
 THEME_ORDER = ["lavender-haze", "sakura", "night", "ink"]
