@@ -61,7 +61,8 @@ hl.bind("Print",         run(cli .. " shot region"))
 hl.bind("SHIFT + Print", run(cli .. " shot screen"))
 
 -- Session
-hl.bind(mod .. " + SHIFT + E", run("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"), { desc = "Log out" })
+hl.bind(mod .. " + SHIFT + E", run(cli .. " power toggle"), { desc = "Power menu" })
+hl.bind(mod .. " + L",         run(cli .. " lock"),         { desc = "Lock the screen" })
 
 -- Laptop keys
 hl.bind("XF86AudioRaiseVolume",  run("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })

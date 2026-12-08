@@ -30,6 +30,9 @@ Singleton {
     readonly property bool agentsSound: agents.sound ?? true               // a chime when an agent needs you or fails
     readonly property var agentsHosts: String(agents.hosts ?? "").split(",").map(h => h.trim()).filter(h => h !== "")   // other machines to watch over ssh
     readonly property bool agentsShowDone: agents.show_done ?? true        // the island opens briefly when one finishes
+    readonly property bool lockEnabled: (all.lock ?? ({})).enabled ?? false             // off until you have tried your password once
+    readonly property string lockPamService: (all.lock ?? ({})).pamService ?? "login"   // a file in /etc/pam.d
+    readonly property bool lockOnSuspend: (all.power ?? ({})).lockOnSuspend ?? false    // lock before Suspend
 
     function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }
 
