@@ -13,6 +13,7 @@ ShellRoot {
             id: perScreen
             required property var modelData
             Bar    { screen: perScreen.modelData }
+            Desk   { screen: perScreen.modelData }
             Board  { id: board; screen: perScreen.modelData }
             Island { screen: perScreen.modelData; onOpenBoard: key => board.show(key) }
         }

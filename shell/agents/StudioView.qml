@@ -1,0 +1,112 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+
+// The Studio: every agent is a character on a big card. The face shows its
+// mood, the picture shows what it is doing, the line shows how far it got.
+Item {
+    id: root
+    signal picked(string key)
+    readonly property int columns: Math.max(1, Math.min(Agents.count, Math.floor(width / 320), 5))
+    readonly property int cardWidth: Math.min(380, (width - (columns - 1) * 22) / columns)
+
+    Flickable {
+        anchors.fill: parent
+        contentHeight: grid.height
+        clip: true
+        Grid {
+            id: grid
+            x: Math.max(0, (root.width - width) / 2)
+            y: Math.max(0, (root.height - height) / 2 - 30)
+            columns: root.columns
+            spacing: 22
+            Repeater {
+                model: Agents.sessions
+                Rectangle {
+                    id: card
+                    required property var modelData
+                    readonly property var s: modelData
+                    readonly property color tint: Agents.colorOf(s.state)
+                    width: root.cardWidth
+                    height: Math.min(560, root.height)
+                    radius: 26
+                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, hover.hovered ? 0.98 : 0.92)
+                    border.width: s.state === "needs" ? 2 : 1
+                    border.color: s.state === "needs" ? Theme.needs : Theme.outline
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 20
+                        spacing: 0
+
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 160
+                            Robot { anchors.centerIn: parent; state_: card.s.state }
+                        }
+                        Text {
+                            Layout.fillWidth: true; Layout.topMargin: 6
+                            horizontalAlignment: Text.AlignHCenter
+                            text: Agents.label(card.s.agent)
+                            font.family: Theme.uiFont; font.pixelSize: 19; font.weight: Font.DemiBold
+                            color: Theme.text
+                        }
+                        Text {
+                            Layout.fillWidth: true; Layout.topMargin: 2
+                            horizontalAlignment: Text.AlignHCenter
+                            text: (card.s.project || "no project") + (card.s.branch ? " · " + card.s.branch : "")
+                            elide: Text.ElideRight
+                            font.family: Theme.uiFont; font.pixelSize: 13
+                            color: Theme.muted
+                        }
+
+                        // What it is doing right now
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.topMargin: 18
+                            implicitHeight: nowBox.implicitHeight + 32
+                            radius: 18
+                            color: Qt.rgba(card.tint.r, card.tint.g, card.tint.b, 0.14)
+                            ColumnLayout {
+                                id: nowBox
+                                x: 16; y: 16; width: parent.width - 32
+                                spacing: 10
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: Agents.nowOf(card.s).icon
+                                    font.family: Theme.iconFont; font.pixelSize: 38
+                                    color: card.tint
+                                }
+                                NowText { session: card.s; centered: true; Layout.fillWidth: true }
+                                RowLayout {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    visible: card.s.state === "needs" && card.s.window !== ""
+                                    PillButton {
+                                        text: "Answer in terminal"; primary: true; tint: Theme.needs
+                                        onPressed: Agents.focusWindow(card.s.key)
+                                    }
+                                }
+                            }
+                        }
+
+                        Track { session: card.s; Layout.fillWidth: true; Layout.topMargin: 22 }
+
+                        Item { Layout.fillHeight: true }
+
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            textFormat: Text.StyledText
+                            text: "<b><font color='" + card.tint + "'>" + Agents.stateText(card.s.state) + "</font></b>  ·  "
+                                + Agents.elapsed(card.s.since) + "  ·  " + card.s.tools + (card.s.tools === 1 ? " step" : " steps")
+                            font.family: Theme.uiFont; font.pixelSize: 13
+                            color: Theme.muted
+                        }
+                    }
+
+                    HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: root.picked(card.s.key) }
+                }
+            }
+        }
+    }
+}

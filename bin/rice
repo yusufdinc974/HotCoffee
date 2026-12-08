@@ -312,6 +312,26 @@ def cmd_theme(args):
     print(f"Theme: {theme['name']}")
 
 
+def cmd_set(args):
+    """Change one setting, e.g. `set agents.style studio`. The shell picks it up at once."""
+    try:
+        user = json.loads(SETTINGS.read_text())
+    except (OSError, ValueError):
+        user = {}
+    try:
+        value = json.loads(args.value)
+    except ValueError:
+        value = args.value
+    node = user
+    *parents, leaf = args.key.split(".")
+    for part in parents:
+        node = node.setdefault(part, {})
+    node[leaf] = value
+    save_settings(user)
+    if parents and parents[0] in ("look", "keyboard", "apps") or args.key == "theme":
+        apply()
+
+
 def cmd_apply(args):
     theme = apply()
     print(f"Applied {theme['name']}")
@@ -495,6 +515,11 @@ def main():
     theme.add_argument("action", nargs="?", help="list | current | next | prev | set <id> | <id>")
     theme.add_argument("name", nargs="?")
     theme.set_defaults(func=cmd_theme)
+
+    setter = sub.add_parser("set", help="change one setting, e.g. set agents.style studio")
+    setter.add_argument("key")
+    setter.add_argument("value")
+    setter.set_defaults(func=cmd_set)
 
     sub.add_parser("apply", help="regenerate config from settings and reload").set_defaults(func=cmd_apply)
     sub.add_parser("session-start", help="run once when the session starts").set_defaults(func=cmd_session_start)

@@ -20,7 +20,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-MAX_EVENTS = 40          # timeline entries kept per session
+MAX_EVENTS = 150         # timeline entries kept per session
 STALE_SECONDS = 12 * 3600  # sessions without a pid are dropped after this long
 
 STATE_OF_KIND = {"start": "idle", "prompt": "working", "tool": "working",
@@ -144,7 +144,8 @@ class Store:
             text = event.get("detail") or ""
             if event.get("tool"):
                 text = f"{event['tool']}  {text}".strip()
-            current["events"].append({"t": now, "kind": event["kind"], "text": text[:200]})
+            current["events"].append({"t": now, "kind": event["kind"], "text": text[:200],
+                                      "tool": event.get("tool") or "", "detail": (event.get("detail") or "")[:200]})
             del current["events"][:-MAX_EVENTS]
 
             return current, current["state"] != before

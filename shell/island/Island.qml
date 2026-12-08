@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import qs.services
@@ -28,7 +29,9 @@ PanelWindow {
     readonly property bool hasMedia: player !== null && (player.trackTitle ?? "") !== ""
     property bool pinned: false          // held open from a keybind
     property bool alert: false           // an agent just asked for you
-    property bool open: hover.hovered || pinned || alert
+    // On the Agents workspace the deck already shows who is asking
+    readonly property bool onDeck: Hyprland.focusedWorkspace?.id === Settings.agentsWorkspace
+    property bool open: hover.hovered || pinned || (alert && !onDeck)
     signal openBoard(string key)
 
     readonly property var asking: Agents.attention

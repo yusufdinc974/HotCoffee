@@ -38,6 +38,84 @@ Singleton {
     }
     function clock(t) { return Qt.formatDateTime(new Date(t * 1000), "HH:mm:ss") }
 
+    // ---------- turning raw events into a few big, plain-word steps ----------
+
+    readonly property var icons: ({
+        ask: "\uf075", look: "\uf02d", edit: "\uf040", run: "\uf120", test: "\uf0c3",
+        helper: "\uf0c0", other: "\uf013", needs: "\uf128", done: "\uf00c", more: "\uf141", idle: "\uf186"
+    })
+
+    function category(tool, detail) {
+        const t = (tool || "").toLowerCase()
+        if (t === "compact") return "skip"
+        if (/^(read|grep|glob|ls|view|list)/.test(t) || t.includes("search") || t.includes("fetch")) return "look"
+        if (/^(edit|write|multiedit|notebookedit|apply_patch|patch|create)/.test(t)) return "edit"
+        if (/^(bash|shell|exec|local_shell|terminal)/.test(t))
+            return /(^|[\s\/])(test|tests|pytest|jest|vitest|ctest)(\s|$)/.test(detail || "") ? "test" : "run"
+        if (/^(task|agent)/.test(t)) return "helper"
+        return "other"
+    }
+    function base(path) { return (path || "").split("/").pop() }
+
+    // Steps since the last request: [{cat, icon, title, sub, count, current}]
+    function steps(session) {
+        const events = session?.events ?? []
+        let start = 0
+        for (let i = events.length - 1; i >= 0; i--) if (events[i].kind === "prompt") { start = i; break }
+        const groups = []
+        for (let i = start; i < events.length; i++) {
+            const e = events[i]
+            let cat = null
+            if (e.kind === "prompt") cat = "ask"
+            else if (e.kind === "tool") cat = category(e.tool, e.detail)
+            else if (e.kind === "needs") cat = "needs"
+            else if (e.kind === "done") cat = "done"
+            if (!cat || cat === "skip") continue
+            const last = groups[groups.length - 1]
+            if (last && last.cat === cat && cat !== "ask" && cat !== "needs" && cat !== "done") {
+                last.count++
+                last.items.push(e.detail)
+            } else {
+                groups.push({ cat: cat, count: 1, items: [e.detail], tool: e.tool })
+            }
+        }
+        const working = session.state === "working"
+        return groups.map((g, i) => {
+            const current = i === groups.length - 1
+            const now = current && working
+            const names = [...new Set(g.items.map(base).filter(n => n !== ""))]
+            let title = "", sub = ""
+            switch (g.cat) {
+            case "ask":    title = now ? "Thinking" : "Asked"; sub = g.items[0]; break
+            case "look":   title = now ? "Looking around" : "Looked around"
+                           sub = g.count === 1 ? names[0] ?? "" : g.count + " files and searches"; break
+            case "edit":   title = (now ? "Editing " : "Edited ") + (names.length === 1 ? names[0] : names.length + " files")
+                           sub = names.length > 1 ? names.slice(0, 4).join(", ") : ""; break
+            case "run":    title = now ? "Running a command" : (g.count === 1 ? "Ran a command" : "Ran " + g.count + " commands")
+                           sub = g.items[g.items.length - 1]; break
+            case "test":   title = now ? "Running tests" : "Ran the tests"; sub = g.items[g.items.length - 1]; break
+            case "helper": title = now ? "Working with a helper" : "Asked a helper"; sub = g.items[0]; break
+            case "needs":  title = "Needs your OK"; sub = (g.tool ? g.tool + ":  " : "") + g.items[0]; break
+            case "done":   title = "Done"; sub = g.items[0]; break
+            default:       title = (now ? "Using " : "Used ") + (g.tool || "a tool"); sub = g.items[0]
+            }
+            return { cat: g.cat, icon: icons[g.cat], title: title, sub: sub, count: g.count, current: current }
+        })
+    }
+
+    // One line for "what is it doing right now"
+    function nowOf(session) {
+        const list = steps(session)
+        const last = list[list.length - 1]
+        if (session.state === "needs")
+            return { icon: icons.needs, title: "Can I do this?", sub: (session.tool ? session.tool + ":  " : "") + session.detail }
+        if (session.state === "done")
+            return { icon: icons.done, title: "Finished", sub: session.detail }
+        if (session.state === "idle" || !last)
+            return { icon: icons.idle, title: "Waiting for a request", sub: "" }
+        return { icon: last.icon, title: last.title, sub: last.sub }
+    }
+
     function focusWindow(key) { Quickshell.execDetached([Theme.riceId, "agent", "focus", key]) }
 
     readonly property var order: ({ needs: 0, working: 1, done: 2, idle: 3 })

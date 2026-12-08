@@ -20,6 +20,12 @@ Singleton {
     readonly property int workspaces: bar.workspaces ?? 9
     readonly property bool clock24h:  bar.clock24h ?? true
 
+    readonly property var agents: all.agents ?? ({})
+    readonly property string agentsStyle: agents.style ?? "cafe"      // cafe | studio
+    readonly property int agentsWorkspace: agents.workspace ?? 2      // where the Agents deck lives
+
+    function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }
+
     FileView {
         id: file
         path: root.path

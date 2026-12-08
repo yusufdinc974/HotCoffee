@@ -18,7 +18,7 @@ shape, modules, gaps, motion) is a setting.
 | Theme switcher, 4 starter themes | working: Hyprland, kitty, shell, wallpaper |
 | Quickshell bar and island | first version |
 | Wallpapers from wallhaven, downloaded on demand | working |
-| Agents: live status in the island, border tint, Agents view | first version (Claude Code, Codex, plus a generic adapter) |
+| Agents: live status in the island, border tint, Agents workspace in two styles | first version (Claude Code, Codex, plus a generic adapter) |
 | Approve or deny agent requests from the desktop | planned |
 | Settings app | planned |
 
@@ -50,11 +50,30 @@ Agents report what they do through small adapters, and the desktop shows it:
 - the island lists every session with a status light, and opens by itself when
   one needs you, with a button that jumps to its terminal
 - the border of the agent's window takes its state colour (working, needs you, done)
-- the Agents view (Super + Shift + A) shows each session in detail: folder,
-  branch, model, the last prompt and a timeline of what it did
+- workspace 2 is the Agents workspace: every agent is a character you can read
+  at a glance, with a progress line from your request to "done". It is also a
+  pop-up over any workspace with Super + Shift + A.
 
+The Agents workspace comes in two styles. Switch with the buttons in its top
+right corner, or with `hotcoffee set agents.style cafe` (or `studio`):
+
+**Coffee Bar**: each agent is a cup. Steam means working, a ringing bell means
+it needs you, latte art means done.
+
+![Coffee Bar](docs/screenshots/agents-cafe.jpg)
+
+**Studio**: each agent is a little robot on a card, with a picture of what it
+is doing right now.
+
+![Studio](docs/screenshots/agents-studio.jpg)
+
+Click an agent for its story: what you asked, a few big steps in plain words,
+and what is happening now. "Show every step" gives the raw record.
+
+![An agent's story](docs/screenshots/agents-story.jpg)
 ![An agent asking for permission](docs/screenshots/agents-island.jpg)
-![The Agents view](docs/screenshots/agents-view.jpg)
+
+`hotcoffee set agents.workspace 3` moves the Agents workspace elsewhere.
 
 Claude Code and Codex are connected through their hooks:
 
@@ -104,7 +123,8 @@ screen.
 | Super + T | Next theme |
 | Super + W | Next wallpaper of the theme |
 | Super + A | Open or close the island |
-| Super + Shift + A | Agents view |
+| Super + 2 | Agents workspace |
+| Super + Shift + A | Agents as a pop-up |
 | Print | Screenshot a region |
 | Super + Shift + E | Log out |
 
