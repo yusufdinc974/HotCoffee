@@ -26,6 +26,16 @@ Singleton {
 
     readonly property string agentsChildren: agents.children ?? "folded"   // folded | open: threads and helpers
 
+    // Desktop pages: Home and Projects each live on one workspace, like the Agents deck
+    readonly property var home: all.home ?? ({})
+    readonly property bool homeEnabled: home.enabled ?? true
+    readonly property int homeWorkspace: home.workspace ?? 1
+    readonly property var projects: all.projects ?? ({})
+    readonly property bool projectsEnabled: projects.enabled ?? true
+    readonly property int projectsWorkspace: projects.workspace ?? 3
+    readonly property string terminal: all.apps?.terminal ?? "kitty"
+    readonly property string fileManager: all.apps?.files ?? "nautilus"
+
     function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }
 
     FileView {

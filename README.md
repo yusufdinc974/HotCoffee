@@ -110,6 +110,29 @@ hotcoffee agent emit --agent my-bot --session run-1 --kind done --detail "All gr
 
 A new adapter is one small Python file in `hub/adapters/`.
 
+## Home and Projects
+
+Two more workspaces are pages of the desktop itself, drawn above the wallpaper
+and below your windows, like the Agents deck:
+
+- **Home** (Super + 1): the clock and a greeting, how your agents are doing
+  (click to go to them), what is playing, the four projects you touched last,
+  and battery, volume, network and today's theme with "Next wallpaper" and
+  "Next theme".
+- **Projects** (Super + 3): one card per git repository you work in, newest
+  first: branch, how many files changed, the last commit, the agents running
+  there, and buttons for a terminal and the file manager. Clicking a card
+  opens a terminal in it.
+
+Projects are found by `hotcoffee projects`, which looks two folders deep for
+git repositories and only ever reads them.
+
+```sh
+hotcoffee set projects.roots '["~/work", "~/code"]'   # where to look (default: ~, ~/projects, ~/code, ~/dev, ~/src)
+hotcoffee set home.workspace 4          # move a page to another workspace
+hotcoffee set projects.enabled false    # or switch it off (home.enabled too)
+```
+
 ## Install
 
 Needs Arch Linux with Hyprland 0.55 or newer (Lua config) and Python 3.

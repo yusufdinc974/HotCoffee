@@ -507,6 +507,71 @@ def cmd_agent(args):
         subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "agents", args.target or "toggle"], capture_output=True)
 
 
+def cmd_projects(args):
+    """Print the git repositories you work in as JSON, most recently active first.
+    Only looks: nothing here writes to a repository."""
+    roots = load_settings().get("projects", {}).get("roots") or ["~", "~/projects", "~/code", "~/dev", "~/src"]
+    off_limits = (HOME / ".local", HOME / ".cache")
+    found = {}
+
+    def scan(folder, depth):  # the folders inside `folder`, `depth` levels down
+        try:
+            children = sorted(p for p in folder.iterdir() if p.is_dir() and not p.is_symlink())
+        except OSError:
+            return
+        for child in children:
+            if child.name.startswith(".") or child.name == "node_modules" or child in off_limits:
+                continue
+            if (child / ".git").is_dir():
+                found[str(child.resolve())] = child  # one project; do not look inside it
+            elif depth > 1:
+                scan(child, depth - 1)
+
+    for root in roots if isinstance(roots, list) else [roots]:
+        root = Path(os.path.expanduser(str(root)))
+        if root.is_dir():
+            scan(root, 2)
+
+    def activity(repo):  # the newest of the files git touches when you commit, stage or switch
+        stamps = []
+        for name in ("HEAD", "index", "logs/HEAD"):
+            try:
+                stamps.append((repo / ".git" / name).stat().st_mtime)
+            except OSError:
+                pass
+        return max(stamps, default=0)
+
+    def git(repo, *command):
+        try:
+            done = subprocess.run(["git", "-C", str(repo)] + list(command), capture_output=True, text=True, timeout=2,
+                                  stdin=subprocess.DEVNULL, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return done.stdout if done.returncode == 0 else None
+
+    def describe(item):
+        repo, active = item
+        branch = git(repo, "symbolic-ref", "--short", "-q", "HEAD") or git(repo, "rev-parse", "--short", "HEAD") or ""
+        status = git(repo, "status", "--porcelain")
+        subject, _, when = (git(repo, "log", "-1", "--format=%s%x1f%ct") or "").strip().partition("\x1f")
+        path = str(repo)
+        return {
+            "name": repo.name,
+            "path": path,
+            "short": "~" + path[len(str(HOME)):] if path.startswith(str(HOME) + "/") else path,
+            "branch": branch.strip(),
+            "dirty": len(status.splitlines()) if status is not None else None,  # None: git did not answer in time
+            "subject": subject,
+            "commit_time": int(when) if when.isdigit() else 0,
+            "activity": int(active),
+        }
+
+    from concurrent.futures import ThreadPoolExecutor
+    newest = sorted(((repo, activity(repo)) for repo in found.values()), key=lambda item: -item[1])[:12]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        print(json.dumps(list(pool.map(describe, newest)), indent=1))
+
+
 def main():
     parser = argparse.ArgumentParser(prog=RICE_ID, description=f"{BRAND['RICE_NAME']} desktop tool")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -551,6 +616,8 @@ def main():
     agent.add_argument("--tool")
     agent.add_argument("--cwd")
     agent.set_defaults(func=cmd_agent)
+
+    sub.add_parser("projects", help="list your git repositories as JSON (for the Projects page)").set_defaults(func=cmd_projects)
 
     args = parser.parse_args()
     args.func(args)
