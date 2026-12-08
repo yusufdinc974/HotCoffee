@@ -1,0 +1,29 @@
+{
+  "name": "Rosé Pine Dawn",
+  "group": "pastel",
+  "mode": "light",
+  "description": "The Rosé Pine Dawn palette: the same pines at sunrise.",
+  "bg": "#faf4ed",
+  "surface": "#fffaf3",
+  "text": "#575279",
+  "muted": "#797593",
+  "accent": "#d7827e",
+  "working": "#907aa9",
+  "needs": "#b4637a",
+  "done": "#286983",
+  "terminal": {
+    "red": "#b4637a",
+    "green": "#286983",
+    "yellow": "#ea9d34",
+    "blue": "#56949f",
+    "magenta": "#907aa9",
+    "cyan": "#d7827e"
+  },
+  "wallpapers": [
+    "4vy99m",
+    "4vgkll",
+    "x621xo",
+    "5d1ld9",
+    "45w299"
+  ]
+}

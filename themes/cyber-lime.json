@@ -1,0 +1,30 @@
+{
+  "name": "Cyber Lime",
+  "group": "neon",
+  "mode": "dark",
+  "description": "Acid lime on black, with electric cyan and a magenta alarm.",
+  "bg": "#060a05",
+  "surface": "#0f170b",
+  "text": "#ecffdc",
+  "muted": "#86a273",
+  "accent": "#b6ff00",
+  "working": "#b6ff00",
+  "needs": "#ff2e97",
+  "done": "#1fe0ff",
+  "terminal": {
+    "green": "#b6ff00",
+    "yellow": "#f5ff3b",
+    "blue": "#3f8cff",
+    "magenta": "#ff2e97",
+    "cyan": "#1fe0ff",
+    "red": "#ff4f4f"
+  },
+  "wallpapers": [
+    "oxrkjl",
+    "mp8dz1",
+    "j5ylpq",
+    "lmq39l",
+    "oxqr1l",
+    "l83edr"
+  ]
+}

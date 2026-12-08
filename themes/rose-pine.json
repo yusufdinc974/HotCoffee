@@ -1,0 +1,30 @@
+{
+  "name": "Rosé Pine",
+  "group": "pastel",
+  "mode": "dark",
+  "description": "The Rosé Pine palette: soho vibes, rose and iris on pine night.",
+  "bg": "#191724",
+  "surface": "#1f1d2e",
+  "text": "#e0def4",
+  "muted": "#908caa",
+  "accent": "#ebbcba",
+  "working": "#c4a7e7",
+  "needs": "#eb6f92",
+  "done": "#9ccfd8",
+  "terminal": {
+    "red": "#eb6f92",
+    "green": "#31748f",
+    "yellow": "#f6c177",
+    "blue": "#9ccfd8",
+    "magenta": "#c4a7e7",
+    "cyan": "#ebbcba"
+  },
+  "wallpapers": [
+    "yqkl97",
+    "rrow61",
+    "qzxe8d",
+    "7p3we9",
+    "96dxw8",
+    "4y8ll7"
+  ]
+}

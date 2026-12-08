@@ -50,8 +50,13 @@ DEFAULT_SETTINGS = {
     "look": {"gaps_in": 5, "gaps_out": 12, "border": 2, "rounding": 14, "blur": True},
     "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
 }
-# Themes are shown in this order first; any others follow alphabetically.
-THEME_ORDER = ["lavender-haze", "sakura", "night", "ink"]
+# Themes are shown in this order first (pastel, neon, classic); any others follow alphabetically.
+THEME_ORDER = [
+    "lavender-haze", "sakura", "mint-soda", "peach-cream", "cotton-candy", "sorbet",
+    "catppuccin-mocha", "catppuccin-latte", "rose-pine", "rose-pine-dawn",
+    "arcade", "synthwave", "cyber-lime",
+    "night", "ink", "paper", "nord", "everforest", "tidepool", "ember", "gruvbox", "kanagawa",
+]
 
 
 # ---------- settings and themes ----------
@@ -284,10 +289,14 @@ def cmd_theme(args):
     ids = theme_ids()
     action = args.action or "current"
     if action == "list":
+        group = None
         for theme_id in ids:
             theme = load_theme(theme_id)
+            if theme.get("group", "other") != group:  # a heading per family keeps 20+ themes readable
+                group = theme.get("group", "other")
+                print(group.capitalize())
             mark = "*" if theme_id == settings["theme"] else " "
-            print(f"{mark} {theme_id:<16} {theme['name']:<16} {theme.get('mode', 'dark'):<6} {theme.get('description', '')}")
+            print(f"{mark} {theme_id:<17} {theme['name']:<17} {theme.get('mode', 'dark'):<6} {theme.get('description', '')}")
         return
     if action == "current":
         print(settings["theme"])

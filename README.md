@@ -15,7 +15,7 @@ shape, modules, gaps, motion) is a setting.
 | Piece | State |
 | --- | --- |
 | Hyprland config (Lua) | working |
-| Theme switcher, 4 starter themes | working: Hyprland, kitty, shell, wallpaper |
+| Theme switcher, 22 themes | working: Hyprland, kitty, shell, wallpaper |
 | Quickshell bar and island | first version |
 | Wallpapers from wallhaven, downloaded on demand | working |
 | Agents: live status in the island, border tint, Agents workspace in two styles | first version (Claude Code, Codex, plus a generic adapter) |
@@ -24,7 +24,18 @@ shape, modules, gaps, motion) is a setting.
 
 ## Themes
 
-Lavender Haze (default), Sakura, Night and Ink. 22 are planned.
+22 themes in three families. A theme only changes the colours and the
+wallpaper pool; `hotcoffee theme list` shows them all.
+
+| Family | Themes |
+| --- | --- |
+| Pastel | Lavender Haze (default), Sakura, Mint Soda, Peach Cream, Cotton Candy, Sorbet, Catppuccin Mocha, Catppuccin Latte, Rosé Pine, Rosé Pine Dawn |
+| Neon | Arcade, Synthwave, Cyber Lime |
+| Classic | Night, Ink, Paper, Nord, Everforest, Tidepool, Ember, Gruvbox, Kanagawa |
+
+Sakura, Mint Soda, Peach Cream, Cotton Candy, Catppuccin Latte, Rosé Pine Dawn
+and Paper are light. Catppuccin, Rosé Pine, Nord, Everforest, Gruvbox and
+Kanagawa use the colours of those community palettes.
 
 ![Lavender Haze desktop with the island open](docs/screenshots/lavender-haze-desktop.jpg)
 
@@ -37,8 +48,9 @@ Lavender Haze (default), Sakura, Night and Ink. 22 are planned.
 | ![Lavender Haze](docs/screenshots/lavender-haze.jpg) | ![Ink](docs/screenshots/ink.jpg) |
 
 A theme is one small JSON file in `themes/`: eight colour tokens (`bg`,
-`surface`, `text`, `muted`, `accent`, `working`, `needs`, `done`), a few terminal
-colours and a list of wallhaven wallpaper ids. Wallpapers are not stored in
+`surface`, `text`, `muted`, `accent`, `working`, `needs`, `done`), a `mode`
+(`dark` or `light`), a `group` for the list, a few terminal colours and a list
+of wallhaven wallpaper ids. Wallpapers are not stored in
 this repo; they are downloaded from wallhaven to
 `~/.local/share/hotcoffee/wallpapers/` and belong to their artists. Drop your own into
 `~/.config/hotcoffee/themes/`.
