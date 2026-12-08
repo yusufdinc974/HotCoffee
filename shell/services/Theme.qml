@@ -28,6 +28,8 @@ Singleton {
     // Derived colours used by every panel
     readonly property color panel:   Qt.rgba(surface.r, surface.g, surface.b, 0.86)
     readonly property color outline: Qt.rgba(text.r, text.g, text.b, dark ? 0.10 : 0.14)
+    function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
+    function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     readonly property color faint:   Qt.rgba(text.r, text.g, text.b, 0.08)
 
     readonly property int fade: 350

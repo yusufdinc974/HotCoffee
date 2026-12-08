@@ -114,7 +114,7 @@ class Store:
                     "state": "idle", "detail": "", "tool": "", "prompt": "",
                     "started": now, "since": now, "updated": now,
                     "tools": 0, "prompts": 0, "pid": event.get("pid") or 0,
-                    "window": "", "model": "", "events": [],
+                    "window": "", "model": "", "origin": "", "events": [],
                 }
                 sessions.append(current)
 
@@ -125,6 +125,8 @@ class Store:
             current["updated"] = now
             if event.get("model"):
                 current["model"] = event["model"]
+            if event.get("origin"):
+                current["origin"] = event["origin"]   # e.g. "thread": a Claude project thread
             if event["kind"] == "resume":
                 return current, current["state"] != before
             current["detail"] = event.get("detail") or ""

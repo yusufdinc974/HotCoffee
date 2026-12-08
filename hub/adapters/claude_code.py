@@ -1,5 +1,7 @@
 """Claude Code. Its hooks run a command on lifecycle events and pass JSON on stdin."""
+import html
 import json
+import re
 import os
 import shutil
 import time
@@ -34,6 +36,21 @@ def describe_tool(name, tool_input):
     return ""
 
 
+def read_prompt(text):
+    """What was asked, and where it came from.
+
+    A Claude project thread running on this machine gets its requests wrapped
+    in markup. Show the person's own words, and remember it is a thread."""
+    text = str(text or "")
+    if "<wake " not in text and "<coordinator-relay>" not in text and "<project_claude_message" not in text:
+        return one_line(text), ""
+    asked = re.search(r'<message[^>]*trigger="true"[^>]*>(.*?)</message>', text, re.S)
+    if not asked:
+        asked = re.search(r"<cited[^>]*>(.*?)</cited>", text, re.S) or re.search(r"<note>(.*?)</note>", text, re.S)
+    words = html.unescape(asked.group(1)) if asked else re.sub(r"<[^>]+>", " ", text)
+    return one_line(words), "thread"
+
+
 def translate(raw):
     name = raw.get("hook_event_name", "")
     event = {"session": raw.get("session_id", ""), "cwd": raw.get("cwd", "")}
@@ -43,7 +60,8 @@ def translate(raw):
     if name == "SessionStart":
         event.update(kind="start", detail="Session started", model=raw.get("model") or "")
     elif name == "UserPromptSubmit":
-        event.update(kind="prompt", detail=one_line(raw.get("prompt")))
+        asked, origin = read_prompt(raw.get("prompt"))
+        event.update(kind="prompt", detail=asked, origin=origin)
     elif name == "PreToolUse":
         event.update(kind="tool", tool=raw.get("tool_name", ""),
                      detail=describe_tool(raw.get("tool_name"), raw.get("tool_input")))

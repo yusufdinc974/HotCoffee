@@ -24,6 +24,16 @@ Singleton {
     function label(agent) {
         return labels[agent] ?? (agent.charAt(0).toUpperCase() + agent.slice(1))
     }
+    // "Claude", or "Claude thread" for a project thread running on this machine
+    function nameOf(s) { return label(s.agent) + (s.origin === "thread" ? " thread" : "") }
+    function groupOf(s) { return s.root || s.cwd }
+    // Where a session sits among neighbours of the same project: "", "first", "middle", "last"
+    function linkOf(index) {
+        const g = groupOf(sessions[index])
+        const before = index > 0 && groupOf(sessions[index - 1]) === g
+        const after = index < sessions.length - 1 && groupOf(sessions[index + 1]) === g
+        return before && after ? "middle" : before ? "last" : after ? "first" : ""
+    }
     function colorOf(state) {
         return state === "needs" ? Theme.needs : state === "working" ? Theme.working : state === "done" ? Theme.done : Theme.muted
     }
@@ -122,7 +132,17 @@ Singleton {
     function load(text) {
         let list = []
         try { list = JSON.parse(text).sessions ?? [] } catch (e) { retry.restart(); return }
-        list.sort((a, b) => (order[a.state] - order[b.state]) || (b.updated - a.updated))
+        // Agents of one project sit together; the project that needs you most comes first
+        const rank = {}
+        for (const s of list) {
+            const g = s.root || s.cwd
+            rank[g] = Math.min(rank[g] ?? 9, order[s.state] ?? 9)
+        }
+        list.sort((a, b) => {
+            const ga = a.root || a.cwd, gb = b.root || b.cwd
+            if (ga !== gb) return (rank[ga] - rank[gb]) || (ga < gb ? -1 : 1)
+            return (order[a.state] - order[b.state]) || (a.started - b.started)
+        })
         sessions = list
     }
 

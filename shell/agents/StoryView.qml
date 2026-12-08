@@ -27,7 +27,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 12
             Text {
-                text: Agents.label(root.session.agent) + " · " + (root.session.project || "no project")
+                text: Agents.nameOf(root.session) + " · " + (root.session.project || "no project")
                 font.family: Theme.uiFont; font.pixelSize: 24; font.weight: Font.DemiBold
                 color: Theme.text
             }

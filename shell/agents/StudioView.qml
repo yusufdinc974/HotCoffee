@@ -25,14 +25,37 @@ Item {
                 Rectangle {
                     id: card
                     required property var modelData
+                    required property int index
                     readonly property var s: modelData
+                    readonly property string link: Agents.linkOf(index)
                     readonly property color tint: Agents.colorOf(s.state)
                     width: root.cardWidth
-                    height: Math.min(560, root.height)
+                    height: Math.min(570, root.height)
                     radius: 26
                     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, hover.hovered ? 0.98 : 0.92)
                     border.width: s.state === "needs" ? 2 : 1
                     border.color: s.state === "needs" ? Theme.needs : Theme.outline
+
+                    // A stage light behind the robot, in its state colour
+                    Rectangle {
+                        x: 1; y: 1; width: parent.width - 2; height: 250
+                        topLeftRadius: 25; topRightRadius: 25
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Theme.alpha(card.tint, Theme.dark ? 0.30 : 0.26) }
+                            GradientStop { position: 1; color: Theme.alpha(card.tint, 0) }
+                        }
+                    }
+                    Rectangle {   // the floor it stands on
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 212; width: 200; height: 24; radius: 12
+                        color: Theme.alpha(card.tint, 0.16)
+                    }
+                    // Joined to the next card when both work on the same project
+                    Rectangle {
+                        visible: card.link === "first" || card.link === "middle"
+                        x: parent.width - 1; y: 262; width: 24; height: 10
+                        color: Theme.alpha(Theme.text, 0.18)
+                    }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -41,13 +64,17 @@ Item {
 
                         Item {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 160
-                            Robot { anchors.centerIn: parent; state_: card.s.state }
+                            Layout.preferredHeight: 212
+                            Robot {
+                                anchors.centerIn: parent; state_: card.s.state
+                                scale: hover.hovered ? 1.06 : 1
+                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                            }
                         }
                         Text {
-                            Layout.fillWidth: true; Layout.topMargin: 6
+                            Layout.fillWidth: true; Layout.topMargin: 12
                             horizontalAlignment: Text.AlignHCenter
-                            text: Agents.label(card.s.agent)
+                            text: Agents.nameOf(card.s)
                             font.family: Theme.uiFont; font.pixelSize: 19; font.weight: Font.DemiBold
                             color: Theme.text
                         }

@@ -2,132 +2,198 @@ import QtQuick
 import QtQuick.Shapes
 import qs.services
 
-// An agent as a coffee cup. Steam while it works, a ringing bell when it
-// needs you, latte art when it is done, half asleep when idle.
+// An agent as a coffee cup on its saucer. Steam while it works, a ringing
+// bell when it needs you, a latte heart when it is done, asleep when idle.
 Item {
     id: cup
     property string state_: "idle"
     readonly property color tint: Agents.colorOf(state_)
+    readonly property color light: Qt.lighter(tint, 1.18)
+    readonly property color shade: Qt.darker(tint, 1.22)
     readonly property color ink: Theme.dark ? Theme.bg : Theme.text
-    width: 170; height: 170
+    width: 200; height: 200
+
+    function oval(cx, cy, rx, ry) {
+        return "M" + (cx - rx) + " " + cy + "a" + rx + " " + ry + " 0 1 0 " + (2 * rx) + " 0a" + rx + " " + ry + " 0 1 0 " + (-2 * rx) + " 0z"
+    }
 
     // Steam
     Item {
-        id: steam
         anchors.fill: parent
+        opacity: cup.state_ === "working" ? 1 : 0
         visible: opacity > 0
-        opacity: cup.state_ === "working" ? 0.85 : 0
         Behavior on opacity { NumberAnimation { duration: 400 } }
         Repeater {
-            model: [62, 85, 108]
+            model: [76, 100, 124]
             Shape {
                 id: wisp
                 required property int modelData
                 required property int index
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
-                    strokeColor: Theme.text; strokeWidth: 5; fillColor: "transparent"; capStyle: ShapePath.RoundCap
-                    PathSvg { path: "M" + wisp.modelData + " 38c-10-12 10-18 0-32" }
+                    strokeWidth: 6; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                    strokeColor: Theme.alpha(Theme.text, 0.55)
+                    PathSvg { path: "M" + wisp.modelData + " 50c-13-11 13-19 0-30s9-16 2-22" }
                 }
                 SequentialAnimation on y {
                     running: cup.state_ === "working"; loops: Animation.Infinite
-                    PauseAnimation { duration: wisp.index * 260 }
-                    NumberAnimation { from: 4; to: -6; duration: 1500; easing.type: Easing.InOutSine }
-                    NumberAnimation { from: -6; to: 4; duration: 1500; easing.type: Easing.InOutSine }
+                    PauseAnimation { duration: wisp.index * 300 }
+                    NumberAnimation { from: 6; to: -8; duration: 1700; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: -8; to: 6; duration: 1700; easing.type: Easing.InOutSine }
+                }
+                SequentialAnimation on opacity {
+                    running: cup.state_ === "working"; loops: Animation.Infinite
+                    PauseAnimation { duration: wisp.index * 300 }
+                    NumberAnimation { from: 1; to: 0.35; duration: 1700 }
+                    NumberAnimation { from: 0.35; to: 1; duration: 1700 }
                 }
             }
         }
     }
 
+    Zzz { x: 138; y: 2; visible: cup.state_ === "idle" }
+    Sparkle { x: 26; y: 30; tint: cup.light; visible: cup.state_ === "done" }
+    Sparkle { x: 158; y: 14; width: 26; height: 26; tint: cup.light; delay: 400; visible: cup.state_ === "done" }
+    Sparkle { x: 176; y: 52; width: 14; height: 14; tint: cup.light; delay: 800; visible: cup.state_ === "done" }
+
     // Bell
     Shape {
-        x: 118; y: 2; width: 44; height: 54
+        x: 142; y: 0; width: 44; height: 56
         visible: cup.state_ === "needs"
         preferredRendererType: Shape.CurveRenderer
         transformOrigin: Item.Top
         ShapePath {
-            fillColor: cup.tint; strokeColor: "transparent"
-            PathSvg { path: "M20 6a16 16 0 0 1 16 16v12l6 8H-2l6-8V22A16 16 0 0 1 20 6z" }
+            strokeColor: "transparent"
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0; x2: 44; y2: 0
+                GradientStop { position: 0; color: cup.light }
+                GradientStop { position: 1; color: cup.shade }
+            }
+            PathSvg { path: "M22 6a17 17 0 0 1 17 17v12l6 8H-1l6-8V23A17 17 0 0 1 22 6z" }
         }
-        ShapePath {
-            fillColor: cup.tint; strokeColor: "transparent"
-            PathSvg { path: "M15 46a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z" }
-        }
+        ShapePath { fillColor: cup.shade; strokeColor: "transparent"; PathSvg { path: cup.oval(22, 48, 6, 6) } }
+        ShapePath { fillColor: cup.light; strokeColor: "transparent"; PathSvg { path: cup.oval(22, 5, 4, 4) } }
         SequentialAnimation on rotation {
             running: cup.state_ === "needs"; loops: Animation.Infinite
-            NumberAnimation { to: 16; duration: 110 } NumberAnimation { to: -16; duration: 220 }
-            NumberAnimation { to: 10; duration: 180 } NumberAnimation { to: 0; duration: 110 }
+            NumberAnimation { to: 18; duration: 110 } NumberAnimation { to: -18; duration: 220 }
+            NumberAnimation { to: 11; duration: 180 } NumberAnimation { to: 0; duration: 110 }
             PauseAnimation { duration: 900 }
         }
     }
 
-    // Cup body and handle
+    // Shadow and saucer (they stay put while the cup hops)
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
-        ShapePath {
-            fillColor: "transparent"; strokeColor: cup.tint; strokeWidth: 12
-            PathSvg { path: "M140 72h10a20 20 0 0 1 0 40h-12" }
-        }
-        ShapePath {
-            fillColor: cup.tint; strokeColor: "transparent"
-            PathSvg { path: "M30 58h110v52a46 46 0 0 1-46 46H76a46 46 0 0 1-46-46z" }
-        }
+        ShapePath { fillColor: Qt.rgba(0, 0, 0, 0.22); strokeColor: "transparent"; PathSvg { path: cup.oval(100, 187, 84, 9) } }
+        ShapePath { fillColor: cup.shade; strokeColor: "transparent"; PathSvg { path: cup.oval(100, 180, 80, 12) } }
+        ShapePath { fillColor: cup.light; strokeColor: "transparent"; PathSvg { path: cup.oval(100, 177, 80, 11) } }
+        ShapePath { fillColor: cup.tint; strokeColor: "transparent"; PathSvg { path: cup.oval(100, 177, 56, 7) } }
     }
-    // Coffee
-    Rectangle {
-        x: 30; y: 50; width: 110; height: 20; radius: 10
-        color: cup.state_ === "done" ? "#c9a27a" : "#4b2e1f"
-        Behavior on color { ColorAnimation { duration: 400 } }
-        Shape {   // latte art: a tick
+
+    Item {
+        id: body
+        width: parent.width; height: parent.height
+
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            // handle
+            ShapePath {
+                fillColor: "transparent"; strokeColor: cup.shade; strokeWidth: 13; capStyle: ShapePath.RoundCap
+                PathSvg { path: "M158 92h8a21 21 0 0 1 0 42h-12" }
+            }
+            // body
+            ShapePath {
+                strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    x1: 40; y1: 70; x2: 160; y2: 150
+                    GradientStop { position: 0; color: cup.light }
+                    GradientStop { position: 0.55; color: cup.tint }
+                    GradientStop { position: 1; color: cup.shade }
+                }
+                PathSvg { path: "M40 70h120v48a56 56 0 0 1-56 56h-8a56 56 0 0 1-56-56z" }
+            }
+            // a soft highlight down the left side
+            ShapePath {
+                fillColor: "transparent"; strokeColor: Qt.rgba(1, 1, 1, 0.32); strokeWidth: 7; capStyle: ShapePath.RoundCap
+                PathSvg { path: "M54 96v22q0 20 13 32" }
+            }
+            // rim and coffee
+            ShapePath { fillColor: Qt.lighter(cup.tint, 1.35); strokeColor: "transparent"; PathSvg { path: cup.oval(100, 70, 60, 13) } }
+            ShapePath {
+                strokeColor: "transparent"
+                fillColor: cup.state_ === "done" ? "#c08a55" : "#4a2c1c"
+                PathSvg { path: cup.oval(100, 71, 52, 9.5) }
+            }
+            ShapePath {   // crema ring, or a shine on black coffee
+                fillColor: "transparent"; strokeWidth: 2.5; capStyle: ShapePath.RoundCap
+                strokeColor: cup.state_ === "done" ? "#e6c79c" : "#7a4a2c"
+                PathSvg { path: "M62 70q10 -6 30 -7" }
+            }
+        }
+        // latte art: a heart
+        Shape {
             anchors.fill: parent
             visible: cup.state_ === "done"
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                strokeColor: "#ffffff"; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap
-                PathSvg { path: "M42 10l9 6 16-12" }
+                fillColor: "#fff3df"; strokeColor: "transparent"
+                PathSvg { path: "M100 78c-12-4-19-7-19-10a7 3.4 0 0 1 19-1.2a7 3.4 0 0 1 19 1.2c0 3-7 6-19 10z" }
             }
         }
-    }
 
-    // Face
-    Shape {
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-        // eyes
-        ShapePath {
-            strokeColor: cup.ink; strokeWidth: 5; capStyle: ShapePath.RoundCap
-            fillColor: cup.state_ === "working" || cup.state_ === "needs" ? cup.ink : "transparent"
-            PathSvg {
-                path: cup.state_ === "working" ? "M65 100a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM99 100a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"
-                    : cup.state_ === "needs"   ? "M62 98a6 6 0 1 0 12 0a6 6 0 1 0 -12 0zM96 98a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z"
-                    : cup.state_ === "done"    ? "M60 100q8-9 16 0M94 100q8-9 16 0"
-                    :                            "M60 100h16M94 100h16"
+        // Cheeks
+        Repeater {
+            model: [62, 124]
+            Rectangle {
+                required property int modelData
+                x: modelData; y: 124; width: 15; height: 10; radius: 5
+                color: Qt.rgba(1, 0.35, 0.5, cup.state_ === "idle" ? 0.18 : 0.4)
             }
         }
-        // mouth
-        ShapePath {
-            strokeColor: cup.ink; strokeWidth: 5; capStyle: ShapePath.RoundCap
-            fillColor: cup.state_ === "needs" ? cup.ink : "transparent"
-            PathSvg {
-                path: cup.state_ === "working" ? "M74 118q11 9 22 0"
-                    : cup.state_ === "needs"   ? "M81 122a4 5 0 1 0 8 0a4 5 0 1 0 -8 0z"
-                    : cup.state_ === "done"    ? "M72 116q13 12 26 0"
-                    :                            "M77 120h16"
-            }
-        }
-    }
-    // Shine in the eyes when it is asking
-    Repeater {
-        model: cup.state_ === "needs" ? [69, 103] : []
-        Rectangle { required property int modelData; x: modelData; y: 94; width: 4; height: 4; radius: 2; color: "#ffffff" }
-    }
 
-    // A little hop when it needs you
-    SequentialAnimation on y {
-        running: cup.state_ === "needs"; loops: Animation.Infinite
-        NumberAnimation { to: -8; duration: 220; easing.type: Easing.OutQuad }
-        NumberAnimation { to: 0; duration: 260; easing.type: Easing.OutBounce }
-        PauseAnimation { duration: 1400 }
+        // Face
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {   // eyes
+                strokeColor: cup.ink; strokeWidth: 5; capStyle: ShapePath.RoundCap
+                fillColor: cup.state_ === "working" || cup.state_ === "needs" ? cup.ink : "transparent"
+                PathSvg {
+                    path: cup.state_ === "working" ? cup.oval(80, 114, 4, 5) + cup.oval(120, 114, 4, 5)
+                        : cup.state_ === "needs"   ? cup.oval(80, 112, 7, 8) + cup.oval(120, 112, 7, 8)
+                        : cup.state_ === "done"    ? "M71 116q9-11 18 0M111 116q9-11 18 0"
+                        :                            "M71 114q9 7 18 0M111 114q9 7 18 0"
+                }
+            }
+            ShapePath {   // mouth
+                strokeColor: cup.ink; strokeWidth: 5; capStyle: ShapePath.RoundCap
+                fillColor: cup.state_ === "needs" || cup.state_ === "done" ? cup.ink : "transparent"
+                PathSvg {
+                    path: cup.state_ === "working" ? "M90 130q10 8 20 0"
+                        : cup.state_ === "needs"   ? cup.oval(100, 136, 5, 6)
+                        : cup.state_ === "done"    ? "M88 128q12 16 24 0z"
+                        :                            "M95 134h10"
+                }
+            }
+        }
+        // Shine in the eyes
+        Repeater {
+            model: cup.state_ === "needs" ? [81, 121] : cup.state_ === "working" ? [80, 120] : []
+            Rectangle {
+                required property int modelData
+                x: modelData; y: cup.state_ === "needs" ? 106 : 110
+                width: cup.state_ === "needs" ? 5 : 3; height: width; radius: width / 2; color: "#ffffff"
+            }
+        }
+
+        // A little hop when it needs you, a gentle sway while it works
+        SequentialAnimation on y {
+            running: cup.state_ === "needs"; loops: Animation.Infinite; alwaysRunToEnd: true
+            NumberAnimation { to: -9; duration: 220; easing.type: Easing.OutQuad }
+            NumberAnimation { to: 0; duration: 280; easing.type: Easing.OutBounce }
+            PauseAnimation { duration: 1400 }
+        }
     }
 }

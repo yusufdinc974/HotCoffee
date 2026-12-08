@@ -73,6 +73,10 @@ and what is happening now. "Show every step" gives the raw record.
 ![An agent's story](docs/screenshots/agents-story.jpg)
 ![An agent asking for permission](docs/screenshots/agents-island.jpg)
 
+Agents working on the same project sit together (a shared tray in the Coffee
+Bar, joined cards in the Studio). A Claude project thread that runs on this
+machine appears as "Claude thread" with your own message as the request.
+
 `hotcoffee set agents.workspace 3` moves the Agents workspace elsewhere.
 
 Claude Code and Codex are connected through their hooks:
