@@ -19,7 +19,7 @@ shape, modules, gaps, motion) is a setting.
 | Quickshell bar and island | first version |
 | Wallpapers from wallhaven, downloaded on demand | working |
 | Agents: live status in the island, border tint, Agents workspace in two styles | first version (Claude Code, Codex, plus a generic adapter) |
-| Approve or deny agent requests from the desktop | first version (Claude Code) |
+| Approve or deny agent requests from the desktop | first version (Claude Code, Codex) |
 | Settings window | first version: theme, bar, agents, windows, keyboard |
 
 ## Themes
@@ -106,7 +106,7 @@ Who is who:
 
 ### When an agent needs you, stops, or finishes
 
-- **Allow or Deny from the desktop.** When Claude Code asks for permission, the
+- **Allow or Deny from the desktop.** When Claude Code or Codex asks for permission, the
   question appears on its cup, in its story and in the island with Allow and
   Deny buttons. Answering in the terminal still works: the buttons step aside
   as soon as you look at that terminal, and after five minutes.

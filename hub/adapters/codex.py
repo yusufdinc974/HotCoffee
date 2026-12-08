@@ -7,7 +7,7 @@ import shutil
 import time
 from pathlib import Path
 
-from .claude_code import describe_tool, one_line
+from .claude_code import answer, describe_tool, one_line   # Codex takes the same Allow / Deny reply
 
 NAME = "codex"
 LABEL = "Codex"
@@ -18,6 +18,8 @@ EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Perm
           "Stop", "Interrupt", "PreCompact", "SessionEnd"]
 TOOL_EVENTS = ("PreToolUse", "PostToolUse", "PermissionRequest")
 MARK = "agent emit --agent codex"
+ASK = "agent ask --agent codex"     # the one hook that waits: Allow / Deny from the desktop
+ASK_SECONDS = 300
 
 
 def translate(raw):
@@ -63,7 +65,7 @@ def _without_ours(config):
     for event in list(hooks):
         groups = []
         for group in hooks[event]:
-            kept = [h for h in group.get("hooks", []) if MARK not in h.get("command", "")]
+            kept = [h for h in group.get("hooks", []) if MARK not in h.get("command", "") and ASK not in h.get("command", "")]
             if kept:
                 groups.append({**group, "hooks": kept})
         if groups:
@@ -89,6 +91,8 @@ def install(cli):
         if event in TOOL_EVENTS:
             group["matcher"] = "*"
         hooks.setdefault(event, []).append(group)
+    hooks.setdefault("PermissionRequest", []).append(
+        {"matcher": "*", "hooks": [{"type": "command", "command": f"{cli} {ASK}", "timeout": ASK_SECONDS + 30}]})
     _save(config)
     return f"{HOOKS} (open Codex and run /hooks once to trust them)"
 
