@@ -289,6 +289,10 @@ def cmd_theme(args):
             mark = "*" if theme_id == settings["theme"] else " "
             print(f"{mark} {theme_id:<16} {theme['name']:<16} {theme.get('mode', 'dark'):<6} {theme.get('description', '')}")
         return
+    if action == "json":  # for the launcher: every theme with its colours
+        themes = [dict(load_theme(i), current=(i == settings["theme"])) for i in ids]
+        print(json.dumps(themes))
+        return
     if action == "current":
         print(settings["theme"])
         return
@@ -363,6 +367,10 @@ def cmd_shell(args):
 
 def cmd_island(args):
     subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "island", args.action], capture_output=True)
+
+
+def cmd_launcher(args):
+    subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "launcher", args.action], capture_output=True)
 
 
 def cmd_wallpaper(args):
@@ -619,6 +627,10 @@ def main():
     island = sub.add_parser("island", help="open or close the island")
     island.add_argument("action", choices=["toggle", "open", "close"])
     island.set_defaults(func=cmd_island)
+
+    launcher = sub.add_parser("launcher", help="open or close the app launcher")
+    launcher.add_argument("action", choices=["toggle", "open", "close"])
+    launcher.set_defaults(func=cmd_launcher)
 
     agent = sub.add_parser("agent", help="agent sessions: report, list, wire up hooks")
     agent.add_argument("action", choices=["emit", "ask", "answer", "history", "list", "prune", "clear", "focus", "install", "uninstall", "board"])
