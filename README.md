@@ -73,7 +73,10 @@ and what is happening now. "Show every step" gives the raw record.
 ![An agent's story](docs/screenshots/agents-story.jpg)
 ![An agent asking for permission](docs/screenshots/agents-island.jpg)
 
-Agents working on the same project sit together (a shared tray in the Coffee
+Every agent has its own colour, so two of them never look alike; what it is
+doing shows in its lamp, its face and its progress line. Threads or helpers of
+the same agent on the same project wear lighter and darker tones of that
+colour. Agents working on the same project sit together (a shared tray in the Coffee
 Bar, joined cards in the Studio). A Claude project thread that runs on this
 machine appears as "Claude thread" with your own message as the request.
 

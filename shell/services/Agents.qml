@@ -34,6 +34,15 @@ Singleton {
         const after = index < sessions.length - 1 && groupOf(sessions[index + 1]) === g
         return before && after ? "middle" : before ? "last" : after ? "first" : ""
     }
+    // Who is who: every agent has its own colour, and its threads or helpers
+    // on the same project wear lighter and darker tones of it.
+    readonly property var hues: [262, 32, 190, 335, 95, 222, 8, 160]
+    function identity(s) {
+        const h = hues[(s.hue ?? 0) % hues.length] / 360
+        const step = [0, 0.13, -0.13, 0.22, -0.2][(s.tone ?? 0) % 5]
+        const l = (Theme.dark ? 0.68 : 0.58) + step
+        return Qt.hsla(h, step > 0 ? 0.62 : 0.74, l, 1)
+    }
     function colorOf(state) {
         return state === "needs" ? Theme.needs : state === "working" ? Theme.working : state === "done" ? Theme.done : Theme.muted
     }

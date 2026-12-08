@@ -7,7 +7,8 @@ import qs.services
 Item {
     id: cup
     property string state_: "idle"
-    readonly property color tint: Agents.colorOf(state_)
+    property color tint: Agents.colorOf(state_)          // who it is
+    readonly property color mood: Agents.colorOf(state_)  // how it is doing
     readonly property color light: Qt.lighter(tint, 1.18)
     readonly property color shade: Qt.darker(tint, 1.22)
     readonly property color ink: Theme.dark ? Theme.bg : Theme.text
@@ -66,13 +67,13 @@ Item {
             strokeColor: "transparent"
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 44; y2: 0
-                GradientStop { position: 0; color: cup.light }
-                GradientStop { position: 1; color: cup.shade }
+                GradientStop { position: 0; color: Qt.lighter(cup.mood, 1.18) }
+                GradientStop { position: 1; color: Qt.darker(cup.mood, 1.22) }
             }
             PathSvg { path: "M22 6a17 17 0 0 1 17 17v12l6 8H-1l6-8V23A17 17 0 0 1 22 6z" }
         }
-        ShapePath { fillColor: cup.shade; strokeColor: "transparent"; PathSvg { path: cup.oval(22, 48, 6, 6) } }
-        ShapePath { fillColor: cup.light; strokeColor: "transparent"; PathSvg { path: cup.oval(22, 5, 4, 4) } }
+        ShapePath { fillColor: Qt.darker(cup.mood, 1.22); strokeColor: "transparent"; PathSvg { path: cup.oval(22, 48, 6, 6) } }
+        ShapePath { fillColor: Qt.lighter(cup.mood, 1.18); strokeColor: "transparent"; PathSvg { path: cup.oval(22, 5, 4, 4) } }
         SequentialAnimation on rotation {
             running: cup.state_ === "needs"; loops: Animation.Infinite
             NumberAnimation { to: 18; duration: 110 } NumberAnimation { to: -18; duration: 220 }

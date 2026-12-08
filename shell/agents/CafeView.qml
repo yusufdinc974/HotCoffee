@@ -169,7 +169,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: parent.height - root.counterHeight - 200 + 20
                         width: 200; height: 200
-                        Cup { state_: place.s.state; scale: hover.hovered ? 1.2 : 1.14; transformOrigin: Item.Bottom
+                        Cup { state_: place.s.state; tint: Agents.identity(place.s); scale: hover.hovered ? 1.2 : 1.14; transformOrigin: Item.Bottom
                               Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } } }
                     }
 
@@ -193,7 +193,8 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignHCenter
-                                    text: Agents.nameOf(place.s) + " · " + (place.s.project || "no project")
+                                    textFormat: Text.StyledText
+                                    text: "<font color='" + Agents.identity(place.s) + "'>●</font>  " + Agents.nameOf(place.s) + " · " + (place.s.project || "no project")
                                     elide: Text.ElideRight
                                     font.family: Theme.uiFont; font.pixelSize: 15; font.weight: Font.DemiBold
                                     color: Theme.text

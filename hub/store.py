@@ -50,6 +50,26 @@ def alive(pid):
     return bool(pid) and Path(f"/proc/{pid}").exists()
 
 
+HUES = 8
+
+
+def identity(sessions, agent, place):
+    """A colour for a new session: (hue, tone).
+
+    Every agent gets its own hue so neighbours never look alike. Sessions of
+    the same agent on the same project (threads, helpers) are one family: they
+    share the hue, and each takes the next free tone of it."""
+    def family(s):
+        return s["agent"], s.get("root") or s.get("cwd", "")
+    kin = [s for s in sessions if family(s) == (agent, place)]
+    if kin:
+        taken = {s.get("tone", 0) for s in kin}
+        return kin[0].get("hue", 0), next(t for t in range(len(kin) + 1) if t not in taken)
+    used = {s.get("hue", 0) for s in sessions}
+    free = [h for h in range(HUES) if h not in used]
+    return (free[0] if free else len(sessions) % HUES), 0
+
+
 class Store:
     def __init__(self, state_dir):
         self.dir = Path(state_dir)
@@ -107,6 +127,7 @@ class Store:
 
             if current is None:
                 name, root = project_of(event.get("cwd"))
+                hue, tone = identity(sessions, event["agent"], root or event.get("cwd", ""))
                 current = {
                     "key": key, "agent": event["agent"], "session": event["session"],
                     "cwd": event.get("cwd", ""), "project": name, "root": root,
@@ -114,7 +135,7 @@ class Store:
                     "state": "idle", "detail": "", "tool": "", "prompt": "",
                     "started": now, "since": now, "updated": now,
                     "tools": 0, "prompts": 0, "pid": event.get("pid") or 0,
-                    "window": "", "model": "", "origin": "", "events": [],
+                    "window": "", "model": "", "origin": "", "hue": hue, "tone": tone, "events": [],
                 }
                 sessions.append(current)
 

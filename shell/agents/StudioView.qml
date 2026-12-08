@@ -66,7 +66,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 212
                             Robot {
-                                anchors.centerIn: parent; state_: card.s.state
+                                anchors.centerIn: parent; state_: card.s.state; tint: Agents.identity(card.s)
                                 scale: hover.hovered ? 1.06 : 1
                                 Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
                             }

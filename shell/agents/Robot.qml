@@ -7,7 +7,8 @@ import qs.services
 Item {
     id: bot
     property string state_: "idle"
-    readonly property color tint: Agents.colorOf(state_)
+    property color tint: Agents.colorOf(state_)          // who it is
+    readonly property color mood: Agents.colorOf(state_)  // how it is doing
     readonly property color light: Qt.lighter(tint, 1.18)
     readonly property color shade: Qt.darker(tint, 1.25)
     readonly property color ink: Theme.dark ? Theme.bg : Theme.text

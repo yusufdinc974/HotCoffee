@@ -84,8 +84,8 @@ Item {
             Item {
                 Layout.alignment: Qt.AlignHCenter
                 width: 170; height: 170
-                Cup { visible: Settings.agentsStyle === "cafe"; state_: "idle" }
-                Robot { visible: Settings.agentsStyle !== "cafe"; anchors.centerIn: parent; state_: "idle" }
+                Cup { visible: Settings.agentsStyle === "cafe"; state_: "idle"; tint: Theme.accent }
+                Robot { visible: Settings.agentsStyle !== "cafe"; anchors.centerIn: parent; state_: "idle"; tint: Theme.accent }
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter
