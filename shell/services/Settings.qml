@@ -33,6 +33,15 @@ Singleton {
     readonly property bool lockEnabled: (all.lock ?? ({})).enabled ?? false             // off until you have tried your password once
     readonly property string lockPamService: (all.lock ?? ({})).pamService ?? "login"   // a file in /etc/pam.d
     readonly property bool lockOnSuspend: (all.power ?? ({})).lockOnSuspend ?? false    // lock before Suspend
+    // Desktop pages: Home and Projects each live on one workspace, like the Agents deck
+    readonly property var home: all.home ?? ({})
+    readonly property bool homeEnabled: home.enabled ?? true
+    readonly property int homeWorkspace: home.workspace ?? 1
+    readonly property var projects: all.projects ?? ({})
+    readonly property bool projectsEnabled: projects.enabled ?? true
+    readonly property int projectsWorkspace: projects.workspace ?? 3
+    readonly property string terminal: all.apps?.terminal ?? "kitty"
+    readonly property string fileManager: all.apps?.files ?? "nautilus"
 
     function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }
 

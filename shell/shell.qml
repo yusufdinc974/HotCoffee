@@ -8,6 +8,7 @@ import qs.launcher
 import qs.settings
 import qs.lock
 import qs.power
+import qs.desk
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
@@ -22,6 +23,8 @@ ShellRoot {
             required property var modelData
             Bar    { screen: perScreen.modelData }
             Desk   { screen: perScreen.modelData }
+            HomePage     { screen: perScreen.modelData }
+            ProjectsPage { screen: perScreen.modelData }
             Board  { id: board; screen: perScreen.modelData }
             Island { screen: perScreen.modelData; onOpenBoard: key => board.show(key) }
         }
