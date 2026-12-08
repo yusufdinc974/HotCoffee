@@ -24,7 +24,8 @@ PanelWindow {
         function open(): void   { win.shown = true }
         function close(): void  { win.shown = false }
         function story(key: string): void { win.show(key) }
-        function today(): void { deck.showHistory = true; win.shown = true }
+        function today(): void { deck.panel = "history"; win.shown = true }
+        function panel(name: string): void { deck.panel = name; win.shown = true }   // toolkit | usage | history
     }
 
     Rectangle {

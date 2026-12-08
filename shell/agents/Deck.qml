@@ -9,12 +9,14 @@ Item {
     property string openKey: ""
     readonly property var openSession: Agents.sessions.find(s => s.key === openKey) ?? null
     function open(key) { openKey = key }
-    property bool showHistory: false
+    // A panel over the deck: "" | "history" | "toolkit" | "usage"
+    property string panel: ""
+    function show(name) { panel = name }
 
     ColumnLayout {
         anchors.fill: parent
         spacing: 18
-        opacity: deck.openSession || deck.showHistory ? 0.25 : 1
+        opacity: deck.openSession || deck.panel !== "" ? 0.25 : 1
         Behavior on opacity { NumberAnimation { duration: 200 } }
 
         RowLayout {
@@ -57,7 +59,9 @@ Item {
                 }
             }
             Item { Layout.fillWidth: true }
-            PillButton { text: "Today"; onPressed: deck.showHistory = true }
+            PillButton { text: "Toolkit"; onPressed: deck.panel = "toolkit" }
+            PillButton { text: "Usage"; onPressed: deck.panel = "usage" }
+            PillButton { text: "Today"; onPressed: deck.panel = "history" }
 
             // Style switch
             Rectangle {
@@ -144,17 +148,20 @@ Item {
         }
     }
 
-    // What finished today, over the deck
+    // Toolkit, Usage and Today open as a panel over the deck
     Item {
         anchors.fill: parent
-        visible: deck.showHistory
-        TapHandler { onTapped: deck.showHistory = false }
+        visible: deck.panel !== ""
+        TapHandler { onTapped: deck.panel = "" }
         Loader {
             anchors.centerIn: parent
-            width: Math.min(parent.width - 80, 1100)
-            height: Math.min(parent.height - 20, 720)
-            active: deck.showHistory
-            sourceComponent: HistoryView { onClosed: deck.showHistory = false }
+            width: Math.min(parent.width - 80, deck.panel === "history" ? 1100 : 1500)
+            height: Math.min(parent.height - 20, deck.panel === "history" ? 720 : 860)
+            active: deck.panel !== ""
+            sourceComponent: deck.panel === "toolkit" ? toolkit : deck.panel === "usage" ? usage : history
         }
+        Component { id: history; HistoryView { onClosed: deck.panel = "" } }
+        Component { id: toolkit; ToolkitView { onClosed: deck.panel = "" } }
+        Component { id: usage;   UsageView   { onClosed: deck.panel = "" } }
     }
 }
