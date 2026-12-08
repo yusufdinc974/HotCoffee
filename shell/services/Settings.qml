@@ -24,6 +24,8 @@ Singleton {
     readonly property string agentsStyle: agents.style ?? "cafe"      // cafe | studio
     readonly property int agentsWorkspace: agents.workspace ?? 2      // where the Agents deck lives
 
+    readonly property string agentsChildren: agents.children ?? "folded"   // folded | open: threads and helpers
+
     function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }
 
     FileView {

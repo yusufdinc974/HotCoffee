@@ -61,7 +61,7 @@ def identity(sessions, agent, place):
     the same agent on the same project (threads, helpers) are one family: they
     share the hue, and each takes the next free tone of it."""
     def family(s):
-        return s["agent"], s.get("root") or s.get("cwd", "")
+        return s["agent"], s.get("parent") or s.get("root") or s.get("cwd", "")
     kin = [s for s in sessions if family(s) == (agent, place)]
     if kin:
         taken = {s.get("tone", 0) for s in kin}
@@ -136,7 +136,7 @@ class Store:
                     "state": "idle", "detail": "", "tool": "", "prompt": "",
                     "started": now, "since": now, "updated": now,
                     "tools": 0, "prompts": 0, "pid": event.get("pid") or 0,
-                    "window": "", "model": "", "origin": "", "hue": hue, "tone": tone, "helpers": [], "events": [],
+                    "window": "", "model": "", "origin": "", "hue": hue, "tone": tone, "parent": "", "parent_name": "", "helpers": [], "events": [],
                 }
                 sessions.append(current)
 
@@ -154,6 +154,13 @@ class Store:
                 current["model"] = event["model"]
             if event.get("origin"):
                 current["origin"] = event["origin"]   # e.g. "thread": a Claude project thread
+            if event.get("parent") and not current.get("parent"):
+                # it turned out to be a thread of a project: it joins that project's colour family
+                others = [s for s in sessions if s is not current]
+                current["hue"], current["tone"] = identity(others, current["agent"], event["parent"])
+            for field in ("parent", "parent_name"):       # the project (its coordinator) a thread belongs to
+                if event.get(field):
+                    current[field] = event[field]
             if event["kind"] == "resume":
                 return current, current["state"] != before
             current["detail"] = event.get("detail") or ""

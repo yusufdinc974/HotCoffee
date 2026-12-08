@@ -27,7 +27,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 12
             Text {
-                text: Agents.nameOf(root.session) + " · " + (root.session.project || "no project")
+                text: (root.session.origin === "thread" ? "Thread · " + (root.session.parent_name || root.session.project || "project") : Agents.titleOf(root.session))
                 font.family: Theme.uiFont; font.pixelSize: 24; font.weight: Font.DemiBold
                 color: Theme.text
             }
@@ -86,10 +86,10 @@ Rectangle {
         // Helpers it started
         Flow {
             Layout.fillWidth: true
-            visible: Agents.helpersOf(root.session).length > 0
+            visible: (root.session.helpers ?? []).length > 0
             spacing: 10
             Repeater {
-                model: Agents.helpersOf(root.session)
+                model: (root.session.helpers ?? [])
                 Rectangle {
                     required property var modelData
                     required property int index
@@ -98,7 +98,7 @@ Rectangle {
                     color: Theme.alpha(Theme.text, 0.06)
                     Item {
                         x: 8; y: 6; width: 40; height: 44
-                        Robot { state_: modelData.state; tint: Agents.helperColor(root.session, index); scale: 0.21; transformOrigin: Item.TopLeft }
+                        Robot { state_: modelData.state; tint: Agents.childColor(Agents.identity(root.session), index); scale: 0.21; transformOrigin: Item.TopLeft }
                     }
                     Column {
                         id: line

@@ -25,36 +25,109 @@ Singleton {
         return labels[agent] ?? (agent.charAt(0).toUpperCase() + agent.slice(1))
     }
     // "Claude", or "Claude thread" for a project thread running on this machine
-    function nameOf(s) { return label(s.agent) + (s.origin === "thread" ? " thread" : "") }
-    function groupOf(s) { return s.root || s.cwd }
-    // Where a session sits among neighbours of the same project: "", "first", "middle", "last"
-    function linkOf(index) {
-        const g = groupOf(sessions[index])
-        const before = index > 0 && groupOf(sessions[index - 1]) === g
-        const after = index < sessions.length - 1 && groupOf(sessions[index + 1]) === g
-        return before && after ? "middle" : before ? "last" : after ? "first" : ""
+    function nameOf(s) {
+        if (s.virtual) return label(s.agent) + " project"
+        if (s.helper) return s.typeName + " helper"
+        return s.origin === "thread" ? "Thread" : label(s.agent)
     }
-    // Who is who: every agent has its own colour, and its threads or helpers
-    // on the same project wear lighter and darker tones of it.
+    function titleOf(s) {
+        if (s.helper) return nameOf(s)
+        if (s.origin === "thread") return "Thread"
+        return nameOf(s) + " · " + (s.project || "no project")
+    }
+    function groupOf(s) { return s.root || s.cwd }
+    // Who is who: every agent has its own colour; its little ones wear tones of it.
     readonly property var hues: [262, 32, 190, 335, 95, 222, 8, 160]
     function identity(s) {
+        if (s.tint) return s.tint
         const h = hues[(s.hue ?? 0) % hues.length] / 360
         const step = [0, 0.13, -0.13, 0.22, -0.2][(s.tone ?? 0) % 5]
         const l = (Theme.dark ? 0.68 : 0.58) + step
         return Qt.hsla(h, step > 0 ? 0.62 : 0.74, l, 1)
     }
-    function groupSize(s) { const g = groupOf(s); return sessions.filter(o => groupOf(o) === g).length }
-    // A thread sitting next to the main agent it belongs to is drawn smaller
-    function isMinor(s) {
-        return s.origin === "thread"
-            && sessions.some(o => o.key !== s.key && o.agent === s.agent && groupOf(o) === groupOf(s) && o.origin !== "thread")
+
+    // ---------- who belongs to whom ----------
+    // A main agent can have little ones: the threads of a Claude project
+    // (their main is the project itself, whose coordinator runs in the cloud)
+    // and the helpers an agent starts inside its session.
+
+    function childColor(base, i) {
+        return [Qt.lighter(base, 1.22), Qt.darker(base, 1.2), Qt.lighter(base, 1.4), Qt.darker(base, 1.45)][i % 4]
     }
-    // Helpers the agent started inside its session, newest last
-    function helpersOf(s) { return s.helpers ?? [] }
-    function helperColor(s, i) {
-        const base = identity(s)
-        return i % 2 === 0 ? Qt.lighter(base, 1.22) : Qt.darker(base, 1.18)
+    function helperAsSession(p, h) {
+        return { key: p.key + "#" + h.id, helper: true, parentKey: p.key, agent: p.agent, typeName: h.type, task: h.task,
+                 state: h.state, detail: h.detail, tool: h.tool, since: h.state === "done" ? h.updated : h.started,
+                 steps: h.steps, events: [], helpers: [], window: p.window, project: p.project, origin: "helper" }
     }
+    readonly property var tree: {
+        const tops = [], projects = {}
+        for (const s of sessions) {
+            if (s.origin === "thread") {
+                const id = s.parent || ("root:" + groupOf(s))
+                let node = projects[id]
+                if (!node) {
+                    node = projects[id] = { s: null, kids: [], threads: [], id: id, name: "" }
+                    tops.push(node)
+                }
+                node.threads.push(s)
+                if (s.parent_name) node.name = s.parent_name
+            } else {
+                tops.push({ s: s, kids: (s.helpers ?? []).map(h => helperAsSession(s, h)) })
+            }
+        }
+        for (const node of tops) {
+            if (node.s) {
+                const base = identity(node.s)
+                node.kids = node.kids.map((k, i) => Object.assign(k, { tint: childColor(base, i) }))
+                continue
+            }
+            // The project figure: it stands for the coordinator and sums up its threads
+            const t = node.threads
+            const worst = t.slice().sort((a, b) => order[a.state] - order[b.state])[0]
+            const n = st => t.filter(x => x.state === st).length
+            const parts = []
+            if (n("needs")) parts.push(n("needs") + (n("needs") === 1 ? " needs you" : " need you"))
+            if (n("working")) parts.push(n("working") + " working")
+            if (n("done")) parts.push(n("done") + " done")
+            if (n("idle")) parts.push(n("idle") + " idle")
+            node.s = { key: "project:" + node.id, virtual: true, agent: t[0].agent, origin: "project",
+                       state: worst.state, since: worst.since, project: node.name || t[0].project, root: t[0].root, cwd: t[0].cwd,
+                       hue: t[0].hue, tone: 0, events: [], helpers: [], window: "", detail: "", tool: "",
+                       summary: parts.join("  ·  "), threads: t.length }
+            const base = identity(node.s)
+            node.kids = t.map((k, i) => Object.assign({}, k, { tint: childColor(base, i), parentKey: node.s.key }))
+        }
+        return tops
+    }
+
+    // Folded: the little ones are tiny and stick to their main. Open: they get their own, smaller, places.
+    property var opened: ({})
+    function isOpen(key) { return opened[key] ?? (Settings.agentsChildren === "open") }
+    function toggle(key) { const o = Object.assign({}, opened); o[key] = !isOpen(key); opened = o }
+
+    // Everyone who gets a place, in order: [{s, main, node, gap, link, index}]
+    readonly property var seats: {
+        const out = []
+        let before = null
+        for (const node of tree) {
+            const open = node.kids.length > 0 && isOpen(node.s.key)
+            const g = groupOf(node.s)
+            out.push({ s: node.s, main: true, node: node, open: open, gap: before !== null && before !== g, link: open ? "first" : "" })
+            if (open)
+                node.kids.forEach((k, i) => out.push({ s: k, main: false, node: node, open: true, gap: false,
+                                                       link: i === node.kids.length - 1 ? "last" : "middle" }))
+            before = g
+        }
+        return out
+    }
+    function kidsWord(node) {
+        const threads = node.kids.filter(k => !k.helper).length, helpers = node.kids.length - threads
+        const parts = []
+        if (threads) parts.push(threads + (threads === 1 ? " thread" : " threads"))
+        if (helpers) parts.push(helpers + (helpers === 1 ? " helper" : " helpers"))
+        return parts.join(", ")
+    }
+
     function colorOf(state) {
         return state === "needs" ? Theme.needs : state === "working" ? Theme.working : state === "done" ? Theme.done : Theme.muted
     }
@@ -136,6 +209,13 @@ Singleton {
 
     // One line for "what is it doing right now"
     function nowOf(session) {
+        if (session.virtual)
+            return { icon: icons.helper, title: session.threads + (session.threads === 1 ? " thread" : " threads"), sub: session.summary }
+        if (session.helper) {
+            if (session.state === "done") return { icon: icons.done, title: "Finished", sub: session.detail || session.task }
+            return { icon: session.tool ? icons[category(session.tool, session.detail)] : icons.helper,
+                     title: session.task || "Helping", sub: session.tool ? session.tool + "  " + session.detail : "starting" }
+        }
         const list = steps(session)
         const last = list[list.length - 1]
         if (session.state === "needs")

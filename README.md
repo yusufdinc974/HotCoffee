@@ -60,7 +60,8 @@ right corner, or with `hotcoffee set agents.style cafe` (or `studio`):
 **Coffee Bar**: each agent is a cup. Steam means working, a ringing bell means
 it needs you, latte art means done.
 
-![Coffee Bar](docs/screenshots/agents-cafe.jpg)
+![Coffee Bar, little ones folded](docs/screenshots/agents-cafe.jpg)
+![Coffee Bar, little ones open](docs/screenshots/agents-cafe-open.jpg)
 
 **Studio**: each agent is a little robot on a card, with a picture of what it
 is doing right now.
@@ -75,15 +76,19 @@ and what is happening now. "Show every step" gives the raw record.
 
 Who is who:
 
-- every agent has its own colour, so two of them never look alike; what it is
-  doing shows in its lamp, its face and its progress line
-- agents working on the same project stand together in one frame with the
-  project's name (and share a tray in the Coffee Bar)
-- a Claude project thread that runs on this machine appears as "Claude thread"
-  with your own message as the request. Next to a main agent of the same
-  project it is drawn smaller, in a lighter or darker tone of that agent's colour
-- helpers an agent starts inside its session (Claude Code subagents) appear as
-  little cups or mini robots beside it, and are listed in its story
+- every main agent has its own colour, so two of them never look alike; what
+  it is doing shows in its lamp, its face and its progress line
+- a main agent can have little ones, in tones of its colour:
+  - **helpers** it starts inside its session (Claude Code subagents)
+  - **threads** of a Claude project that run on this machine. Their main is
+    the project itself ("Claude project"), which stands for the project's
+    coordinator; that one runs in the cloud, so the figure sums up its threads
+- little ones are **folded** by default: tiny cups (or mini robots) stuck to
+  their main. Click the "2 threads ›" tag to **open** them: each gets its own
+  smaller cup with its own bubble and progress line, on a shared tray. Click
+  "‹ fold" to tuck them back. `hotcoffee set agents.children open` makes open
+  the default
+- a wider gap separates one project from the next
 
 `hotcoffee set agents.workspace 3` moves the Agents workspace elsewhere.
 

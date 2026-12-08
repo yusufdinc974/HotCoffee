@@ -38,18 +38,21 @@ def describe_tool(name, tool_input):
 
 
 def read_prompt(text):
-    """What was asked, and where it came from.
+    """What was asked, and where it came from: (words, origin, parent, parent_name).
 
     A Claude project thread running on this machine gets its requests wrapped
-    in markup. Show the person's own words, and remember it is a thread."""
+    in markup. Show the person's own words, and remember which project the
+    thread belongs to: the project's coordinator is its parent."""
     text = str(text or "")
     if "<wake " not in text and "<coordinator-relay>" not in text and "<project_claude_message" not in text:
-        return one_line(text), ""
+        return one_line(text), "", "", ""
     asked = re.search(r'<message[^>]*trigger="true"[^>]*>(.*?)</message>', text, re.S)
     if not asked:
         asked = re.search(r"<cited[^>]*>(.*?)</cited>", text, re.S) or re.search(r"<note>(.*?)</note>", text, re.S)
     words = html.unescape(asked.group(1)) if asked else re.sub(r"<[^>]+>", " ", text)
-    return one_line(words), "thread"
+    project = re.search(r'<project id="(chan_\w+)"', text) or re.search(r"\(id: `(chan_\w+)`\)", text)
+    named = re.search(r'Project: "([^"\n]{1,80})" \(id:', text)
+    return one_line(words), "thread", project.group(1) if project else "", named.group(1) if named else ""
 
 
 def translate(raw):
@@ -78,8 +81,8 @@ def translate(raw):
     if name == "SessionStart":
         event.update(kind="start", detail="Session started", model=raw.get("model") or "")
     elif name == "UserPromptSubmit":
-        asked, origin = read_prompt(raw.get("prompt"))
-        event.update(kind="prompt", detail=asked, origin=origin)
+        asked, origin, parent, parent_name = read_prompt(raw.get("prompt"))
+        event.update(kind="prompt", detail=asked, origin=origin, parent=parent, parent_name=parent_name)
     elif name == "PreToolUse":
         event.update(kind="tool", tool=raw.get("tool_name", ""),
                      detail=describe_tool(raw.get("tool_name"), raw.get("tool_input")))
