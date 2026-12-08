@@ -1,0 +1,120 @@
+"""Claude Code. Its hooks run a command on lifecycle events and pass JSON on stdin."""
+import json
+import os
+import shutil
+import time
+from pathlib import Path
+
+NAME = "claude-code"
+LABEL = "Claude"
+PROCESS_NAMES = ["claude"]
+
+SETTINGS = Path.home() / ".claude" / "settings.json"
+EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
+          "PermissionRequest", "PermissionDenied", "Notification", "Stop", "PreCompact", "SessionEnd"]
+TOOL_EVENTS = ("PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest", "PermissionDenied")
+MARK = "agent emit --agent claude-code"   # how we recognise our own hook entries
+
+
+def one_line(text, limit=160):
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
+def describe_tool(name, tool_input):
+    """A short human line for a tool call."""
+    tool_input = tool_input or {}
+    home = str(Path.home())
+    for key in ("command", "file_path", "path", "pattern", "url", "query", "description", "prompt"):
+        if tool_input.get(key):
+            return one_line(str(tool_input[key]).replace(home, "~"))
+    return ""
+
+
+def translate(raw):
+    name = raw.get("hook_event_name", "")
+    event = {"session": raw.get("session_id", ""), "cwd": raw.get("cwd", "")}
+    if not event["session"]:
+        return None
+
+    if name == "SessionStart":
+        event.update(kind="start", detail="Session started", model=raw.get("model") or "")
+    elif name == "UserPromptSubmit":
+        event.update(kind="prompt", detail=one_line(raw.get("prompt")))
+    elif name == "PreToolUse":
+        event.update(kind="tool", tool=raw.get("tool_name", ""),
+                     detail=describe_tool(raw.get("tool_name"), raw.get("tool_input")))
+    elif name in ("PostToolUse", "PostToolUseFailure", "PermissionDenied"):
+        event.update(kind="resume")  # back to work, e.g. after you answered a permission request
+    elif name == "PermissionRequest":
+        event.update(kind="needs", tool=raw.get("tool_name", ""),
+                     detail=describe_tool(raw.get("tool_name"), raw.get("tool_input")))
+    elif name == "Notification":
+        kind = raw.get("notification_type", "")
+        if kind == "idle_prompt":
+            return None  # it already finished; "done" was reported by Stop
+        if kind in ("permission_prompt", "elicitation_dialog", "elicitation_url_dialog", "agent_needs_input") or not kind:
+            event.update(kind="needs", detail=one_line(raw.get("message")))
+        else:
+            return None
+    elif name == "Stop":
+        event.update(kind="done", detail=one_line(raw.get("last_assistant_message")) or "Finished")
+    elif name == "PreCompact":
+        event.update(kind="tool", tool="Compact", detail="Compacting the conversation")
+    elif name == "SessionEnd":
+        event.update(kind="end")
+    else:
+        return None
+    return event
+
+
+# ---------- wiring the hooks ----------
+
+def _load():
+    try:
+        return json.loads(SETTINGS.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _without_ours(settings):
+    hooks = settings.get("hooks", {})
+    for event in list(hooks):
+        groups = []
+        for group in hooks[event]:
+            kept = [h for h in group.get("hooks", []) if MARK not in h.get("command", "")]
+            if kept:
+                groups.append({**group, "hooks": kept})
+        if groups:
+            hooks[event] = groups
+        else:
+            del hooks[event]
+    if not hooks:
+        settings.pop("hooks", None)
+    return settings
+
+
+def _save(settings):
+    SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+    if SETTINGS.exists():
+        shutil.copy2(SETTINGS, SETTINGS.with_name(f"settings.json.bak-{time.strftime('%Y%m%d-%H%M%S')}"))
+    SETTINGS.write_text(json.dumps(settings, indent=2) + "\n")
+
+
+def install(cli):
+    settings = _without_ours(_load())
+    hooks = settings.setdefault("hooks", {})
+    command = f"{cli} {MARK}"
+    for event in EVENTS:
+        # async: reporting to the desktop must never slow the agent down
+        group = {"hooks": [{"type": "command", "command": command, "timeout": 5, "async": True}]}
+        if event in TOOL_EVENTS:
+            group["matcher"] = "*"
+        hooks.setdefault(event, []).append(group)
+    _save(settings)
+    return str(SETTINGS)
+
+
+def uninstall():
+    _save(_without_ours(_load()))
+    return str(SETTINGS)

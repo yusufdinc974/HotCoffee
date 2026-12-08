@@ -18,7 +18,8 @@ shape, modules, gaps, motion) is a setting.
 | Theme switcher, 4 starter themes | working: Hyprland, kitty, shell, wallpaper |
 | Quickshell bar and island | first version |
 | Wallpapers from wallhaven, downloaded on demand | working |
-| Agents workspace (Claude Code first, others through adapters) | planned |
+| Agents: live status in the island, border tint, Agents view | first version (Claude Code, plus a generic adapter) |
+| Approve or deny agent requests from the desktop | planned |
 | Settings app | planned |
 
 ## Themes
@@ -41,6 +42,36 @@ colours and a list of wallhaven wallpaper ids. Wallpapers are not stored in
 this repo; they are downloaded from wallhaven to
 `~/.local/share/hotcoffee/wallpapers/` and belong to their artists. Drop your own into
 `~/.config/hotcoffee/themes/`.
+
+## Agents
+
+Agents report what they do through small adapters, and the desktop shows it:
+
+- the island lists every session with a status light, and opens by itself when
+  one needs you, with a button that jumps to its terminal
+- the border of the agent's window takes its state colour (working, needs you, done)
+- the Agents view (Super + Shift + A) shows each session in detail: folder,
+  branch, model, the last prompt and a timeline of what it did
+
+![An agent asking for permission](docs/screenshots/agents-island.jpg)
+![The Agents view](docs/screenshots/agents-view.jpg)
+
+Claude Code is connected through its hooks:
+
+```sh
+hotcoffee agent install claude-code     # adds hooks to ~/.claude/settings.json (a backup is kept)
+hotcoffee agent uninstall claude-code
+```
+
+Anything else can report with one command, so any agent or script can appear:
+
+```sh
+hotcoffee agent emit --agent my-bot --session run-1 --kind tool --tool shell --detail "npm test"
+hotcoffee agent emit --agent my-bot --session run-1 --kind needs --detail "Deploy to production?"
+hotcoffee agent emit --agent my-bot --session run-1 --kind done --detail "All green"
+```
+
+A new adapter is one small Python file in `hub/adapters/`.
 
 ## Install
 
@@ -72,6 +103,7 @@ screen.
 | Super + T | Next theme |
 | Super + W | Next wallpaper of the theme |
 | Super + A | Open or close the island |
+| Super + Shift + A | Agents view |
 | Print | Screenshot a region |
 | Super + Shift + E | Log out |
 
@@ -88,7 +120,8 @@ go in `~/.config/hypr/user.lua`.
 ```
 brand.conf     the name, in one place
 hypr/          Hyprland configuration (Lua)
-shell/         the Quickshell interface (QML): bar chips and island
+shell/         the Quickshell interface (QML): bar chips, island, Agents view
+hub/           agent session tracking and the per-agent adapters
 themes/        colour themes
 bin/rice       the command line tool (installed as `hotcoffee`)
 install.sh     per-user installer

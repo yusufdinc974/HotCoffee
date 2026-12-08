@@ -18,6 +18,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 HOME = Path.home()
+sys.path.insert(0, str(REPO))
 
 
 def read_brand():
@@ -271,6 +272,8 @@ def apply(reload=True, first=False):
             subprocess.run(["hyprctl", "reload"], capture_output=True)
         subprocess.run(["pkill", "-USR1", "-x", "kitty"], capture_output=True)  # kitty re-reads its config
         set_wallpaper(current_wallpaper(settings, theme["id"]), first=first)
+        for session in agent_store().read().get("sessions", []):  # agent borders follow the new colours
+            tint_window(session.get("window"), session["state"])
     return theme
 
 
@@ -399,6 +402,91 @@ def cmd_shot(args):
     print(target)
 
 
+# ---------- agents ----------
+
+def agent_store():
+    from hub.store import Store
+    return Store(STATE_DIR)
+
+
+def tint_window(address, state):
+    """Colour a window's border by the state of the agent running in it."""
+    if not address or not in_hyprland():
+        return
+    theme = load_theme(load_settings()["theme"])
+    colour = {"working": theme["working"], "needs": theme["needs"], "done": theme["done"]}.get(state)
+    for prop in ("active_border_color", "inactive_border_color"):
+        if colour:
+            alpha = "ff" if prop.startswith("active") or state == "needs" else "99"
+            value = f"rgba({colour.lstrip('#')}{alpha})"
+        else:
+            value = "unset"
+        subprocess.run(["hyprctl", "dispatch",
+                        f'hl.dsp.window.set_prop({{ window = "address:{address}", prop = "{prop}", value = "{value}" }})'],
+                       capture_output=True)
+
+
+def cmd_agent(args):
+    from hub import store as hub_store
+    from hub.adapters import ADAPTERS
+    store = agent_store()
+
+    if args.action == "emit":
+        adapter = ADAPTERS.get(args.agent, ADAPTERS["generic"])
+        if args.session and args.kind:
+            raw = {"session": args.session, "kind": args.kind, "detail": args.detail or "",
+                   "tool": args.tool or "", "cwd": args.cwd or os.getcwd()}
+        else:
+            try:
+                raw = json.loads(sys.stdin.read() or "{}")
+            except ValueError:
+                return
+        event = adapter.translate(raw)
+        if not event:
+            return
+        event["agent"] = args.agent
+        event.setdefault("cwd", os.getcwd())
+        if not event.get("pid") and adapter.PROCESS_NAMES:
+            event["pid"] = hub_store.find_agent_pid(adapter.PROCESS_NAMES)
+        session, changed = store.apply(event)
+        if session and changed:
+            window = session.get("window") or hub_store.find_window(session.get("pid"))
+            if window and not session.get("window") and session["state"] != "ended":
+                store.set_window(session["key"], window)
+            tint_window(window, session["state"])
+        return
+
+    if args.action == "list":
+        for s in store.read()["sessions"]:
+            print(f"{s['state']:<8} {s['agent']:<12} {s['project']:<20} {s.get('tool', ''):<8} {s.get('detail', '')[:60]}")
+        return
+    if args.action == "prune":
+        with store.locked() as data:
+            store.prune(data)
+        return
+    if args.action == "clear":
+        with store.locked() as data:
+            for s in data["sessions"]:
+                tint_window(s.get("window"), "ended")
+            data["sessions"] = []
+        return
+    if args.action == "focus":
+        for s in store.read()["sessions"]:
+            if s["key"] == args.target and s.get("window"):
+                subprocess.run(["hyprctl", "dispatch", f'hl.dsp.focus({{ window = "address:{s["window"]}" }})'],
+                               capture_output=True)
+        return
+    if args.action in ("install", "uninstall"):
+        adapter = ADAPTERS.get(args.target or "claude-code")
+        if not adapter or not hasattr(adapter, "install"):
+            sys.exit(f"No installable adapter named {args.target}. Known: {', '.join(ADAPTERS)}")
+        path = adapter.install(RICE_ID) if args.action == "install" else adapter.uninstall()
+        print(f"{'Added hooks to' if args.action == 'install' else 'Removed hooks from'} {path}")
+        return
+    if args.action == "board":
+        subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "agents", args.target or "toggle"], capture_output=True)
+
+
 def main():
     parser = argparse.ArgumentParser(prog=RICE_ID, description=f"{BRAND['RICE_NAME']} desktop tool")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -427,6 +515,17 @@ def main():
     island = sub.add_parser("island", help="open or close the island")
     island.add_argument("action", choices=["toggle", "open", "close"])
     island.set_defaults(func=cmd_island)
+
+    agent = sub.add_parser("agent", help="agent sessions: report, list, wire up hooks")
+    agent.add_argument("action", choices=["emit", "list", "prune", "clear", "focus", "install", "uninstall", "board"])
+    agent.add_argument("target", nargs="?", help="install/uninstall: adapter name; focus: session key; board: toggle|open|close")
+    agent.add_argument("--agent", default="generic", help="which adapter reads the report")
+    agent.add_argument("--session")
+    agent.add_argument("--kind", choices=["start", "prompt", "tool", "needs", "resume", "done", "idle", "end"])
+    agent.add_argument("--detail")
+    agent.add_argument("--tool")
+    agent.add_argument("--cwd")
+    agent.set_defaults(func=cmd_agent)
 
     args = parser.parse_args()
     args.func(args)

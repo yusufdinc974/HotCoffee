@@ -1,0 +1,199 @@
+"""Session state, kept in one JSON file that the shell watches.
+
+A generic event is a dict:
+    agent    which agent sent it, e.g. "claude-code"
+    session  the agent's own session id
+    kind     start | prompt | tool | needs | resume | done | idle | end
+             (resume: working again, nothing new to show)
+    cwd      working folder (optional)
+    detail   one line of human text (optional)
+    tool     tool name for kind "tool" or "needs" (optional)
+    pid      process id of the agent, used to notice crashed sessions (optional)
+
+States shown on the desktop: working, needs (needs you), done, idle.
+"""
+import fcntl
+import json
+import os
+import subprocess
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+MAX_EVENTS = 40          # timeline entries kept per session
+STALE_SECONDS = 12 * 3600  # sessions without a pid are dropped after this long
+
+STATE_OF_KIND = {"start": "idle", "prompt": "working", "tool": "working",
+                 "needs": "needs", "resume": "working", "done": "done", "idle": "idle"}
+
+
+def project_of(cwd):
+    """Name and root of the project a folder belongs to (its git repo, if any)."""
+    if not cwd:
+        return "", ""
+    path = Path(cwd)
+    for folder in [path, *path.parents]:
+        if (folder / ".git").exists():
+            return folder.name, str(folder)
+    return path.name, str(path)
+
+
+def git_branch(root):
+    try:
+        head = (Path(root) / ".git" / "HEAD").read_text().strip()
+        return head.rsplit("/", 1)[-1] if head.startswith("ref:") else head[:8]
+    except OSError:
+        return ""
+
+
+def alive(pid):
+    return bool(pid) and Path(f"/proc/{pid}").exists()
+
+
+class Store:
+    def __init__(self, state_dir):
+        self.dir = Path(state_dir)
+        self.path = self.dir / "agents.json"
+
+    @contextmanager
+    def locked(self):
+        self.dir.mkdir(parents=True, exist_ok=True)
+        with open(self.dir / "agents.lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                data = json.loads(self.path.read_text())
+            except (OSError, ValueError):
+                data = {}
+            data.setdefault("sessions", [])
+            yield data
+            data["updated"] = time.time()
+            self.path.write_text(json.dumps(data, indent=1) + "\n")
+
+    def read(self):
+        try:
+            return json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            return {"sessions": []}
+
+    @staticmethod
+    def prune(data):
+        now = time.time()
+        keep = []
+        for s in data["sessions"]:
+            if s.get("pid"):
+                if alive(s["pid"]):
+                    keep.append(s)
+            elif now - s.get("updated", 0) < STALE_SECONDS:
+                keep.append(s)
+        changed = len(keep) != len(data["sessions"])
+        data["sessions"] = keep
+        return changed
+
+    def apply(self, event):
+        """Fold one generic event into the state. Returns (session, state_changed)."""
+        now = time.time()
+        key = f"{event['agent']}:{event['session']}"
+        with self.locked() as data:
+            self.prune(data)
+            sessions = data["sessions"]
+            current = next((s for s in sessions if s["key"] == key), None)
+
+            if event["kind"] == "end":
+                if current:
+                    sessions.remove(current)
+                    current["state"] = "ended"
+                return current, True
+
+            if current is None:
+                name, root = project_of(event.get("cwd"))
+                current = {
+                    "key": key, "agent": event["agent"], "session": event["session"],
+                    "cwd": event.get("cwd", ""), "project": name, "root": root,
+                    "branch": git_branch(root) if root else "",
+                    "state": "idle", "detail": "", "tool": "", "prompt": "",
+                    "started": now, "since": now, "updated": now,
+                    "tools": 0, "prompts": 0, "pid": event.get("pid") or 0,
+                    "window": "", "model": "", "events": [],
+                }
+                sessions.append(current)
+
+            before = current["state"]
+            current["state"] = STATE_OF_KIND.get(event["kind"], before)
+            if current["state"] != before:
+                current["since"] = now
+            current["updated"] = now
+            if event.get("model"):
+                current["model"] = event["model"]
+            if event["kind"] == "resume":
+                return current, current["state"] != before
+            current["detail"] = event.get("detail") or ""
+            current["tool"] = event.get("tool") or ""
+            if event.get("pid"):
+                current["pid"] = event["pid"]
+            if event.get("cwd") and event["cwd"] != current["cwd"]:
+                current["cwd"] = event["cwd"]
+            if event["kind"] == "prompt":
+                current["prompts"] += 1
+                current["prompt"] = event.get("detail") or ""
+            if event["kind"] == "tool":
+                current["tools"] += 1
+            if current["root"]:
+                current["branch"] = git_branch(current["root"])
+
+            text = event.get("detail") or ""
+            if event.get("tool"):
+                text = f"{event['tool']}  {text}".strip()
+            current["events"].append({"t": now, "kind": event["kind"], "text": text[:200]})
+            del current["events"][:-MAX_EVENTS]
+
+            return current, current["state"] != before
+
+    def set_window(self, key, address):
+        with self.locked() as data:
+            for s in data["sessions"]:
+                if s["key"] == key:
+                    s["window"] = address
+
+
+# ---------- finding the agent's process and window ----------
+
+def ancestors(pid):
+    """Process ids from pid upwards to init."""
+    chain = []
+    while pid and pid > 1:
+        chain.append(pid)
+        try:
+            with open(f"/proc/{pid}/stat") as stat:
+                pid = int(stat.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            break
+    return chain
+
+
+def find_agent_pid(names):
+    """Nearest ancestor of this process whose command mentions one of names."""
+    for pid in ancestors(os.getppid()):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as raw:
+                argv = raw.read().decode(errors="replace").split("\0")
+        except OSError:
+            continue
+        words = " ".join(os.path.basename(a) for a in argv[:2])
+        if any(name in words for name in names):
+            return pid
+    return 0
+
+
+def find_window(pid):
+    """Address of the Hyprland window (usually a terminal) the process runs in."""
+    if not pid or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return ""
+    try:
+        out = subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, timeout=2).stdout
+        by_pid = {c["pid"]: c["address"] for c in json.loads(out)}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return ""
+    for ancestor in ancestors(pid):
+        if ancestor in by_pid:
+            return by_pid[ancestor]
+    return ""
