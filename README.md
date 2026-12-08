@@ -142,6 +142,7 @@ screen.
 | Super + A | Open or close the island |
 | Super + 2 | Agents workspace |
 | Super + Shift + A | Agents as a pop-up |
+| Super + N | Notification centre |
 | Print | Screenshot a region |
 | Super + Shift + E | Log out |
 
@@ -153,12 +154,32 @@ hotcoffee theme sakura
 Settings live in `~/.config/hotcoffee/settings.json`; your own Hyprland tweaks
 go in `~/.config/hypr/user.lua`.
 
+## Notifications and the volume pill
+
+The shell is the desktop's notification daemon, so nothing else (dunst, mako)
+is needed. New notifications pop up under the status chip, four at a time:
+point at one to keep it, click to open or dismiss it. Urgent ones get a
+coloured outline and stay until you deal with them. Everything you have not
+dismissed waits in the notification centre (Super + N), grouped by app, with
+"Clear all" and a Do-not-disturb switch. While that is on, only urgent
+notifications pop up; the rest go straight to the centre.
+
+```sh
+hotcoffee notify toggle            # also: open | close | clear | dnd on | dnd off
+hotcoffee set notifications.timeout 8     # seconds a pop-up stays (default 6)
+notify-send "Hello" "from the terminal"
+```
+
+Changing the volume or the screen brightness shows a small pill at the bottom
+of the screen for a moment. On a machine with several backlights, pick one with
+`hotcoffee set osd.backlight /sys/class/backlight/<name>`.
+
 ## Layout of this repo
 
 ```
 brand.conf     the name, in one place
 hypr/          Hyprland configuration (Lua)
-shell/         the Quickshell interface (QML): bar chips, island, Agents view
+shell/         the Quickshell interface (QML): bar chips, island, Agents view, notifications
 hub/           agent session tracking and the per-agent adapters
 themes/        colour themes
 bin/rice       the command line tool (installed as `hotcoffee`)
