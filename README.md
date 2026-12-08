@@ -110,6 +110,23 @@ hotcoffee agent emit --agent my-bot --session run-1 --kind done --detail "All gr
 
 A new adapter is one small Python file in `hub/adapters/`.
 
+## Launcher
+
+Super + Space opens a search field at the top of the screen. Type to find an
+app (the ones you open most come first), move with Up, Down or Tab, press
+Enter to launch, Escape to close. A prefix changes what it does:
+
+| Type | It does |
+| --- | --- |
+| `> htop` | runs a shell command |
+| `= 12 * (3 + 4)` | works it out; Enter copies the answer |
+| `t sak` | lists the themes; Enter switches |
+| `a ` | lists the running agents; Enter jumps to that window |
+
+How often each app was launched is kept in
+`~/.local/state/hotcoffee/launcher.json`. From a script:
+`hotcoffee launcher toggle`.
+
 ## Install
 
 Needs Arch Linux with Hyprland 0.55 or newer (Lua config) and Python 3.
@@ -139,6 +156,7 @@ screen.
 | Super + G | Float or tile |
 | Super + T | Next theme |
 | Super + W | Next wallpaper of the theme |
+| Super + Space | App launcher |
 | Super + A | Open or close the island |
 | Super + 2 | Agents workspace |
 | Super + Shift + A | Agents as a pop-up |
@@ -158,7 +176,7 @@ go in `~/.config/hypr/user.lua`.
 ```
 brand.conf     the name, in one place
 hypr/          Hyprland configuration (Lua)
-shell/         the Quickshell interface (QML): bar chips, island, Agents view
+shell/         the Quickshell interface (QML): bar chips, island, launcher, Agents view
 hub/           agent session tracking and the per-agent adapters
 themes/        colour themes
 bin/rice       the command line tool (installed as `hotcoffee`)

@@ -1,0 +1,511 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import qs.services
+import qs.agents
+
+// The launcher (Super + Space): a search field at the top of the screen.
+// Plain text finds apps; a prefix switches to another job:
+//   > command   = sum   t theme   a agent
+PanelWindow {
+    id: win
+    anchors { top: true; bottom: true; left: true; right: true }
+    exclusionMode: ExclusionMode.Ignore
+    color: "transparent"
+    visible: shown || card.opacity > 0
+    WlrLayershell.namespace: Theme.riceId + "-launcher"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    property bool shown: false
+    property alias query: input.text
+    property int sel: 0
+    onQueryChanged: sel = 0
+
+    readonly property string mode: query.startsWith(">") ? "run"
+                                 : query.startsWith("=") ? "calc"
+                                 : query.startsWith("t ") ? "theme"
+                                 : query.startsWith("a ") ? "agent" : "apps"
+    // What was typed after the prefix
+    readonly property string arg: (mode === "apps" ? query : query.slice(mode === "run" || mode === "calc" ? 1 : 2)).trim()
+
+    readonly property var modes: ({
+        apps:  { glyph: "", verb: "Open",   none: "Nothing by that name", hint: "Try fewer letters, or > to run a command" },
+        run:   { glyph: "", verb: "Run",    none: "Run a command",        hint: "Type it after the >, then press Enter" },
+        calc:  { glyph: "", verb: "Copy",   none: "A little sum",         hint: "Like = 12 * (3 + 4) or = sqrt(2)" },
+        theme: { glyph: "", verb: "Switch", none: "No theme by that name", hint: "Type t and a space to see them all" },
+        agent: { glyph: "", verb: "Jump",   none: "No agents here",       hint: "Start one in a terminal and it shows up" }
+    })
+    readonly property var chips: [
+        { key: ">", label: "run a command", mode: "run",   prefix: ">" },
+        { key: "=", label: "work it out",   mode: "calc",  prefix: "=" },
+        { key: "t", label: "themes",        mode: "theme", prefix: "t " },
+        { key: "a", label: "agents",        mode: "agent", prefix: "a " }
+    ]
+
+    function open() {
+        // One launcher for all screens: show it where you are looking
+        const name = Hyprland.focusedMonitor?.name
+        screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0]
+        query = ""
+        usage.reload()
+        themeList.running = true
+        shown = true
+        input.forceActiveFocus()
+    }
+    function close() { shown = false }
+    function move(by) {
+        if (results.length > 0) sel = (sel + by + results.length) % results.length
+    }
+    function activate(index) {
+        const item = results[index ?? sel]
+        if (!item) return
+        item.act()
+        close()
+    }
+
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void { win.shown ? win.close() : win.open() }
+        function open(): void   { win.open() }
+        function close(): void  { win.close() }
+        // For scripts and tests: type, move and press Enter without a keyboard
+        function setQuery(text: string): void { win.query = text }
+        function move(by: int): void { win.move(by) }
+        function activate(): void { win.activate() }
+    }
+
+    // ---------- how often each app was launched ----------
+    property var counts: ({})
+    FileView {
+        id: usage
+        path: Theme.stateDir + "/launcher.json"
+        printErrors: false      // no file yet on the first run
+        onLoaded: { try { win.counts = JSON.parse(usage.text()) } catch (e) { win.counts = {} } }
+        onLoadFailed: win.counts = {}
+    }
+    function bump(id) {
+        const next = Object.assign({}, counts)
+        next[id] = (next[id] ?? 0) + 1
+        counts = next
+        usage.setText(JSON.stringify(next, null, 1) + "\n")
+    }
+
+    // ---------- themes, asked from the command line tool ----------
+    property var themes: []
+    Process {
+        id: themeList
+        running: true           // once at start, then again at every opening
+        command: [Theme.riceId, "theme", "json"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { win.themes = JSON.parse(text) } catch (e) { } }
+        }
+    }
+
+    // ---------- results: [{title, sub, icon | glyph | swatch, tint, note, act}] ----------
+    readonly property var results: {
+        if (mode === "run")   return runResults()
+        if (mode === "calc")  return calcResults()
+        if (mode === "theme") return themeResults()
+        if (mode === "agent") return agentResults()
+        return appResults()
+    }
+
+    // The list can shrink on its own (an agent leaves): keep the selection on a row
+    onResultsChanged: if (sel >= results.length) sel = 0
+
+    // Name matches first: starts with it, a word starts with it, contains it;
+    // then the description; then the letters in order (frfx finds Firefox).
+    function score(entry, q) {
+        const name = entry.name.toLowerCase()
+        if (name.startsWith(q)) return 100
+        if (name.split(/[\s\-_.]+/).some(w => w.startsWith(q))) return 80
+        if (name.includes(q)) return 60
+        const rest = (entry.genericName + " " + entry.comment + " " + entry.keywords + " " + entry.id).toLowerCase()
+        if (rest.includes(q)) return 40
+        let at = 0
+        for (const ch of name) if (ch === q[at]) at++
+        return at === q.length ? 20 : 0
+    }
+    function appResults() {
+        const q = arg.toLowerCase()
+        const used = id => counts[id] ?? 0
+        const rows = []
+        for (const entry of DesktopEntries.applications.values) {
+            if (entry.noDisplay) continue
+            const s = q === "" ? 1 : score(entry, q)
+            // A much-used app wins among equals, but never beats a better match
+            if (s > 0) rows.push({ entry: entry, rank: s + Math.min(used(entry.id), 15) })
+        }
+        rows.sort((a, b) => q === ""
+            ? (used(b.entry.id) - used(a.entry.id)) || a.entry.name.localeCompare(b.entry.name)
+            : (b.rank - a.rank) || a.entry.name.localeCompare(b.entry.name))
+        return rows.slice(0, 40).map(r => ({
+            title: r.entry.name,
+            sub: r.entry.comment || r.entry.genericName || "Application",
+            icon: Quickshell.iconPath(r.entry.icon, true),
+            tint: Theme.accent,
+            act: () => { win.bump(r.entry.id); r.entry.execute() }
+        }))
+    }
+    function runResults() {
+        const cmd = arg
+        if (cmd === "") return []
+        return [{ title: cmd, sub: "Run this in a shell", glyph: modes.run.glyph, tint: Theme.working, mono: true,
+                  act: () => Quickshell.execDetached(["sh", "-c", cmd]) }]
+    }
+    function calcResults() {
+        const value = calc(arg)
+        if (value === null) return []
+        const answer = String(Number(value.toPrecision(12)))
+        return [{ title: answer, sub: arg + "  =  " + answer + "    Enter copies the answer", glyph: "=", tint: Theme.done, big: true,
+                  act: () => Quickshell.execDetached(["wl-copy", answer]) }]
+    }
+    function themeResults() {
+        const q = arg.toLowerCase()
+        return themes.filter(t => q === "" || t.id.includes(q) || t.name.toLowerCase().includes(q)).map(t => ({
+            title: t.name, sub: t.description ?? "", swatch: [t.bg, t.accent, t.needs, t.done],
+            note: t.current ? "current" : "", tint: Theme.accent,
+            act: () => Quickshell.execDetached([Theme.riceId, "theme", t.id])
+        }))
+    }
+    function agentResults() {
+        const q = arg.toLowerCase()
+        const rows = []
+        for (const s of Agents.sessions) {
+            const title = Agents.label(s.agent) + " · " + (s.project || "no project")
+            if (q !== "" && !title.toLowerCase().includes(q)) continue
+            rows.push({
+                title: title, sub: s.detail || s.prompt || "Waiting for a request",
+                glyph: Agents.icons[s.state] ?? "", tint: Agents.identity(s),
+                note: Agents.stateText(s.state), noteColor: Agents.colorOf(s.state),
+                act: () => Agents.focusWindow(s.key)
+            })
+        }
+        return rows
+    }
+
+    // A small calculator: + - * / % ^, brackets, pi, e and a few functions.
+    // Written out by hand so that nothing typed here is ever run as code.
+    function calc(text) {
+        const src = text.toLowerCase().replace(/\s+/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/,/g, ".")
+        if (src === "") return null
+        const fns = { sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, ln: Math.log, log: Math.log10,
+                      abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil }
+        const names = { pi: Math.PI, e: Math.E }
+        let i = 0
+        function sum() {
+            let v = product()
+            while (src[i] === "+" || src[i] === "-") v = src[i++] === "+" ? v + product() : v - product()
+            return v
+        }
+        function product() {
+            let v = sign()
+            while (src[i] === "*" || src[i] === "/" || src[i] === "%") {
+                const op = src[i++], r = sign()
+                v = op === "*" ? v * r : op === "/" ? v / r : v % r
+            }
+            return v
+        }
+        function sign() {
+            if (src[i] === "-") { i++; return -sign() }
+            if (src[i] === "+") { i++; return sign() }
+            const base = atom()
+            if (src[i] === "^") { i++; return Math.pow(base, sign()) }
+            return base
+        }
+        function atom() {
+            if (src[i] === "(") {
+                i++
+                const v = sum()
+                if (src[i++] !== ")") throw "bracket"
+                return v
+            }
+            const num = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(src.slice(i))
+            if (num) { i += num[0].length; return Number(num[0]) }
+            const word = /^[a-z]+/.exec(src.slice(i))
+            if (!word) throw "what"
+            i += word[0].length
+            if (src[i] === "(" && fns[word[0]]) return fns[word[0]](atom())
+            if (word[0] in names) return names[word[0]]
+            throw "name"
+        }
+        try {
+            const v = sum()
+            return i === src.length && isFinite(v) ? v : null
+        } catch (e) { return null }
+    }
+
+    // ---------- the picture ----------
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.alpha(Theme.bg, 0.55)
+        opacity: win.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        TapHandler { onTapped: win.close() }
+    }
+
+    Rectangle {
+        id: card
+        readonly property int pad: 14
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 120 + (win.shown ? 0 : -14)
+        width: 660
+        height: body.height + pad * 2
+        radius: 26
+        color: Theme.panel
+        border.width: 1
+        border.color: Theme.outline
+        opacity: win.shown ? 1 : 0
+        scale: win.shown ? 1 : 0.97
+        clip: true
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+        Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+        MouseArea { anchors.fill: parent }      // a click on the card is not a click outside
+
+        Column {
+            id: body
+            x: card.pad; y: card.pad
+            width: card.width - card.pad * 2
+            spacing: 10
+
+            // Search field
+            Rectangle {
+                width: parent.width; height: 54; radius: 18
+                color: Theme.alpha(Theme.bg, Theme.dark ? 0.55 : 0.6)
+                border.width: 2
+                border.color: Theme.accent
+
+                Text {
+                    id: lens
+                    x: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: win.modes[win.mode].glyph
+                    font.family: Theme.iconFont; font.pixelSize: 18
+                    color: Theme.accent
+                }
+                TextInput {
+                    id: input
+                    anchors { left: lens.right; leftMargin: 14; right: esc.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    focus: true
+                    clip: true
+                    font.family: Theme.uiFont; font.pixelSize: 19; font.weight: Font.Medium
+                    color: Theme.text
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.bg
+                    Keys.onPressed: event => {
+                        const k = event.key
+                        if (k === Qt.Key_Escape) win.close()
+                        else if (k === Qt.Key_Down || k === Qt.Key_Tab) win.move(1)
+                        else if (k === Qt.Key_Up || k === Qt.Key_Backtab) win.move(-1)
+                        else if (k === Qt.Key_Return || k === Qt.Key_Enter) win.activate()
+                        else return
+                        event.accepted = true
+                    }
+                    Text {
+                        visible: input.text === ""
+                        text: "Search your apps"
+                        font: input.font
+                        color: Theme.muted
+                    }
+                }
+                Keycap { id: esc; text: "esc"; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } }
+            }
+
+            // The prefixes, as a reminder; a click types one for you
+            Row {
+                x: 4
+                spacing: 8
+                Repeater {
+                    model: win.chips
+                    Rectangle {
+                        id: chip
+                        required property var modelData
+                        readonly property bool on: win.mode === modelData.mode
+                        height: 28; radius: 14
+                        width: chipRow.implicitWidth + 20
+                        color: on ? Theme.accent : (chipHover.hovered ? Theme.faint : "transparent")
+                        border.width: on ? 0 : 1
+                        border.color: Theme.outline
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Row {
+                            id: chipRow
+                            anchors.centerIn: parent
+                            spacing: 7
+                            Text {
+                                text: chip.modelData.key
+                                font.family: Theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold
+                                color: chip.on ? Theme.bg : Theme.accent
+                            }
+                            Text {
+                                text: chip.modelData.label
+                                font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.Medium
+                                color: chip.on ? Theme.bg : Theme.muted
+                            }
+                        }
+                        HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: { win.query = chip.on ? "" : chip.modelData.prefix; input.forceActiveFocus() } }
+                    }
+                }
+            }
+
+            // Results
+            ListView {
+                id: list
+                width: parent.width
+                height: Math.min(contentHeight, 7 * 64 - 4)
+                visible: count > 0
+                clip: true
+                spacing: 4
+                model: win.results
+                currentIndex: win.sel
+                highlightMoveDuration: 120
+                boundsBehavior: Flickable.StopAtBounds
+
+                delegate: Rectangle {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    readonly property bool current: index === win.sel
+                    width: list.width; height: 60; radius: 18
+                    color: current ? Theme.mix(Theme.surface, modelData.tint, Theme.dark ? 0.30 : 0.24)
+                                   : (rowHover.hovered ? Theme.faint : "transparent")
+                    border.width: current ? 1 : 0
+                    border.color: Theme.alpha(modelData.tint, 0.7)
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    // Icon, glyph or colour swatch
+                    Rectangle {
+                        id: tile
+                        x: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 42; height: 42; radius: 13
+                        readonly property bool plain: (row.modelData.icon ?? "") !== ""
+                        color: row.modelData.swatch ? row.modelData.swatch[0] : plain ? "transparent" : row.modelData.tint
+                        border.width: row.modelData.swatch ? 1 : 0
+                        border.color: Theme.outline
+                        Image {
+                            anchors.centerIn: parent
+                            width: 36; height: 36
+                            sourceSize: Qt.size(72, 72)
+                            visible: tile.plain
+                            source: row.modelData.icon ?? ""
+                            asynchronous: true
+                            fillMode: Image.PreserveAspectFit
+                        }
+                        // No icon: the first letter (apps) or the row's own sign
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !tile.plain && !row.modelData.swatch
+                            text: row.modelData.glyph ?? row.modelData.title.charAt(0).toUpperCase()
+                            font.family: row.modelData.glyph && row.modelData.glyph !== "=" ? Theme.iconFont : Theme.uiFont
+                            font.pixelSize: 18; font.weight: Font.Bold
+                            color: Theme.bg
+                        }
+                        // A theme: its three signal colours on its own background
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 3
+                            visible: !!row.modelData.swatch
+                            Repeater {
+                                model: row.modelData.swatch ? row.modelData.swatch.slice(1) : []
+                                Rectangle { required property var modelData; width: 9; height: 9; radius: 4.5; color: modelData }
+                            }
+                        }
+                    }
+                    Column {
+                        anchors { left: tile.right; leftMargin: 14; right: side.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        spacing: 2
+                        Text {
+                            width: parent.width
+                            text: row.modelData.title
+                            elide: Text.ElideRight
+                            font.family: row.modelData.mono ? Theme.monoFont : Theme.uiFont
+                            font.pixelSize: row.modelData.big ? 20 : 15
+                            font.weight: Font.DemiBold
+                            color: Theme.text
+                        }
+                        Text {
+                            width: parent.width
+                            text: row.modelData.sub
+                            visible: text !== ""
+                            elide: Text.ElideRight
+                            font.family: Theme.uiFont; font.pixelSize: 12
+                            color: row.current ? Theme.mix(Theme.muted, Theme.text, 0.45) : Theme.muted
+                        }
+                    }
+                    Row {
+                        id: side
+                        anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                        spacing: 8
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: text !== ""
+                            text: row.modelData.note ?? ""
+                            font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
+                            color: row.modelData.noteColor ?? Theme.accent
+                        }
+                        Keycap {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: row.current
+                            text: win.modes[win.mode].verb + "  ⏎"
+                            strong: true
+                        }
+                    }
+                    // Only a moving pointer picks a row, so the list can change under a resting one
+                    HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor; onPointChanged: win.sel = row.index }
+                    TapHandler { onTapped: win.activate(row.index) }
+                }
+            }
+
+            // Nothing to show: a sleepy cup and a hint
+            Item {
+                width: parent.width; height: 132
+                visible: list.count === 0
+                Item {
+                    id: sleepy
+                    x: 34; width: 96; height: 96
+                    anchors.verticalCenter: parent.verticalCenter
+                    Cup { state_: "idle"; tint: Theme.accent; scale: 0.48; transformOrigin: Item.TopLeft }
+                }
+                Column {
+                    anchors { left: sleepy.right; leftMargin: 22; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                    spacing: 4
+                    Text {
+                        text: win.modes[win.mode].none
+                        font.family: Theme.uiFont; font.pixelSize: 17; font.weight: Font.DemiBold
+                        color: Theme.text
+                    }
+                    Text {
+                        width: parent.width
+                        text: win.modes[win.mode].hint
+                        wrapMode: Text.WordWrap
+                        font.family: Theme.uiFont; font.pixelSize: 13
+                        color: Theme.muted
+                    }
+                }
+            }
+        }
+    }
+
+    // A key drawn as a key
+    component Keycap: Rectangle {
+        property alias text: cap.text
+        property bool strong: false
+        width: cap.implicitWidth + 16; height: 24; radius: 8
+        color: strong ? Theme.alpha(Theme.bg, 0.5) : Theme.faint
+        border.width: 1
+        border.color: Theme.outline
+        Text {
+            id: cap
+            anchors.centerIn: parent
+            font.family: Theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold
+            color: parent.strong ? Theme.text : Theme.muted
+        }
+    }
+}
