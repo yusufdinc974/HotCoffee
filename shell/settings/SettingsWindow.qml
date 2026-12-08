@@ -1,0 +1,180 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import qs.services
+import qs.agents
+
+// The settings window (Super + comma): a friendly face for settings.json.
+// Nothing is kept here: every control writes to the file and reads it back.
+PanelWindow {
+    id: win
+    anchors { top: true; bottom: true; left: true; right: true }
+    exclusionMode: ExclusionMode.Ignore
+    color: "transparent"
+    visible: shown || card.opacity > 0
+    WlrLayershell.namespace: Theme.riceId + "-settings"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    property bool shown: false
+    property string page: "theme"
+    readonly property var pages: [themePage, barPage, agentsPage, windowsPage, keyboardPage, aboutPage]
+    readonly property var current: pages.find(p => p.name === page) ?? themePage
+
+    function go(name) { if (pages.some(p => p.name === name)) page = name }
+    function step(by) { page = pages[(pages.indexOf(current) + by + pages.length) % pages.length].name }
+    onShownChanged: if (shown) { Prefs.refresh(); card.forceActiveFocus() }
+    Component.onCompleted: Prefs.refresh()   // so the theme cards are there the first time it opens
+
+    IpcHandler {
+        target: "settings"
+        function toggle(): void { win.shown = !win.shown }
+        function open(): void   { win.shown = true }
+        function close(): void  { win.shown = false }
+        function page(name: string): void { win.go(name); win.shown = true }
+        // For tests: the same path a control takes, and the reset button.
+        function set(key: string, value: string): void {
+            let parsed = value
+            try { parsed = JSON.parse(value) } catch (e) {}
+            Prefs.set(key, parsed)
+        }
+        function reset(): void { Prefs.reset(win.current.keys) }
+        function list(open: bool): void { keyboardPage.listOpen = open }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.alpha(Theme.bg, 0.6)
+        opacity: win.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        TapHandler { onTapped: win.shown = false }
+    }
+
+    Rectangle {
+        id: card
+        anchors.centerIn: parent
+        width: Math.min(1000, parent.width - 80)
+        height: Math.min(680, parent.height - 80)
+        radius: 26
+        color: Theme.alpha(Theme.surface, 0.97)
+        border.width: 1; border.color: Theme.outline
+        opacity: win.shown ? 1 : 0
+        scale: win.shown ? 1 : 0.96
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+
+        focus: true
+        Keys.onEscapePressed: win.shown = false
+        Keys.onUpPressed: win.step(-1)
+        Keys.onDownPressed: win.step(1)
+        // A click on the card must not close the window; it also leaves a text field.
+        MouseArea { anchors.fill: parent; onPressed: card.forceActiveFocus() }
+
+        // Left: the sections
+        Rectangle {
+            id: nav
+            x: 10; y: 10
+            width: 212; height: parent.height - 20
+            radius: 18
+            color: Theme.mix(Theme.surface, Theme.bg, 0.6)
+
+            Text {
+                x: 20; y: 22
+                text: "Settings"
+                font.family: Theme.uiFont; font.pixelSize: 22; font.weight: Font.DemiBold
+                color: Theme.text
+            }
+            Column {
+                x: 10; y: 70
+                width: parent.width - 20
+                spacing: 4
+                Repeater {
+                    model: win.pages
+                    Rectangle {
+                        id: item
+                        required property var modelData
+                        readonly property bool on: win.current === modelData
+                        width: parent.width; height: 40; radius: 14
+                        color: on ? Theme.accent : (hover.hovered ? Theme.faint : "transparent")
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                        Text {
+                            x: 14; width: 20
+                            anchors.verticalCenter: parent.verticalCenter
+                            horizontalAlignment: Text.AlignHCenter
+                            text: item.modelData.icon
+                            font.family: Theme.iconFont; font.pixelSize: 15
+                            color: item.on ? Theme.bg : Theme.muted
+                        }
+                        Text {
+                            x: 46
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: item.modelData.title
+                            font.family: Theme.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold
+                            color: item.on ? Theme.bg : Theme.text
+                        }
+                        HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: win.page = item.modelData.name }
+                    }
+                }
+            }
+            Text {
+                x: 20
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 18
+                width: parent.width - 40
+                text: "Saved as you go.\nEsc closes."
+                font.family: Theme.uiFont; font.pixelSize: 12
+                lineHeight: 1.25
+                color: Theme.muted
+            }
+        }
+
+        // Right: the page's name, then the page
+        Item {
+            id: main
+            x: nav.x + nav.width + 22
+            y: 26
+            width: parent.width - x - 26
+            height: parent.height - y - 18
+
+            Column {
+                id: heading
+                width: parent.width - reset.width - 20
+                spacing: 3
+                Text {
+                    text: win.current.title
+                    font.family: Theme.uiFont; font.pixelSize: 26; font.weight: Font.DemiBold
+                    color: Theme.text
+                }
+                Text {
+                    width: parent.width
+                    text: win.current.blurb
+                    font.family: Theme.uiFont; font.pixelSize: 13
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                }
+            }
+            PillButton {
+                id: reset
+                anchors.right: parent.right
+                y: 4
+                implicitHeight: 34; radius: 17
+                visible: win.current.keys.length > 0
+                text: "Reset this page"
+                onPressed: Prefs.reset(win.current.keys)
+            }
+
+            Item {
+                y: 70
+                width: parent.width
+                height: parent.height - y
+                ThemePage    { id: themePage;    active: win.current === themePage }
+                BarPage      { id: barPage;      active: win.current === barPage }
+                AgentsPage   { id: agentsPage;   active: win.current === agentsPage }
+                WindowsPage  { id: windowsPage;  active: win.current === windowsPage }
+                KeyboardPage { id: keyboardPage; active: win.current === keyboardPage }
+                AboutPage    { id: aboutPage;    active: win.current === aboutPage }
+            }
+        }
+    }
+}

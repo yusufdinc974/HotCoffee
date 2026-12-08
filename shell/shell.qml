@@ -5,10 +5,12 @@ import qs.bar
 import qs.island
 import qs.agents
 import qs.launcher
+import qs.settings
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
     Launcher {}   // one for all screens: it opens on the focused one
+    SettingsWindow {}   // one for the whole desktop, on the default screen
     Variants {
         model: Quickshell.screens
         Scope {
