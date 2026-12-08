@@ -171,11 +171,7 @@ Item {
                                     RowLayout {
                                         visible: place.s.state === "needs" && !place.s.virtual
                                         spacing: 8
-                                        PillButton {
-                                            text: place.main ? "Answer in terminal" : "Answer"; primary: true; tint: Theme.needs
-                                            visible: place.s.window !== ""
-                                            onPressed: Agents.focusWindow(place.s.parentKey && place.s.helper ? place.s.parentKey : place.s.key)
-                                        }
+                                        AnswerButtons { session: place.s; compact: !place.main }
                                         PillButton { text: "Details"; visible: place.main; onPressed: root.picked(place.s.key) }
                                     }
                                 }
@@ -245,7 +241,7 @@ Item {
                                     Text {
                                         Layout.fillWidth: true
                                         horizontalAlignment: Text.AlignHCenter
-                                        text: place.s.virtual ? "runs in the cloud" : Agents.stateText(place.s.state) + " · " + Agents.elapsed(place.s.since)
+                                        text: place.s.virtual ? "runs in the cloud" : Agents.statusLine(place.s)
                                         font.family: Theme.uiFont; font.pixelSize: place.main ? 12 : 11; font.weight: Font.DemiBold
                                         color: place.s.virtual ? Theme.muted : place.tint
                                     }
@@ -265,6 +261,33 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // More agents than fit: scroll sideways with the wheel, and say so
+    WheelHandler {
+        enabled: flick.contentWidth > flick.width
+        onWheel: event => flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, flick.contentX - (event.angleDelta.y || event.angleDelta.x)))
+    }
+    Repeater {
+        model: [-1, 1]
+        Rectangle {
+            required property int modelData
+            readonly property bool more: modelData < 0 ? flick.contentX > 4 : flick.contentX < flick.contentWidth - flick.width - 4
+            visible: more
+            x: modelData < 0 ? 6 : root.width - width - 6
+            y: 6
+            width: tip.implicitWidth + 22; height: 28; radius: 14
+            color: Theme.alpha(Theme.surface, 0.95)
+            border.width: 1; border.color: Theme.outline
+            Text {
+                id: tip
+                anchors.centerIn: parent
+                text: modelData < 0 ? "‹  more" : "more  ›"
+                font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
+                color: Theme.text
+            }
+            TapHandler { onTapped: flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, flick.contentX + modelData * flick.width * 0.8)) }
         }
     }
 }

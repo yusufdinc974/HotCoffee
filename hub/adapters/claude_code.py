@@ -14,9 +14,16 @@ PROCESS_NAMES = ["claude"]
 SETTINGS = Path.home() / ".claude" / "settings.json"
 EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
           "SubagentStart", "SubagentStop",
-          "PermissionRequest", "PermissionDenied", "Notification", "Stop", "PreCompact", "SessionEnd"]
+          "PermissionRequest", "PermissionDenied", "Notification", "Stop", "StopFailure", "PreCompact", "SessionEnd"]
 TOOL_EVENTS = ("PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest", "PermissionDenied")
 MARK = "agent emit --agent claude-code"   # how we recognise our own hook entries
+ASK = "agent ask --agent claude-code"     # the one hook that waits: Allow / Deny from the desktop
+ASK_SECONDS = 300
+NO_DESKTOP_ANSWER = ("AskUserQuestion", "ExitPlanMode")   # these need a real answer typed in the terminal
+FAILURES = {"rate_limit": "Usage limit reached", "server_error": "The model's servers had a problem",
+            "authentication_failed": "Signed out: log in again", "billing_error": "Billing problem",
+            "account_on_hold": "Account on hold", "max_output_tokens": "The answer got too long",
+            "model_not_found": "That model is not available"}
 
 
 def one_line(text, limit=160):
@@ -86,8 +93,13 @@ def translate(raw):
     elif name == "PreToolUse":
         event.update(kind="tool", tool=raw.get("tool_name", ""),
                      detail=describe_tool(raw.get("tool_name"), raw.get("tool_input")))
-    elif name in ("PostToolUse", "PostToolUseFailure", "PermissionDenied"):
+    elif name in ("PostToolUse", "PermissionDenied"):
         event.update(kind="resume")  # back to work, e.g. after you answered a permission request
+    elif name == "PostToolUseFailure":
+        if raw.get("is_interrupt"):
+            event.update(kind="resume")
+        else:
+            event.update(kind="fail", tool=raw.get("tool_name", ""), detail=one_line(raw.get("error")))
     elif name == "PermissionRequest":
         event.update(kind="needs", tool=raw.get("tool_name", ""),
                      detail=describe_tool(raw.get("tool_name"), raw.get("tool_input")))
@@ -101,6 +113,9 @@ def translate(raw):
             return None
     elif name == "Stop":
         event.update(kind="done", detail=one_line(raw.get("last_assistant_message")) or "Finished")
+    elif name == "StopFailure":
+        event.update(kind="error", tool=raw.get("error") or "",
+                     detail=FAILURES.get(raw.get("error")) or one_line(raw.get("last_assistant_message")) or "Stopped with an error")
     elif name == "PreCompact":
         event.update(kind="tool", tool="Compact", detail="Compacting the conversation")
     elif name == "SessionEnd":
@@ -124,7 +139,7 @@ def _without_ours(settings):
     for event in list(hooks):
         groups = []
         for group in hooks[event]:
-            kept = [h for h in group.get("hooks", []) if MARK not in h.get("command", "")]
+            kept = [h for h in group.get("hooks", []) if MARK not in h.get("command", "") and ASK not in h.get("command", "")]
             if kept:
                 groups.append({**group, "hooks": kept})
         if groups:
@@ -153,6 +168,10 @@ def install(cli):
         if event in TOOL_EVENTS:
             group["matcher"] = "*"
         hooks.setdefault(event, []).append(group)
+    # This one is not async: it waits for Allow / Deny from the desktop, and gives up
+    # (so the normal question appears in the terminal) as soon as you look at the terminal.
+    hooks.setdefault("PermissionRequest", []).append(
+        {"matcher": "*", "hooks": [{"type": "command", "command": f"{cli} {ASK}", "timeout": ASK_SECONDS + 30}]})
     _save(settings)
     return str(SETTINGS)
 
@@ -160,3 +179,11 @@ def install(cli):
 def uninstall():
     _save(_without_ours(_load()))
     return str(SETTINGS)
+
+
+def answer(behavior):
+    """What the waiting hook prints so the agent carries on (allow) or stops (deny)."""
+    decision = {"behavior": behavior}
+    if behavior == "deny":
+        decision["message"] = "Denied from the desktop."
+    return {"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": decision}}

@@ -12,6 +12,7 @@ Item {
     readonly property color light: Qt.lighter(tint, 1.18)
     readonly property color shade: Qt.darker(tint, 1.22)
     readonly property color ink: Theme.dark ? Theme.bg : Theme.text
+    readonly property bool upset: state_ === "error" || state_ === "lost"
     width: 200; height: 200
 
     function oval(cx, cy, rx, ry) {
@@ -165,6 +166,7 @@ Item {
                     path: cup.state_ === "working" ? cup.oval(80, 114, 4, 5) + cup.oval(120, 114, 4, 5)
                         : cup.state_ === "needs"   ? cup.oval(80, 112, 7, 8) + cup.oval(120, 112, 7, 8)
                         : cup.state_ === "done"    ? "M71 116q9-11 18 0M111 116q9-11 18 0"
+                        : cup.upset                ? "M72 108l14 14M86 108l-14 14M114 108l14 14M128 108l-14 14"
                         :                            "M71 114q9 7 18 0M111 114q9 7 18 0"
                 }
             }
@@ -175,6 +177,7 @@ Item {
                     path: cup.state_ === "working" ? "M90 130q10 8 20 0"
                         : cup.state_ === "needs"   ? cup.oval(100, 136, 5, 6)
                         : cup.state_ === "done"    ? "M88 128q12 16 24 0z"
+                        : cup.upset                ? "M86 138q7-7 14 0t14 0"
                         :                            "M95 134h10"
                 }
             }

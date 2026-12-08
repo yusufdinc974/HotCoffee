@@ -9,11 +9,12 @@ Item {
     property string openKey: ""
     readonly property var openSession: Agents.sessions.find(s => s.key === openKey) ?? null
     function open(key) { openKey = key }
+    property bool showHistory: false
 
     ColumnLayout {
         anchors.fill: parent
         spacing: 18
-        opacity: deck.openSession ? 0.25 : 1
+        opacity: deck.openSession || deck.showHistory ? 0.25 : 1
         Behavior on opacity { NumberAnimation { duration: 200 } }
 
         RowLayout {
@@ -42,7 +43,21 @@ Item {
                     }
                 }
             }
+            Repeater {   // something went wrong
+                model: Agents.troubled.length > 0 ? [Agents.troubled.length] : []
+                Row {
+                    required property int modelData
+                    spacing: 7
+                    Lamp { state_: "needs"; size: 9; anchors.verticalCenter: parent.verticalCenter }
+                    Text {
+                        text: modelData + " stopped"
+                        font.family: Theme.uiFont; font.pixelSize: 14; font.weight: Font.Medium
+                        color: Theme.text
+                    }
+                }
+            }
             Item { Layout.fillWidth: true }
+            PillButton { text: "Today"; onPressed: deck.showHistory = true }
 
             // Style switch
             Rectangle {
@@ -126,6 +141,20 @@ Item {
                 session: deck.openSession
                 onClosed: deck.openKey = ""
             }
+        }
+    }
+
+    // What finished today, over the deck
+    Item {
+        anchors.fill: parent
+        visible: deck.showHistory
+        TapHandler { onTapped: deck.showHistory = false }
+        Loader {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 80, 1100)
+            height: Math.min(parent.height - 20, 720)
+            active: deck.showHistory
+            sourceComponent: HistoryView { onClosed: deck.showHistory = false }
         }
     }
 }

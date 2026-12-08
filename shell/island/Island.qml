@@ -38,9 +38,14 @@ PanelWindow {
     readonly property string askingKey: asking ? asking.key + ":" + asking.since : ""
     onAskingKeyChanged: {
         alert = askingKey !== ""
-        if (alert) calm.restart()
+        if (alert) { calm.interval = 12000; calm.restart() }
     }
     Timer { id: calm; interval: 12000; onTriggered: win.alert = false }
+    // ...and briefly when one finishes, so you notice without watching
+    readonly property string doneKey: Agents.lastDone ? Agents.lastDone.key + ":" + Agents.lastDone.since : ""
+    onDoneKeyChanged: {
+        if (doneKey !== "" && Agents.loaded && Settings.agentsShowDone && !alert) { alert = true; calm.interval = 5000; calm.restart() }
+    }
 
     IpcHandler {
         target: "island"
@@ -180,9 +185,11 @@ PanelWindow {
                 }
                 RowLayout {
                     spacing: 8
-                    PillButton {
-                        text: "Jump"; primary: true; tint: Theme.needs
-                        onPressed: { Agents.focusWindow(win.asking.key); win.alert = false; win.pinned = false }
+                    AnswerButtons {
+                        visible: win.asking !== null
+                        session: win.asking ?? ({ key: "", state: "" })
+                        compact: true
+                        onActed: { win.alert = false; win.pinned = false }
                     }
                     PillButton { text: "Details"; onPressed: { win.openBoard(win.asking.key); win.alert = false; win.pinned = false } }
                     PillButton { text: "Later"; onPressed: { win.alert = false; win.pinned = false } }

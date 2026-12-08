@@ -25,7 +25,9 @@ MAX_HELPERS = 12
 STALE_SECONDS = 12 * 3600  # sessions without a pid are dropped after this long
 
 STATE_OF_KIND = {"start": "idle", "prompt": "working", "tool": "working",
-                 "needs": "needs", "resume": "working", "done": "done", "idle": "idle"}
+                 "needs": "needs", "resume": "working", "fail": "working", "done": "done", "idle": "idle",
+                 "error": "error"}
+LOST_SECONDS = 15 * 60       # how long a crashed session stays on show
 
 
 def project_of(cwd):
@@ -98,15 +100,27 @@ class Store:
 
     @staticmethod
     def prune(data):
+        """Drop sessions that are gone. One that died in the middle of something
+        stays for a while as "lost", so it does not just vanish."""
         now = time.time()
-        keep = []
+        keep, changed = [], False
         for s in data["sessions"]:
-            if s.get("pid"):
+            if s.get("host"):                      # reported from another machine: we cannot see its process
+                if now - s.get("updated", 0) < STALE_SECONDS:
+                    keep.append(s)
+            elif s.get("pid"):
                 if alive(s["pid"]):
+                    keep.append(s)
+                elif s["state"] in ("working", "needs"):
+                    s.update(state="lost", since=now, detail="Stopped without finishing", tool="")
+                    s.pop("request", None)
+                    keep.append(s)
+                    changed = True
+                elif s["state"] == "lost" and now - s.get("since", 0) < LOST_SECONDS:
                     keep.append(s)
             elif now - s.get("updated", 0) < STALE_SECONDS:
                 keep.append(s)
-        changed = len(keep) != len(data["sessions"])
+        changed = changed or len(keep) != len(data["sessions"])
         data["sessions"] = keep
         return changed
 
@@ -161,8 +175,12 @@ class Store:
             for field in ("parent", "parent_name"):       # the project (its coordinator) a thread belongs to
                 if event.get(field):
                     current[field] = event[field]
+            if event["kind"] != "needs":
+                current.pop("request", None)              # whatever it asked has been settled
             if event["kind"] == "resume":
                 return current, current["state"] != before
+            if event["kind"] == "fail":
+                current["fails"] = current.get("fails", 0) + 1
             current["detail"] = event.get("detail") or ""
             current["tool"] = event.get("tool") or ""
             if event.get("pid"):
@@ -174,8 +192,17 @@ class Store:
                 current["helpers"] = [h for h in current.get("helpers", []) if h["state"] != "done"]
                 current["prompts"] += 1
                 current["prompt"] = event.get("detail") or ""
+                current["asked"] = {"t": now, "tools": current["tools"]}
+                current["fails"] = 0
             if event["kind"] == "tool":
                 current["tools"] += 1
+            if event["kind"] in ("done", "error") and current.get("asked"):
+                asked = current.pop("asked")
+                self.remember({"t": now, "agent": current["agent"], "project": current["project"], "origin": current.get("origin", ""),
+                               "prompt": current["prompt"], "took": round(now - asked["t"]), "steps": current["tools"] - asked["tools"],
+                               "outcome": event["kind"], "result": (event.get("detail") or "")[:300], "hue": current.get("hue", 0)})
+            if event.get("host"):
+                current["host"] = event["host"]
             if current["root"]:
                 current["branch"] = git_branch(current["root"])
 
@@ -209,6 +236,41 @@ class Store:
             helper["steps"] += 1
         elif what == "done":
             helper.update(state="done", tool="", detail=(event.get("detail") or "")[:200])
+
+    def remember(self, entry):
+        """One line per finished request: what was asked, how long it took, how it ended."""
+        try:
+            with (self.dir / "history.jsonl").open("a") as out:
+                out.write(json.dumps(entry) + "\n")
+        except OSError:
+            pass
+
+    def history(self, since=0, limit=60):
+        try:
+            lines = (self.dir / "history.jsonl").read_text().splitlines()[-400:]
+        except OSError:
+            return []
+        entries = []
+        for line in lines:
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if entry.get("t", 0) >= since:
+                entries.append(entry)
+        return entries[-limit:]
+
+    def set_request(self, key, request):
+        """Attach (or with None, remove) the question a session is waiting on. Returns False if it is gone."""
+        with self.locked() as data:
+            for s in data["sessions"]:
+                if s["key"] == key:
+                    if request is None:
+                        s.pop("request", None)
+                    else:
+                        s["request"] = request
+                    return True
+        return False
 
     def log(self, now, event):
         """Every event, one JSON line each: the raw material for history views."""

@@ -32,9 +32,12 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
-                text: (row.session.tool ? row.session.tool + "  " : "") + (row.session.detail || Agents.stateText(row.session.state))
+                readonly property bool plain: ["error", "lost", "done", "idle"].includes(row.session.state) || !row.session.tool
+                text: row.session.state === "lost" ? "Stopped unexpectedly"
+                    : plain ? (row.session.detail || Agents.stateText(row.session.state))
+                    : row.session.tool + "  " + row.session.detail
                 elide: Text.ElideRight
-                font.family: row.session.tool ? Theme.monoFont : Theme.uiFont; font.pixelSize: 11
+                font.family: plain ? Theme.uiFont : Theme.monoFont; font.pixelSize: 11
                 color: Theme.muted
             }
         }

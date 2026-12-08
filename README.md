@@ -19,7 +19,7 @@ shape, modules, gaps, motion) is a setting.
 | Quickshell bar and island | first version |
 | Wallpapers from wallhaven, downloaded on demand | working |
 | Agents: live status in the island, border tint, Agents workspace in two styles | first version (Claude Code, Codex, plus a generic adapter) |
-| Approve or deny agent requests from the desktop | planned |
+| Approve or deny agent requests from the desktop | first version (Claude Code) |
 | Settings app | planned |
 
 ## Themes
@@ -91,6 +91,29 @@ Who is who:
 - a wider gap separates one project from the next
 
 `hotcoffee set agents.workspace 3` moves the Agents workspace elsewhere.
+
+### When an agent needs you, stops, or finishes
+
+- **Allow or Deny from the desktop.** When Claude Code asks for permission, the
+  question appears on its cup, in its story and in the island with Allow and
+  Deny buttons. Answering in the terminal still works: the buttons step aside
+  as soon as you look at that terminal, and after five minutes.
+  `hotcoffee set agents.approve false` turns the buttons off.
+- **Errors and limits.** An agent that stops on a usage limit or a server error
+  shows a worried face and says why in plain words.
+- **Crashed or closed.** If an agent's terminal goes away in the middle of its
+  work, it is shown as "stopped unexpectedly" for a while instead of vanishing.
+- **Quiet.** An agent that has reported nothing for a while says so
+  (`hotcoffee set agents.quiet_minutes 10`).
+- **A soft chime** when an agent newly needs you or fails
+  (`hotcoffee set agents.sound false`), and the island opens for a moment when
+  one finishes (`hotcoffee set agents.show_done false`).
+- **Many agents.** The counter and the studio scroll sideways when they fill up.
+- **Today.** The "Today" button lists the requests your agents finished today,
+  with how long each took.
+
+![Allow or Deny, an error and a crash](docs/screenshots/agents-states.jpg)
+![Today](docs/screenshots/agents-today.jpg)
 
 Claude Code and Codex are connected through their hooks:
 

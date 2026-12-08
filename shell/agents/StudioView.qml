@@ -18,6 +18,7 @@ Item {
     readonly property int cardHeight: Math.min(640, height)
 
     Flickable {
+        id: flick
         anchors.fill: parent
         contentWidth: row.width
         clip: true
@@ -128,11 +129,10 @@ Item {
                                         color: card.tint
                                     }
                                     NowText { session: slot.s; centered: true; small: !slot.main; Layout.fillWidth: true }
-                                    PillButton {
+                                    AnswerButtons {
                                         Layout.alignment: Qt.AlignHCenter
-                                        visible: slot.s.state === "needs" && !slot.s.virtual && slot.s.window !== ""
-                                        text: slot.main ? "Answer in terminal" : "Answer"; primary: true; tint: Theme.needs
-                                        onPressed: Agents.focusWindow(slot.s.helper ? slot.s.parentKey : slot.s.key)
+                                        visible: slot.s.state === "needs" && !slot.s.virtual
+                                        session: slot.s; compact: true
                                     }
                                 }
                             }
@@ -170,8 +170,8 @@ Item {
                                 horizontalAlignment: Text.AlignHCenter
                                 textFormat: Text.StyledText
                                 visible: !slot.s.virtual
-                                text: "<b><font color='" + card.tint + "'>" + Agents.stateText(slot.s.state) + "</font></b>  ·  "
-                                    + Agents.elapsed(slot.s.since)
+                                text: "<b><font color='" + card.tint + "'>" + (Agents.quiet(slot.s) ? "quiet" : Agents.stateText(slot.s.state)) + "</font></b>  ·  "
+                                    + Agents.elapsed(Agents.quiet(slot.s) ? slot.s.updated : slot.s.since)
                                     + (slot.main ? "  ·  " + slot.s.tools + (slot.s.tools === 1 ? " step" : " steps") : "")
                                 font.family: Theme.uiFont; font.pixelSize: slot.main ? 13 : 12
                                 color: Theme.muted
@@ -185,6 +185,33 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // More agents than fit: scroll sideways with the wheel, and say so
+    WheelHandler {
+        enabled: flick.contentWidth > flick.width
+        onWheel: event => flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, flick.contentX - (event.angleDelta.y || event.angleDelta.x)))
+    }
+    Repeater {
+        model: [-1, 1]
+        Rectangle {
+            required property int modelData
+            readonly property bool more: modelData < 0 ? flick.contentX > 4 : flick.contentX < flick.contentWidth - flick.width - 4
+            visible: more
+            x: modelData < 0 ? 6 : root.width - width - 6
+            y: 6
+            width: tip.implicitWidth + 22; height: 28; radius: 14
+            color: Theme.alpha(Theme.surface, 0.95)
+            border.width: 1; border.color: Theme.outline
+            Text {
+                id: tip
+                anchors.centerIn: parent
+                text: modelData < 0 ? "‹  more" : "more  ›"
+                font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
+                color: Theme.text
+            }
+            TapHandler { onTapped: flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, flick.contentX + modelData * flick.width * 0.8)) }
         }
     }
 }

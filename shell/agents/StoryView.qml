@@ -168,10 +168,10 @@ Rectangle {
                             color: Theme.muted
                         }
                     }
-                    PillButton {
-                        visible: step.hot && root.session.state === "needs" && root.session.window !== ""
-                        text: "Answer in terminal"; primary: true; tint: Theme.needs
-                        onPressed: { Agents.focusWindow(root.session.key); root.closed() }
+                    AnswerButtons {
+                        visible: step.hot && root.session.state === "needs"
+                        session: root.session
+                        onActed: root.closed()
                     }
                 }
             }

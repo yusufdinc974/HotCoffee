@@ -434,7 +434,8 @@ def tint_window(address, state):
     if not address or not in_hyprland():
         return
     theme = load_theme(load_settings()["theme"])
-    colour = {"working": theme["working"], "needs": theme["needs"], "done": theme["done"]}.get(state)
+    colour = {"working": theme["working"], "needs": theme["needs"], "done": theme["done"],
+              "error": theme["needs"], "lost": theme["needs"]}.get(state)
     for prop in ("active_border_color", "inactive_border_color"):
         if colour:
             alpha = "ff" if prop.startswith("active") or state == "needs" else "99"
@@ -444,6 +445,68 @@ def tint_window(address, state):
         subprocess.run(["hyprctl", "dispatch",
                         f'hl.dsp.window.set_prop({{ window = "address:{address}", prop = "{prop}", value = "{value}" }})'],
                        capture_output=True)
+
+
+def active_window():
+    try:
+        out = subprocess.run(["hyprctl", "activewindow", "-j"], capture_output=True, text=True, timeout=2).stdout
+        return json.loads(out).get("address", "")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return ""
+
+
+def agent_ask(args, store, adapter):
+    """The waiting half of Allow / Deny on the desktop.
+
+    The agent's permission hook runs this and waits for it. We attach the
+    question to the session so the desktop can show Allow and Deny, then wait
+    for a click. We step aside without an answer, so the agent asks in its
+    terminal as usual, when: you are looking at that terminal, the question was
+    settled another way, there is no desktop to click on, or time runs out."""
+    try:
+        raw = json.loads(sys.stdin.read() or "{}")
+    except ValueError:
+        return
+    event = adapter.translate(raw) if adapter else None
+    asking = load_settings().get("agents", {}).get("approve", True) not in (False, "false", "off")
+    if not event or event.get("kind") != "needs" or not asking or not in_hyprland():
+        return
+    if raw.get("tool_name") in getattr(adapter, "NO_DESKTOP_ANSWER", ()):
+        return
+    key = f"{args.agent}:{event['session']}"
+    request = {"id": os.urandom(6).hex(), "tool": event.get("tool", ""), "detail": event.get("detail", ""), "t": time.time()}
+    decision = store.dir / "decisions" / f"{request['id']}.json"
+    deadline = time.time() + getattr(adapter, "ASK_SECONDS", 300)
+    attached, looking = False, 0
+    while time.time() < deadline:
+        session = next((s for s in store.read()["sessions"] if s["key"] == key), None)
+        if not attached:
+            # the session's "needs you" report runs alongside us; wait for it so we do not get overwritten
+            if session and session["state"] == "needs":
+                if session.get("origin") == "thread":   # a project thread is answered in its own app
+                    return
+                attached = store.set_request(key, request)
+            elif time.time() - request["t"] > 4:
+                return
+        elif not session or session.get("request", {}).get("id") != request["id"]:
+            return                                   # answered in the terminal, or the agent moved on
+        elif decision.exists():
+            try:
+                behavior = json.loads(decision.read_text()).get("behavior")
+            except (OSError, ValueError):
+                behavior = None
+            decision.unlink(missing_ok=True)
+            store.set_request(key, None)
+            if behavior in ("allow", "deny"):
+                print(json.dumps(adapter.answer(behavior)))
+            return
+        else:
+            window = session.get("window")
+            looking = looking + 1 if window and active_window() == window else 0
+            if looking >= 3:                         # you are at its terminal: answer there
+                break
+        time.sleep(0.3)
+    store.set_request(key, None)
 
 
 def cmd_agent(args):
@@ -476,6 +539,22 @@ def cmd_agent(args):
             tint_window(window, session["state"])
         return
 
+    if args.action == "ask":
+        agent_ask(args, store, ADAPTERS.get(args.agent))
+        return
+    if args.action == "answer":
+        # answer <session key> allow|deny: your click on the desktop, for the hook that is waiting
+        session = next((s for s in store.read()["sessions"] if s["key"] == args.target), None)
+        if not session or not session.get("request") or args.extra not in ("allow", "deny"):
+            sys.exit("Nothing to answer: that agent is not waiting for a yes or no.")
+        folder = store.dir / "decisions"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{session['request']['id']}.json").write_text(json.dumps({"behavior": args.extra}))
+        return
+    if args.action == "history":
+        midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+        print(json.dumps(store.history(since=midnight)))
+        return
     if args.action == "list":
         for s in store.read()["sessions"]:
             print(f"{s['state']:<8} {s['agent']:<12} {s['project']:<20} {s.get('tool', ''):<8} {s.get('detail', '')[:60]}")
@@ -542,11 +621,12 @@ def main():
     island.set_defaults(func=cmd_island)
 
     agent = sub.add_parser("agent", help="agent sessions: report, list, wire up hooks")
-    agent.add_argument("action", choices=["emit", "list", "prune", "clear", "focus", "install", "uninstall", "board"])
+    agent.add_argument("action", choices=["emit", "ask", "answer", "history", "list", "prune", "clear", "focus", "install", "uninstall", "board"])
     agent.add_argument("target", nargs="?", help="install/uninstall: adapter name; focus: session key; board: toggle|open|close")
+    agent.add_argument("extra", nargs="?", help="answer: allow or deny")
     agent.add_argument("--agent", default="generic", help="which adapter reads the report")
     agent.add_argument("--session")
-    agent.add_argument("--kind", choices=["start", "prompt", "tool", "needs", "resume", "done", "idle", "end"])
+    agent.add_argument("--kind", choices=["start", "prompt", "tool", "needs", "resume", "fail", "done", "error", "idle", "end"])
     agent.add_argument("--detail")
     agent.add_argument("--tool")
     agent.add_argument("--cwd")

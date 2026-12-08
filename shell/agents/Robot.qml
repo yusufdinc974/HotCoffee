@@ -13,6 +13,7 @@ Item {
     readonly property color shade: Qt.darker(tint, 1.25)
     readonly property color ink: Theme.dark ? Theme.bg : Theme.text
     readonly property color glow: Theme.dark ? Theme.text : Theme.surface
+    readonly property bool upset: state_ === "error" || state_ === "lost"
     width: 180; height: 200
 
     Zzz { x: 140; y: 0; visible: bot.state_ === "idle" }
@@ -109,13 +110,14 @@ Item {
         }
         Shape {
             anchors.fill: parent
-            visible: bot.state_ === "done" || bot.state_ === "idle"
+            visible: bot.state_ === "done" || bot.state_ === "idle" || bot.upset
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeColor: bot.state_ === "idle" ? Theme.alpha(bot.glow, 0.7) : bot.glow
                 strokeWidth: 6; capStyle: ShapePath.RoundCap; fillColor: "transparent"
                 PathSvg {
-                    path: bot.state_ === "done" ? "M57 86q11-15 22 0M101 86q11-15 22 0"
+                    path: bot.upset ? "M59 72l18 18M77 72l-18 18M103 72l18 18M121 72l-18 18"
+                        : bot.state_ === "done" ? "M57 86q11-15 22 0M101 86q11-15 22 0"
                                                 : "M58 80q10 8 20 0M102 80q10 8 20 0"
                 }
             }

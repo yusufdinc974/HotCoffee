@@ -26,6 +26,10 @@ Singleton {
 
     readonly property string agentsChildren: agents.children ?? "folded"   // folded | open: threads and helpers
 
+    readonly property int agentsQuietMinutes: agents.quiet_minutes ?? 10   // working but silent this long: "quiet"
+    readonly property bool agentsSound: agents.sound ?? true               // a chime when an agent needs you or fails
+    readonly property bool agentsShowDone: agents.show_done ?? true        // the island opens briefly when one finishes
+
     function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }
 
     FileView {

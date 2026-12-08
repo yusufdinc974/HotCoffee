@@ -14,6 +14,7 @@ Singleton {
     readonly property var needing: sessions.filter(s => s.state === "needs")
     readonly property var working: sessions.filter(s => s.state === "working")
     readonly property var finished: sessions.filter(s => s.state === "done")
+    readonly property var troubled: sessions.filter(s => s.state === "error" || s.state === "lost")
     readonly property var attention: needing.length > 0 ? needing[0] : null
 
     // A clock that only ticks while there is something to time
@@ -129,11 +130,25 @@ Singleton {
     }
 
     function colorOf(state) {
-        return state === "needs" ? Theme.needs : state === "working" ? Theme.working : state === "done" ? Theme.done : Theme.muted
+        return state === "needs" || state === "error" || state === "lost" ? Theme.needs
+             : state === "working" ? Theme.working : state === "done" ? Theme.done : Theme.muted
     }
     function stateText(state) {
-        return state === "needs" ? "needs you" : state === "working" ? "working" : state === "done" ? "done" : "idle"
+        return state === "needs" ? "needs you" : state === "working" ? "working" : state === "done" ? "done"
+             : state === "error" ? "stopped with an error" : state === "lost" ? "stopped unexpectedly" : "idle"
     }
+    // Working, but nothing has been heard from it for a long while
+    function quiet(s) {
+        return s.state === "working" && !s.helper && !s.virtual && s.updated && now - s.updated > Settings.agentsQuietMinutes * 60
+    }
+    function statusLine(s) {
+        if (quiet(s)) return "quiet for " + elapsed(s.updated)
+        return stateText(s.state) + " · " + elapsed(s.since)
+    }
+    // Your click on Allow or Deny, for an agent whose question is waiting on the desktop
+    function canAnswer(s) { return s.state === "needs" && !!s.request }
+    function answer(key, behavior) { Quickshell.execDetached([Theme.riceId, "agent", "answer", key, behavior]) }
+
     function elapsed(since) {
         const s = Math.max(0, Math.floor(now - since))
         if (s < 60) return s + "s"
@@ -145,7 +160,7 @@ Singleton {
     // ---------- turning raw events into a few big, plain-word steps ----------
 
     readonly property var icons: ({
-        ask: "\uf075", look: "\uf02d", edit: "\uf040", run: "\uf120", test: "\uf0c3",
+        error: "\uf071", quiet: "\uf252", ask: "\uf075", look: "\uf02d", edit: "\uf040", run: "\uf120", test: "\uf0c3",
         helper: "\uf0c0", other: "\uf013", needs: "\uf128", done: "\uf00c", more: "\uf141", idle: "\uf186"
     })
 
@@ -218,6 +233,12 @@ Singleton {
         }
         const list = steps(session)
         const last = list[list.length - 1]
+        if (session.state === "error")
+            return { icon: icons.error, title: session.detail || "Stopped with an error", sub: "It will carry on when you ask it again." }
+        if (session.state === "lost")
+            return { icon: icons.error, title: "Stopped unexpectedly", sub: "Its terminal was closed, or it crashed." }
+        if (quiet(session))
+            return { icon: icons.quiet, title: "Quiet for " + elapsed(session.updated), sub: "Last seen: " + (session.tool ? session.tool + "  " : "") + session.detail }
         if (session.state === "needs")
             return { icon: icons.needs, title: "Can I do this?", sub: (session.tool ? session.tool + ":  " : "") + session.detail }
         if (session.state === "done")
@@ -227,9 +248,37 @@ Singleton {
         return { icon: last.icon, title: last.title, sub: last.sub }
     }
 
+    // A chime when someone newly needs you or fails (never for every event)
+    readonly property string alarmKey: sessions.filter(s => order[s.state] <= 1).map(s => s.key + s.since).join(",")
+    property string heard: ""
+    onAlarmKeyChanged: {
+        const fresh = alarmKey.split(",").filter(k => k !== "" && !heard.split(",").includes(k))
+        if (fresh.length > 0 && Settings.agentsSound && loaded)
+            Quickshell.execDetached(["pw-play", "--volume", "0.6", "/usr/share/sounds/freedesktop/stereo/message.oga"])
+        heard = alarmKey
+    }
+    property bool loaded: false     // no chime for what was already there when the desktop started
+
+    // The one that finished most recently, for a short "done" notice
+    readonly property var lastDone: finished.slice().sort((a, b) => b.since - a.since)[0] ?? null
+
+    // What was finished today: [{t, agent, project, prompt, took, steps, outcome, result, hue}]
+    property var history: []
+    function loadHistory() { historyReader.running = true }
+    Process {
+        id: historyReader
+        command: [Theme.riceId, "agent", "history"]
+        stdout: StdioCollector { onStreamFinished: { try { root.history = JSON.parse(text).reverse() } catch (e) {} } }
+    }
+    function took(seconds) {
+        if (seconds < 60) return seconds + "s"
+        if (seconds < 3600) return Math.floor(seconds / 60) + "m"
+        return Math.floor(seconds / 3600) + "h " + Math.floor((seconds % 3600) / 60) + "m"
+    }
+
     function focusWindow(key) { Quickshell.execDetached([Theme.riceId, "agent", "focus", key]) }
 
-    readonly property var order: ({ needs: 0, working: 1, done: 2, idle: 3 })
+    readonly property var order: ({ needs: 0, error: 1, lost: 1, working: 2, done: 3, idle: 4 })
     function load(text) {
         let list = []
         try { list = JSON.parse(text).sessions ?? [] } catch (e) { retry.restart(); return }
@@ -245,6 +294,7 @@ Singleton {
             return (order[a.state] - order[b.state]) || (a.started - b.started)
         })
         sessions = list
+        Qt.callLater(() => root.loaded = true)
     }
 
     FileView {
