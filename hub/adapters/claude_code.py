@@ -13,6 +13,7 @@ PROCESS_NAMES = ["claude"]
 
 SETTINGS = Path.home() / ".claude" / "settings.json"
 EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
+          "SubagentStart", "SubagentStop",
           "PermissionRequest", "PermissionDenied", "Notification", "Stop", "PreCompact", "SessionEnd"]
 TOOL_EVENTS = ("PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest", "PermissionDenied")
 MARK = "agent emit --agent claude-code"   # how we recognise our own hook entries
@@ -55,6 +56,23 @@ def translate(raw):
     name = raw.get("hook_event_name", "")
     event = {"session": raw.get("session_id", ""), "cwd": raw.get("cwd", "")}
     if not event["session"]:
+        return None
+
+    # A helper (subagent) inside the session: it gets its own small entry and
+    # leaves the main agent's story alone.
+    helper = raw.get("agent_id") or ""
+    if name == "SubagentStart":
+        event.update(kind="helper", helper=helper, helper_type=raw.get("agent_type") or "", helper_state="start")
+        return event if helper else None
+    if name == "SubagentStop":
+        event.update(kind="helper", helper=helper, helper_type=raw.get("agent_type") or "", helper_state="done",
+                     detail=one_line(raw.get("last_assistant_message")))
+        return event if helper else None
+    if helper and name == "PreToolUse":
+        event.update(kind="helper", helper=helper, helper_type=raw.get("agent_type") or "", helper_state="tool",
+                     tool=raw.get("tool_name", ""), detail=describe_tool(raw.get("tool_name"), raw.get("tool_input")))
+        return event
+    if helper and name not in ("PermissionRequest", "Notification"):
         return None
 
     if name == "SessionStart":

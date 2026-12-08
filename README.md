@@ -73,12 +73,17 @@ and what is happening now. "Show every step" gives the raw record.
 ![An agent's story](docs/screenshots/agents-story.jpg)
 ![An agent asking for permission](docs/screenshots/agents-island.jpg)
 
-Every agent has its own colour, so two of them never look alike; what it is
-doing shows in its lamp, its face and its progress line. Threads or helpers of
-the same agent on the same project wear lighter and darker tones of that
-colour. Agents working on the same project sit together (a shared tray in the Coffee
-Bar, joined cards in the Studio). A Claude project thread that runs on this
-machine appears as "Claude thread" with your own message as the request.
+Who is who:
+
+- every agent has its own colour, so two of them never look alike; what it is
+  doing shows in its lamp, its face and its progress line
+- agents working on the same project stand together in one frame with the
+  project's name (and share a tray in the Coffee Bar)
+- a Claude project thread that runs on this machine appears as "Claude thread"
+  with your own message as the request. Next to a main agent of the same
+  project it is drawn smaller, in a lighter or darker tone of that agent's colour
+- helpers an agent starts inside its session (Claude Code subagents) appear as
+  little cups or mini robots beside it, and are listed in its story
 
 `hotcoffee set agents.workspace 3` moves the Agents workspace elsewhere.
 

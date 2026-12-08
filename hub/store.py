@@ -20,7 +20,8 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-MAX_EVENTS = 150         # timeline entries kept per session
+MAX_EVENTS = 150
+MAX_HELPERS = 12
 STALE_SECONDS = 12 * 3600  # sessions without a pid are dropped after this long
 
 STATE_OF_KIND = {"start": "idle", "prompt": "working", "tool": "working",
@@ -135,9 +136,14 @@ class Store:
                     "state": "idle", "detail": "", "tool": "", "prompt": "",
                     "started": now, "since": now, "updated": now,
                     "tools": 0, "prompts": 0, "pid": event.get("pid") or 0,
-                    "window": "", "model": "", "origin": "", "hue": hue, "tone": tone, "events": [],
+                    "window": "", "model": "", "origin": "", "hue": hue, "tone": tone, "helpers": [], "events": [],
                 }
                 sessions.append(current)
+
+            if event["kind"] == "helper":
+                current["updated"] = now
+                self.fold_helper(current, event, now)
+                return current, False
 
             before = current["state"]
             current["state"] = STATE_OF_KIND.get(event["kind"], before)
@@ -157,6 +163,8 @@ class Store:
             if event.get("cwd") and event["cwd"] != current["cwd"]:
                 current["cwd"] = event["cwd"]
             if event["kind"] == "prompt":
+                # a new request: helpers that already finished leave the table
+                current["helpers"] = [h for h in current.get("helpers", []) if h["state"] != "done"]
                 current["prompts"] += 1
                 current["prompt"] = event.get("detail") or ""
             if event["kind"] == "tool":
@@ -172,6 +180,28 @@ class Store:
             del current["events"][:-MAX_EVENTS]
 
             return current, current["state"] != before
+
+    @staticmethod
+    def fold_helper(session, event, now):
+        """A helper the agent started inside this session (a subagent)."""
+        helpers = session.setdefault("helpers", [])
+        helper = next((h for h in helpers if h["id"] == event.get("helper")), None)
+        what = event.get("helper_state")
+        if helper is None:
+            if what == "done":
+                return  # an internal helper we never saw start
+            # the agent's own description of the job, if it just handed one out
+            task = session.get("detail", "") if (session.get("tool") or "").lower() in ("task", "agent") else ""
+            helper = {"id": event.get("helper"), "type": event.get("helper_type") or "helper", "task": task,
+                      "state": "working", "tool": "", "detail": "", "steps": 0, "started": now, "updated": now}
+            helpers.append(helper)
+            del helpers[:-MAX_HELPERS]
+        helper["updated"] = now
+        if what == "tool":
+            helper.update(state="working", tool=event.get("tool") or "", detail=(event.get("detail") or "")[:200])
+            helper["steps"] += 1
+        elif what == "done":
+            helper.update(state="done", tool="", detail=(event.get("detail") or "")[:200])
 
     def log(self, now, event):
         """Every event, one JSON line each: the raw material for history views."""

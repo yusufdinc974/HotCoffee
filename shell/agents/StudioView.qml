@@ -30,7 +30,7 @@ Item {
                     readonly property string link: Agents.linkOf(index)
                     readonly property color tint: Agents.colorOf(s.state)
                     width: root.cardWidth
-                    height: Math.min(570, root.height)
+                    height: Math.min(640, root.height)
                     radius: 26
                     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, hover.hovered ? 0.98 : 0.92)
                     border.width: s.state === "needs" ? 2 : 1
@@ -50,11 +50,23 @@ Item {
                         y: 212; width: 200; height: 24; radius: 12
                         color: Theme.alpha(card.tint, 0.16)
                     }
-                    // Joined to the next card when both work on the same project
+                    // Agents of one project stand inside one frame with the project's name
                     Rectangle {
-                        visible: card.link === "first" || card.link === "middle"
-                        x: parent.width - 1; y: 262; width: 24; height: 10
-                        color: Theme.alpha(Theme.text, 0.18)
+                        z: -1
+                        visible: card.link !== ""
+                        readonly property bool openLeft: card.link === "middle" || card.link === "last"
+                        readonly property bool openRight: card.link === "middle" || card.link === "first"
+                        x: -11; y: -40; width: parent.width + 22; height: parent.height + 52
+                        topLeftRadius: openLeft ? 0 : 30; bottomLeftRadius: topLeftRadius
+                        topRightRadius: openRight ? 0 : 30; bottomRightRadius: topRightRadius
+                        color: Theme.alpha(Theme.text, Theme.dark ? 0.08 : 0.10)
+                        Text {
+                            visible: card.link === "first"
+                            x: 22; y: 13
+                            text: (card.s.project || "project").toUpperCase() + "   ·   " + Agents.groupSize(card.s) + " AGENTS TOGETHER"
+                            font.family: Theme.uiFont; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2
+                            color: Theme.muted
+                        }
                     }
 
                     ColumnLayout {
@@ -67,7 +79,8 @@ Item {
                             Layout.preferredHeight: 212
                             Robot {
                                 anchors.centerIn: parent; state_: card.s.state; tint: Agents.identity(card.s)
-                                scale: hover.hovered ? 1.06 : 1
+                                scale: (Agents.isMinor(card.s) ? 0.78 : 1) * (hover.hovered ? 1.06 : 1)
+                                transformOrigin: Item.Bottom
                                 Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
                             }
                         }
@@ -115,7 +128,34 @@ Item {
                             }
                         }
 
-                        Track { session: card.s; Layout.fillWidth: true; Layout.topMargin: 22 }
+                        // Its helpers: mini robots
+                        Row {
+                            Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 12
+                            visible: Agents.helpersOf(card.s).length > 0
+                            spacing: 8
+                            Repeater {
+                                model: Agents.helpersOf(card.s).slice(-3)
+                                Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    height: 40; width: who.implicitWidth + 58; radius: 20
+                                    color: Theme.alpha(Theme.text, 0.07)
+                                    Item {
+                                        x: 6; y: 2; width: 34; height: 36
+                                        Robot { state_: modelData.state; tint: Agents.helperColor(card.s, index); scale: 0.18; transformOrigin: Item.TopLeft }
+                                    }
+                                    Text {
+                                        id: who
+                                        x: 44; anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.type
+                                        font.family: Theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold
+                                        color: Theme.text
+                                    }
+                                }
+                            }
+                        }
+
+                        Track { session: card.s; Layout.fillWidth: true; Layout.topMargin: 18 }
 
                         Item { Layout.fillHeight: true }
 

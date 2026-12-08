@@ -83,6 +83,42 @@ Rectangle {
             }
         }
 
+        // Helpers it started
+        Flow {
+            Layout.fillWidth: true
+            visible: Agents.helpersOf(root.session).length > 0
+            spacing: 10
+            Repeater {
+                model: Agents.helpersOf(root.session)
+                Rectangle {
+                    required property var modelData
+                    required property int index
+                    readonly property color mood: Agents.colorOf(modelData.state)
+                    width: Math.min(330, line.implicitWidth + 74); height: 54; radius: 18
+                    color: Theme.alpha(Theme.text, 0.06)
+                    Item {
+                        x: 8; y: 6; width: 40; height: 44
+                        Robot { state_: modelData.state; tint: Agents.helperColor(root.session, index); scale: 0.21; transformOrigin: Item.TopLeft }
+                    }
+                    Column {
+                        id: line
+                        x: 56; anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, 260)
+                        Text {
+                            text: "Helper · " + modelData.type + (modelData.task ? " · " + modelData.task : "")
+                            width: Math.min(implicitWidth, 260); elide: Text.ElideRight
+                            font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.text
+                        }
+                        Text {
+                            text: modelData.state === "done" ? "done · " + modelData.steps + " steps" : (modelData.tool ? modelData.tool + "  " + modelData.detail : "starting")
+                            width: Math.min(implicitWidth, 260); elide: Text.ElideRight
+                            font.family: Theme.uiFont; font.pixelSize: 12; color: parent.parent.mood
+                        }
+                    }
+                }
+            }
+        }
+
         // The story
         ListView {
             Layout.fillWidth: true; Layout.fillHeight: true

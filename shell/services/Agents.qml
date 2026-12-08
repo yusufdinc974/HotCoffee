@@ -43,6 +43,18 @@ Singleton {
         const l = (Theme.dark ? 0.68 : 0.58) + step
         return Qt.hsla(h, step > 0 ? 0.62 : 0.74, l, 1)
     }
+    function groupSize(s) { const g = groupOf(s); return sessions.filter(o => groupOf(o) === g).length }
+    // A thread sitting next to the main agent it belongs to is drawn smaller
+    function isMinor(s) {
+        return s.origin === "thread"
+            && sessions.some(o => o.key !== s.key && o.agent === s.agent && groupOf(o) === groupOf(s) && o.origin !== "thread")
+    }
+    // Helpers the agent started inside its session, newest last
+    function helpersOf(s) { return s.helpers ?? [] }
+    function helperColor(s, i) {
+        const base = identity(s)
+        return i % 2 === 0 ? Qt.lighter(base, 1.22) : Qt.darker(base, 1.18)
+    }
     function colorOf(state) {
         return state === "needs" ? Theme.needs : state === "working" ? Theme.working : state === "done" ? Theme.done : Theme.muted
     }

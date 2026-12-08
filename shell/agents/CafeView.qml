@@ -9,7 +9,7 @@ Item {
     id: root
     signal picked(string key)
     readonly property int seat: Math.max(270, Math.min(380, (width - 60) / Math.max(1, Agents.count)))
-    readonly property int counterHeight: 232
+    readonly property int counterHeight: 250
     readonly property int ledge: 30                      // the counter's top surface
     readonly property color wood: Theme.mix(Theme.surface, Theme.accent, Theme.dark ? 0.16 : 0.22)
     readonly property real spare: (width - Agents.count * seat) / 2
@@ -93,16 +93,39 @@ Item {
                     readonly property color tint: Agents.colorOf(s.state)
                     width: root.seat; height: row.height
 
-                    // A shared tray for agents of the same project
+                    readonly property bool openLeft: link === "middle" || link === "last"
+                    readonly property bool openRight: link === "middle" || link === "first"
+                    readonly property var helpers: Agents.helpersOf(s)
+                    readonly property bool minor: Agents.isMinor(s)
+
+                    // Agents of one project share a tray on the counter...
                     Rectangle {
                         visible: place.link !== ""
-                        readonly property bool openLeft: place.link === "middle" || place.link === "last"
-                        readonly property bool openRight: place.link === "middle" || place.link === "first"
-                        x: openLeft ? -14 : 26
-                        width: parent.width - (openLeft ? -14 : 26) - (openRight ? -14 : 26)
+                        x: place.openLeft ? 0 : 22
+                        width: parent.width - x - (place.openRight ? 0 : 22)
                         y: parent.height - root.counterHeight + 3
-                        height: 22; radius: 11
+                        height: 22
+                        topLeftRadius: place.openLeft ? 0 : 11; bottomLeftRadius: topLeftRadius
+                        topRightRadius: place.openRight ? 0 : 11; bottomRightRadius: topRightRadius
                         color: Theme.mix(root.wood, Theme.text, 0.38)
+                    }
+                    // ...and a framed section of the counter front, with the project's name
+                    Rectangle {
+                        visible: place.link !== ""
+                        x: place.openLeft ? 0 : 12
+                        width: parent.width - x - (place.openRight ? 0 : 12)
+                        y: parent.height - root.counterHeight + root.ledge + 8
+                        height: root.counterHeight - root.ledge - 20
+                        topLeftRadius: place.openLeft ? 0 : 18; bottomLeftRadius: topLeftRadius
+                        topRightRadius: place.openRight ? 0 : 18; bottomRightRadius: topRightRadius
+                        color: Theme.alpha(Theme.text, Theme.dark ? 0.07 : 0.06)
+                        Text {
+                            visible: place.link === "first"
+                            x: 16; y: parent.height - 26
+                            text: (place.s.project || "project").toUpperCase() + "   ·   " + Agents.groupSize(place.s) + " AGENTS TOGETHER"
+                            font.family: Theme.uiFont; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2
+                            color: Theme.muted
+                        }
                     }
 
                     // Speech bubble
@@ -110,7 +133,7 @@ Item {
                         id: bubble
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: cupBox.top
-                        anchors.bottomMargin: 58
+                        anchors.bottomMargin: place.minor ? 2 : 58
                         width: parent.width - 36
                         height: said.implicitHeight + 30
                         radius: 22
@@ -163,14 +186,49 @@ Item {
                         }
                     }
 
-                    // The cup, on the counter
+                    // The cup, on the counter. A thread of a main agent is a smaller cup.
                     Item {
                         id: cupBox
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        readonly property real size: place.minor ? 0.86 : 1.14
+                        x: (parent.width - width) / 2 - (place.helpers.length > 0 ? 44 : 0)
                         y: parent.height - root.counterHeight - 200 + 20
                         width: 200; height: 200
-                        Cup { state_: place.s.state; tint: Agents.identity(place.s); scale: hover.hovered ? 1.2 : 1.14; transformOrigin: Item.Bottom
+                        Cup { state_: place.s.state; tint: Agents.identity(place.s)
+                              scale: cupBox.size * (hover.hovered ? 1.05 : 1); transformOrigin: Item.Bottom
                               Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } } }
+                    }
+                    // Its helpers: little cups standing next to it
+                    Row {
+                        x: cupBox.x + 200 + 2
+                        y: parent.height - root.counterHeight - 62 + 20
+                        spacing: -6
+                        Repeater {
+                            model: place.helpers.slice(-3)
+                            Item {
+                                required property var modelData
+                                required property int index
+                                width: 62; height: 62
+                                Cup {
+                                    state_: modelData.state; tint: Agents.helperColor(place.s, index)
+                                    scale: 0.31; transformOrigin: Item.TopLeft
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {   // how many helpers
+                        visible: place.helpers.length > 0
+                        x: cupBox.x + 200 + 4
+                        y: parent.height - root.counterHeight - 62 - 8
+                        width: tag.implicitWidth + 16; height: 20; radius: 10
+                        color: Theme.alpha(Theme.surface, 0.9)
+                        border.width: 1; border.color: Theme.outline
+                        Text {
+                            id: tag
+                            anchors.centerIn: parent
+                            text: place.helpers.length + (place.helpers.length === 1 ? " helper" : " helpers")
+                            font.family: Theme.uiFont; font.pixelSize: 10; font.weight: Font.DemiBold
+                            color: Theme.text
+                        }
                     }
 
                     // Name plate and progress, on the counter front
