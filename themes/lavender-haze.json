@@ -2,17 +2,18 @@
   "name": "Lavender Haze",
   "mode": "dark",
   "description": "Soft lilac dusk with sky-blue for working and candy pink for needs-you.",
-  "bg": "#1c1a26",
-  "surface": "#221f2e",
-  "text": "#ece6fb",
-  "muted": "#a49cbc",
-  "working": "#b8a6ff",
-  "needs": "#ffa8c5",
-  "done": "#a8e6cf",
+  "bg": "#191430",
+  "surface": "#221b40",
+  "text": "#efe9ff",
+  "muted": "#a99cc9",
+  "accent": "#a98bff",
+  "working": "#a98bff",
+  "needs": "#ff7ab0",
+  "done": "#6fe3b4",
   "terminal": {
-    "yellow": "#f5d9a0",
-    "cyan": "#9fd8ee",
-    "magenta": "#d9a6ff"
+    "yellow": "#ffd479",
+    "cyan": "#7fd4ff",
+    "magenta": "#e08bff"
   },
   "wallpapers": [
     "j3l5om",

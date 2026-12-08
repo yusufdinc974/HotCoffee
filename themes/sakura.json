@@ -1,18 +1,20 @@
 {
   "name": "Sakura",
   "mode": "light",
-  "description": "Light and airy: cherry-blossom pink on milk white.",
-  "bg": "#fbeff2",
-  "surface": "#fff8fa",
-  "text": "#4a3a42",
-  "muted": "#8f7a84",
-  "working": "#7d9bd6",
-  "needs": "#e06c8c",
-  "done": "#5fa98c",
+  "description": "Cherry blossom: vivid petal pink on soft blush, with leaf green and sunlight.",
+  "bg": "#fce3ea",
+  "surface": "#fff4f7",
+  "text": "#4a2434",
+  "muted": "#a7758a",
+  "accent": "#f0528c",
+  "working": "#f0528c",
+  "needs": "#f08a00",
+  "done": "#4fa63a",
   "terminal": {
-    "yellow": "#c08a3e",
-    "cyan": "#4f9aa8",
-    "magenta": "#b06cc0"
+    "yellow": "#d98200",
+    "cyan": "#1f9d9d",
+    "magenta": "#a445b8",
+    "red": "#d81b43"
   },
   "wallpapers": [
     "5ym379",

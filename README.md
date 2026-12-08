@@ -33,8 +33,8 @@ Lavender Haze (default), Sakura, Night and Ink. 22 are planned.
 | --- | --- |
 | ![Night](docs/screenshots/step1-night.png) | ![Ink](docs/screenshots/step1-ink.png) |
 
-A theme is one small JSON file in `themes/`: seven colour tokens (`bg`,
-`surface`, `text`, `muted`, `working`, `needs`, `done`), a few terminal
+A theme is one small JSON file in `themes/`: eight colour tokens (`bg`,
+`surface`, `text`, `muted`, `accent`, `working`, `needs`, `done`), a few terminal
 colours and a list of wallhaven wallpaper ids. Drop your own into
 `~/.config/hotcoffee/themes/`.
 

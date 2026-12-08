@@ -94,6 +94,7 @@ def load_theme(theme_id):
         sys.exit(f"Unknown theme '{theme_id}'. Available: {', '.join(theme_ids())}")
     theme = json.loads(files[theme_id].read_text())
     theme["id"] = theme_id
+    theme.setdefault("accent", theme["working"])  # the theme's signature colour
     return theme
 
 
@@ -125,7 +126,7 @@ def lua_value(value, indent=1):
 
 
 def write_hypr(settings, theme):
-    colours = {k: theme[k].lstrip("#") for k in ("bg", "surface", "text", "muted", "working", "needs", "done")}
+    colours = {k: theme[k].lstrip("#") for k in ("bg", "surface", "text", "muted", "accent", "working", "needs", "done")}
     colours["mode"] = theme.get("mode", "dark")
     data = {
         "id": RICE_ID,
@@ -147,8 +148,8 @@ def write_kitty(theme):
     black = mix(t["surface"], t["text"], 0.12 if dark else 0.75)
     white = mix(t["text"], t["bg"], 0.15)
     palette = {
-        0: black, 1: t["needs"], 2: t["done"], 3: term.get("yellow", "#e9cf8f"),
-        4: t["working"], 5: term.get("magenta", "#c3a6ff"), 6: term.get("cyan", "#8fd6e6"), 7: white,
+        0: black, 1: term.get("red", t["needs"]), 2: term.get("green", t["done"]), 3: term.get("yellow", "#e9cf8f"),
+        4: term.get("blue", t["accent"]), 5: term.get("magenta", "#c3a6ff"), 6: term.get("cyan", "#8fd6e6"), 7: white,
         8: t["muted"], 15: t["text"],
     }
     for i in range(1, 7):  # bright variants, nudged towards the text colour
@@ -160,14 +161,14 @@ def write_kitty(theme):
         f"foreground {t['text']}",
         f"background {t['bg']}",
         f"selection_foreground {t['bg']}",
-        f"selection_background {t['working']}",
-        f"cursor {t['working']}",
+        f"selection_background {t['accent']}",
+        f"cursor {t['accent']}",
         f"cursor_text_color {t['bg']}",
-        f"url_color {t['working']}",
-        f"active_border_color {t['working']}",
+        f"url_color {t['accent']}",
+        f"active_border_color {t['accent']}",
         f"inactive_border_color {t['muted']}",
         f"active_tab_foreground {t['bg']}",
-        f"active_tab_background {t['working']}",
+        f"active_tab_background {t['accent']}",
         f"inactive_tab_foreground {t['muted']}",
         f"inactive_tab_background {t['surface']}",
     ] + [f"color{i} {palette[i]}" for i in sorted(palette)]

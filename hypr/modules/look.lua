@@ -7,7 +7,7 @@ hl.config({
         gaps_out    = look.gaps_out,
         border_size = look.border,
         col = {
-            active_border   = { colors = { rgba(t.working, 0.95), rgba(t.needs, 0.85) }, angle = 45 },
+            active_border   = rgba(t.accent, 1),   -- one solid colour: the theme's accent
             inactive_border = rgba(t.muted, 0.25),
         },
         resize_on_border = true,

@@ -2,17 +2,18 @@
   "name": "Night",
   "mode": "dark",
   "description": "Deep blue-black glass, cool blue and pink.",
-  "bg": "#0b0d10",
-  "surface": "#10131a",
-  "text": "#e6e8eb",
-  "muted": "#9aa0a8",
-  "working": "#8fb4ff",
-  "needs": "#f4a3c4",
-  "done": "#8fd1a8",
+  "bg": "#090c14",
+  "surface": "#0f1420",
+  "text": "#e8ecf5",
+  "muted": "#8f99ad",
+  "accent": "#5e9bff",
+  "working": "#5e9bff",
+  "needs": "#ff6fae",
+  "done": "#5fe0a0",
   "terminal": {
-    "yellow": "#e9cf8f",
-    "cyan": "#8fd6e6",
-    "magenta": "#c3a6ff"
+    "yellow": "#ffd166",
+    "cyan": "#5fd8f0",
+    "magenta": "#b48cff"
   },
   "wallpapers": [
     "jel1jq",

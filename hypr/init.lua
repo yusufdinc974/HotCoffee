@@ -14,7 +14,7 @@ local defaults = {
     theme    = {
         mode = "dark",
         bg = "1c1a26", surface = "221f2e", text = "ece6fb", muted = "a49cbc",
-        working = "b8a6ff", needs = "ffa8c5", done = "a8e6cf",
+        accent = "b8a6ff", working = "b8a6ff", needs = "ffa8c5", done = "a8e6cf",
     },
     keyboard = { layout = "us", variant = "" },
     look     = { gaps_in = 5, gaps_out = 12, border = 2, rounding = 14, blur = true },
