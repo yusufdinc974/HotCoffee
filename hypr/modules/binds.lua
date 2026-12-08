@@ -52,6 +52,7 @@ hl.bind(mod .. " + SHIFT + T", run(cli .. " theme prev"),  { desc = "Previous th
 hl.bind(mod .. " + W",         run(cli .. " wallpaper next"), { desc = "Next wallpaper" })
 hl.bind(mod .. " + A",         run(cli .. " island toggle"),  { desc = "Open / close the island" })
 hl.bind(mod .. " + SHIFT + A", run(cli .. " agent board"),    { desc = "Agents view" })
+hl.bind(mod .. " + comma",     run(cli .. " settings"),       { desc = "Settings" })
 hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config(),     { desc = "Reload config" })
 
 -- Screenshots: region, and whole screen

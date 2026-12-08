@@ -47,7 +47,7 @@ THEME_DIRS = [CONFIG_DIR / "themes", REPO / "themes"]  # user themes win
 DEFAULT_SETTINGS = {
     "theme": "lavender-haze",
     "keyboard": {"layout": "us", "variant": ""},
-    "look": {"gaps_in": 5, "gaps_out": 12, "border": 2, "rounding": 14, "blur": True},
+    "look": {"gaps_in": 5, "gaps_out": 12, "border": 2, "rounding": 14, "blur": True, "animations": True},
     "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
 }
 # Themes are shown in this order first; any others follow alphabetically.
@@ -283,6 +283,11 @@ def cmd_theme(args):
     settings = load_settings()
     ids = theme_ids()
     action = args.action or "current"
+    if action == "list" and args.json:  # for the settings window: names and real colours
+        keys = ("name", "bg", "surface", "text", "muted", "accent", "working", "needs", "done")
+        print(json.dumps([{"id": t, "mode": theme.get("mode", "dark"), **{k: theme[k] for k in keys}}
+                          for t in ids for theme in [load_theme(t)]]))
+        return
     if action == "list":
         for theme_id in ids:
             theme = load_theme(theme_id)
@@ -312,24 +317,77 @@ def cmd_theme(args):
     print(f"Theme: {theme['name']}")
 
 
-def cmd_set(args):
-    """Change one setting, e.g. `set agents.style studio`. The shell picks it up at once."""
+def read_user_settings():
     try:
-        user = json.loads(SETTINGS.read_text())
+        return json.loads(SETTINGS.read_text())
     except (OSError, ValueError):
-        user = {}
-    try:
-        value = json.loads(args.value)
-    except ValueError:
-        value = args.value
-    node = user
-    *parents, leaf = args.key.split(".")
-    for part in parents:
-        node = node.setdefault(part, {})
-    node[leaf] = value
+        return {}
+
+
+def needs_apply(keys):
+    """True when Hyprland or kitty has to re-read what was changed."""
+    return any(key.split(".")[0] in ("look", "keyboard", "apps", "theme") for key in keys)
+
+
+def cmd_set(args):
+    """Change settings, e.g. `set agents.style studio`. The shell picks it up at once.
+
+    Several `key value` pairs may follow each other, so they land in one write.
+    """
+    pairs = [args.key, args.value] + args.more
+    if len(pairs) % 2:
+        sys.exit("Usage: set <key> <value> [<key> <value> ...]")
+    user = read_user_settings()
+    keys = pairs[0::2]
+    for key, text in zip(keys, pairs[1::2]):
+        try:  # 34, 1.5, true and false stay real JSON numbers and booleans
+            value = json.loads(text)
+        except ValueError:
+            value = text
+        if value is None or isinstance(value, (dict, list)):
+            value = text
+        node = user
+        *parents, leaf = key.split(".")
+        for part in parents:
+            if not isinstance(node.get(part), dict):
+                node[part] = {}
+            node = node[part]
+        node[leaf] = value
     save_settings(user)
-    if parents and parents[0] in ("look", "keyboard", "apps") or args.key == "theme":
+    if needs_apply(keys):
         apply()
+
+
+def cmd_unset(args):
+    """Remove keys from settings.json, so their defaults count again."""
+    user = read_user_settings()
+    for key in args.keys:
+        node, trail = user, []
+        *parents, leaf = key.split(".")
+        for part in parents:
+            trail.append((node, part))
+            node = node.get(part) if isinstance(node, dict) else None
+        if isinstance(node, dict):
+            node.pop(leaf, None)
+        for parent, part in reversed(trail):  # drop groups that became empty
+            if isinstance(parent, dict) and parent.get(part) == {}:
+                del parent[part]
+    save_settings(user)
+    if needs_apply(args.keys):
+        apply()
+
+
+def cmd_settings(args):
+    """Open the settings window, or one of its pages."""
+    action = args.action or "toggle"
+    call = [action] if action in ("toggle", "open", "close") else ["page", action]
+    subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "settings"] + call, capture_output=True)
+
+
+def cmd_version(args):
+    described = subprocess.run(["git", "-C", str(REPO), "describe", "--tags", "--always", "--dirty"],
+                               capture_output=True, text=True)
+    print(BRAND["RICE_NAME"], described.stdout.strip() if described.returncode == 0 and described.stdout.strip() else "dev")
 
 
 def cmd_apply(args):
@@ -514,12 +572,24 @@ def main():
     theme = sub.add_parser("theme", help="list, show or switch the colour theme")
     theme.add_argument("action", nargs="?", help="list | current | next | prev | set <id> | <id>")
     theme.add_argument("name", nargs="?")
+    theme.add_argument("--json", action="store_true", help="list: machine readable, with colours")
     theme.set_defaults(func=cmd_theme)
 
     setter = sub.add_parser("set", help="change one setting, e.g. set agents.style studio")
     setter.add_argument("key")
     setter.add_argument("value")
+    setter.add_argument("more", nargs="*", help="further key value pairs")
     setter.set_defaults(func=cmd_set)
+
+    unsetter = sub.add_parser("unset", help="remove settings so the defaults count again, e.g. unset bar.height")
+    unsetter.add_argument("keys", nargs="+")
+    unsetter.set_defaults(func=cmd_unset)
+
+    window = sub.add_parser("settings", help="open the settings window")
+    window.add_argument("action", nargs="?", help="toggle | open | close | a page: theme, bar, agents, windows, keyboard, about")
+    window.set_defaults(func=cmd_settings)
+
+    sub.add_parser("version", help="name and version").set_defaults(func=cmd_version)
 
     sub.add_parser("apply", help="regenerate config from settings and reload").set_defaults(func=cmd_apply)
     sub.add_parser("session-start", help="run once when the session starts").set_defaults(func=cmd_session_start)

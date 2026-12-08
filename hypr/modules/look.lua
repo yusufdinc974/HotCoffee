@@ -33,7 +33,7 @@ hl.config({
         },
     },
 
-    animations = { enabled = true },
+    animations = { enabled = look.animations ~= false },   -- a missing key means on
 
     dwindle = { preserve_split = true },
 

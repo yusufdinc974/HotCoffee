@@ -20,7 +20,7 @@ shape, modules, gaps, motion) is a setting.
 | Wallpapers from wallhaven, downloaded on demand | working |
 | Agents: live status in the island, border tint, Agents workspace in two styles | first version (Claude Code, Codex, plus a generic adapter) |
 | Approve or deny agent requests from the desktop | planned |
-| Settings app | planned |
+| Settings window | first version: theme, bar, agents, windows, keyboard |
 
 ## Themes
 
@@ -142,6 +142,7 @@ screen.
 | Super + A | Open or close the island |
 | Super + 2 | Agents workspace |
 | Super + Shift + A | Agents as a pop-up |
+| Super + , | Settings |
 | Print | Screenshot a region |
 | Super + Shift + E | Log out |
 
@@ -150,8 +151,33 @@ hotcoffee theme list
 hotcoffee theme sakura
 ```
 
-Settings live in `~/.config/hotcoffee/settings.json`; your own Hyprland tweaks
-go in `~/.config/hypr/user.lua`.
+Your own Hyprland tweaks go in `~/.config/hypr/user.lua`.
+
+## Settings
+
+Super + , opens the settings window: theme and wallpaper, the bar, the agents,
+windows (gaps, border, corners, blur, animations) and the keyboard layout.
+Each page has a "Reset this page" button that brings its defaults back.
+
+The window is only a friendly face for one file,
+`~/.config/hotcoffee/settings.json`. Edit the file by hand or from a terminal
+and the desktop follows at once:
+
+```sh
+hotcoffee set bar.height 40            # numbers and true/false are stored as such
+hotcoffee set look.gaps_out 20 look.rounding 8    # several at once
+hotcoffee unset bar.height             # back to the default
+hotcoffee settings                     # open or close the window
+hotcoffee settings windows             # open it on a page
+```
+
+| Keys | What they change |
+| --- | --- |
+| `theme` | the colour theme |
+| `bar.height`, `bar.margin`, `bar.radius`, `bar.workspaces`, `bar.clock24h` | the chips and the island |
+| `agents.style`, `agents.children`, `agents.workspace` | the Agents workspace |
+| `look.gaps_in`, `look.gaps_out`, `look.border`, `look.rounding`, `look.blur`, `look.animations` | windows |
+| `keyboard.layout`, `keyboard.variant` | the keyboard |
 
 ## Layout of this repo
 
