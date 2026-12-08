@@ -1,0 +1,27 @@
+{
+  "name": "Tidepool",
+  "group": "classic",
+  "mode": "dark",
+  "description": "Sea-glass teal in deep water, coral and kelp.",
+  "bg": "#03202b",
+  "surface": "#07303f",
+  "text": "#e4fbff",
+  "muted": "#7fb0bd",
+  "accent": "#1fe0c8",
+  "working": "#1fe0c8",
+  "needs": "#ff6242",
+  "done": "#a6e84f",
+  "terminal": {
+    "yellow": "#ffd45c",
+    "blue": "#4aa8ff",
+    "magenta": "#c79bff",
+    "cyan": "#1fe0c8"
+  },
+  "wallpapers": [
+    "85mk1k",
+    "l8egvl",
+    "72yzje",
+    "ly238y",
+    "6qe997"
+  ]
+}

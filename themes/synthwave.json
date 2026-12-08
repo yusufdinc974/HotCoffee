@@ -1,0 +1,27 @@
+{
+  "name": "Synthwave",
+  "group": "neon",
+  "mode": "dark",
+  "description": "Outrun sunset: hot magenta and cyan grid over midnight purple.",
+  "bg": "#1d0f3a",
+  "surface": "#2a1754",
+  "text": "#fdf2ff",
+  "muted": "#b39ad8",
+  "accent": "#ff3fd2",
+  "working": "#2de2e6",
+  "needs": "#ff5a1f",
+  "done": "#8dff5a",
+  "terminal": {
+    "yellow": "#ffe45c",
+    "blue": "#5c8dff",
+    "magenta": "#ff3fd2",
+    "cyan": "#2de2e6"
+  },
+  "wallpapers": [
+    "r29gz1",
+    "5wmpv3",
+    "ym2k6k",
+    "eyg8v8",
+    "3zp6o9"
+  ]
+}

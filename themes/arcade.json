@@ -1,0 +1,30 @@
+{
+  "name": "Arcade",
+  "group": "neon",
+  "mode": "dark",
+  "description": "Cabinet glow: coin-op yellow, laser cyan and game-over pink on CRT black.",
+  "bg": "#0b0220",
+  "surface": "#170838",
+  "text": "#f6f0ff",
+  "muted": "#9a8cc8",
+  "accent": "#ffe600",
+  "working": "#00e5ff",
+  "needs": "#ff2a6d",
+  "done": "#39ff14",
+  "terminal": {
+    "yellow": "#ffe600",
+    "blue": "#4d7cff",
+    "magenta": "#d95bff",
+    "cyan": "#00e5ff"
+  },
+  "wallpapers": [
+    "jeeq3q",
+    "289j79",
+    "ymdvjg",
+    "ly3gmr",
+    "4d1eqj",
+    "rrljjq",
+    "d6e1pg",
+    "x61e1l"
+  ]
+}

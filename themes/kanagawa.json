@@ -1,0 +1,31 @@
+{
+  "name": "Kanagawa",
+  "group": "classic",
+  "mode": "dark",
+  "description": "The Kanagawa Wave palette: Hokusai's ink blues and old paper.",
+  "bg": "#1f1f28",
+  "surface": "#2a2a37",
+  "text": "#dcd7ba",
+  "muted": "#938aa9",
+  "accent": "#e6c384",
+  "working": "#7e9cd8",
+  "needs": "#ff5d62",
+  "done": "#98bb6c",
+  "terminal": {
+    "red": "#ff5d62",
+    "green": "#98bb6c",
+    "yellow": "#e6c384",
+    "blue": "#7e9cd8",
+    "magenta": "#957fb8",
+    "cyan": "#7aa89f"
+  },
+  "wallpapers": [
+    "47599y",
+    "xl77vl",
+    "rq3dmq",
+    "k79plm",
+    "8ol6vk",
+    "72lej9",
+    "3zqy7d"
+  ]
+}
