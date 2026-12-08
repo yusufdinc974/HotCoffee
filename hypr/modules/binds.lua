@@ -1,0 +1,71 @@
+-- Keybindings. SUPER is the main modifier.
+-- Binds for shell pieces that do not exist yet (launcher, agent glance, modes)
+-- are added together with those pieces.
+local mod  = "SUPER"
+local apps = RICE.apps
+local cli  = RICE.cli
+
+local function run(cmd) return hl.dsp.exec_cmd(cmd) end
+
+-- Apps
+hl.bind(mod .. " + Return", run(apps.terminal),            { desc = "Terminal" })
+hl.bind(mod .. " + E",      run(apps.files),               { desc = "Files" })
+hl.bind(mod .. " + B",      run(apps.browser),             { desc = "Browser" })
+
+-- Windows
+hl.bind(mod .. " + Q",         hl.dsp.window.close(),                           { desc = "Close window" })
+hl.bind(mod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen" }), { desc = "Fullscreen" })
+hl.bind(mod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "maximized" }),  { desc = "Maximize" })
+hl.bind(mod .. " + G",         hl.dsp.window.float({ action = "toggle" }),      { desc = "Float / tile" })
+hl.bind(mod .. " + J",         hl.dsp.layout("togglesplit"),                    { desc = "Flip split" })
+
+-- Focus, move and resize with arrows
+for _, d in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind(mod .. " + " .. d,           hl.dsp.focus({ direction = d }))
+    hl.bind(mod .. " + SHIFT + " .. d,   hl.dsp.window.move({ direction = d }))
+end
+hl.bind(mod .. " + CTRL + left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
+hl.bind(mod .. " + CTRL + right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })
+hl.bind(mod .. " + CTRL + up",    hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })
+hl.bind(mod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
+hl.bind("ALT + Tab", hl.dsp.window.cycle_next())
+
+-- Workspaces 1-9 (Home, Agents, Projects, Code, Web, School, Read, Media, Games)
+for i = 1, 9 do
+    hl.bind(mod .. " + " .. i,           hl.dsp.focus({ workspace = i }))
+    hl.bind(mod .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))
+end
+hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+
+-- Scratchpad
+hl.bind(mod .. " + S",         hl.dsp.workspace.toggle_special("scratch"))
+hl.bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:scratch" }))
+
+-- Mouse
+hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Rice
+hl.bind(mod .. " + T",         run(cli .. " theme next"),  { desc = "Next theme" })
+hl.bind(mod .. " + SHIFT + T", run(cli .. " theme prev"),  { desc = "Previous theme" })
+hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config(),     { desc = "Reload config" })
+
+-- Screenshots: region, and whole screen
+hl.bind("Print",         run(cli .. " shot region"))
+hl.bind("SHIFT + Print", run(cli .. " shot screen"))
+
+-- Session
+hl.bind(mod .. " + SHIFT + E", run("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"), { desc = "Log out" })
+
+-- Laptop keys
+hl.bind("XF86AudioRaiseVolume",  run("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  run("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         run("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
+hl.bind("XF86AudioMicMute",      run("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
+hl.bind("XF86MonBrightnessUp",   run("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", run("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
+hl.bind("XF86AudioNext",  run("playerctl next"),       { locked = true })
+hl.bind("XF86AudioPlay",  run("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPause", run("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPrev",  run("playerctl previous"),   { locked = true })

@@ -1,0 +1,27 @@
+{
+  "name": "Ink",
+  "mode": "dark",
+  "description": "Near-black and bone with one hot accent. Calm and distraction-free.",
+  "bg": "#000000",
+  "surface": "#0d0d0d",
+  "text": "#e8e6e1",
+  "muted": "#8a8a8a",
+  "working": "#4a72ff",
+  "needs": "#ff5b3a",
+  "done": "#b5b5b5",
+  "terminal": {
+    "yellow": "#d9c27a",
+    "cyan": "#7fb8c9",
+    "magenta": "#a58bd6"
+  },
+  "wallpapers": [
+    "6ly7yw",
+    "21ow86",
+    "zpqr1w",
+    "1qod3w",
+    "pojl63",
+    "5ypy88",
+    "qrggkd",
+    "zpvqmv"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Sakura",
+  "mode": "light",
+  "description": "Light and airy: cherry-blossom pink on milk white.",
+  "bg": "#fbeff2",
+  "surface": "#fff8fa",
+  "text": "#4a3a42",
+  "muted": "#8f7a84",
+  "working": "#7d9bd6",
+  "needs": "#e06c8c",
+  "done": "#5fa98c",
+  "terminal": {
+    "yellow": "#c08a3e",
+    "cyan": "#4f9aa8",
+    "magenta": "#b06cc0"
+  },
+  "wallpapers": [
+    "5ym379",
+    "we91yq",
+    "we7767",
+    "5we1w9"
+  ]
+}

@@ -1,0 +1,63 @@
+-- Gaps, borders, rounding, blur and motion. Colours come from the theme.
+local t, look, rgba = RICE.theme, RICE.look, RICE.rgba
+
+hl.config({
+    general = {
+        gaps_in     = look.gaps_in,
+        gaps_out    = look.gaps_out,
+        border_size = look.border,
+        col = {
+            active_border   = { colors = { rgba(t.working, 0.95), rgba(t.needs, 0.85) }, angle = 45 },
+            inactive_border = rgba(t.muted, 0.25),
+        },
+        resize_on_border = true,
+        layout = "dwindle",
+    },
+
+    decoration = {
+        rounding       = look.rounding,
+        rounding_power = 2.4,
+        active_opacity   = 1.0,
+        inactive_opacity = 1.0,
+        shadow = {
+            enabled      = true,
+            range        = 18,
+            render_power = 3,
+            color        = rgba("000000", t.mode == "light" and 0.18 or 0.45),
+        },
+        blur = {
+            enabled  = look.blur,
+            size     = 6,
+            passes   = 2,          -- kept light for the GTX 1650 / Iris Xe
+            vibrancy = 0.17,
+        },
+    },
+
+    animations = { enabled = true },
+
+    dwindle = { preserve_split = true },
+
+    misc = {
+        force_default_wallpaper = 0,
+        disable_hyprland_logo   = true,
+        disable_splash_rendering = true,
+        background_color        = rgba(t.bg, 1),
+        focus_on_activate       = true,
+    },
+})
+
+hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
+hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1 } } })
+hl.curve("quick",        { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
+hl.curve("soft",         { type = "spring", mass = 1, stiffness = 238, damping = 24 })
+
+hl.animation({ leaf = "global",       enabled = true, speed = 10,  bezier = "default" })
+hl.animation({ leaf = "border",       enabled = true, speed = 5.4, bezier = "easeOutQuint" })
+hl.animation({ leaf = "windows",      enabled = true, speed = 4.8, spring = "soft" })
+hl.animation({ leaf = "windowsIn",    enabled = true, speed = 4.1, spring = "soft",         style = "popin 87%" })
+hl.animation({ leaf = "windowsOut",   enabled = true, speed = 1.5, bezier = "quick",        style = "popin 87%" })
+hl.animation({ leaf = "fade",         enabled = true, speed = 3,   bezier = "quick" })
+hl.animation({ leaf = "layers",       enabled = true, speed = 3.8, bezier = "easeOutQuint" })
+hl.animation({ leaf = "layersIn",     enabled = true, speed = 4,   bezier = "easeOutQuint", style = "fade" })
+hl.animation({ leaf = "layersOut",    enabled = true, speed = 1.5, bezier = "quick",        style = "fade" })
+hl.animation({ leaf = "workspaces",   enabled = true, speed = 3.2, bezier = "easeOutQuint", style = "slide" })
