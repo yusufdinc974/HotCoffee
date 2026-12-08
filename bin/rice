@@ -365,6 +365,10 @@ def cmd_island(args):
     subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "island", args.action], capture_output=True)
 
 
+def cmd_ipc(args):  # lock, power: thin wrappers around the shell's own functions
+    subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", args.target, args.action], capture_output=True)
+
+
 def cmd_wallpaper(args):
     settings = load_settings()
     theme_id = settings["theme"]
@@ -540,6 +544,11 @@ def main():
     island = sub.add_parser("island", help="open or close the island")
     island.add_argument("action", choices=["toggle", "open", "close"])
     island.set_defaults(func=cmd_island)
+
+    sub.add_parser("lock", help="lock the screen").set_defaults(func=cmd_ipc, target="lock", action="lock")
+    power = sub.add_parser("power", help="open or close the power menu")
+    power.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")
+    power.set_defaults(func=cmd_ipc, target="power")
 
     agent = sub.add_parser("agent", help="agent sessions: report, list, wire up hooks")
     agent.add_argument("action", choices=["emit", "list", "prune", "clear", "focus", "install", "uninstall", "board"])

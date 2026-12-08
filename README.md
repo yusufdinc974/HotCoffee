@@ -143,7 +143,8 @@ screen.
 | Super + 2 | Agents workspace |
 | Super + Shift + A | Agents as a pop-up |
 | Print | Screenshot a region |
-| Super + Shift + E | Log out |
+| Super + L | Lock the screen |
+| Super + Shift + E | Power menu |
 
 ```sh
 hotcoffee theme list
@@ -152,6 +153,32 @@ hotcoffee theme sakura
 
 Settings live in `~/.config/hotcoffee/settings.json`; your own Hyprland tweaks
 go in `~/.config/hypr/user.lua`.
+
+### Lock screen and power menu
+
+**Power menu** (Super + Shift + E, or `hotcoffee power`): Lock, Log out,
+Suspend, Restart, Shut down. Arrows or Tab move, Enter chooses, Escape closes.
+Log out, Restart and Shut down ask for a second press. `hotcoffee set
+power.lockOnSuspend true` locks the screen before suspending.
+
+**Lock screen** (Super + L, or `hotcoffee lock`): the wallpaper out of focus,
+the time, a password field, and one lamp per agent session with a count, so
+you can see how your agents are doing without unlocking. It never shows
+prompts or file names. The password is checked by PAM with the `login`
+service (`hotcoffee set lock.pamService <name>` picks another file from
+`/etc/pam.d`).
+
+**Safety.** A lock screen that cannot check your password locks you out, so
+try it in a nested session before you rely on it: run `Hyprland` from a
+terminal inside your session, press Super + L in that window and unlock it
+with your password. If the real session ever gets stuck: Ctrl + Alt + F3, log
+in, and run `loginctl terminate-user $USER` (this ends the session; unsaved
+work is lost). Wrong passwords count towards the system's usual limit (three
+in a row lock the account for ten minutes on a stock Arch install).
+
+For trying things without consequences, start the shell with
+`HOTCOFFEE_DRY_RUN=1`: the power menu then only logs its command, and
+`qs -p <repo>/shell ipc call lock unlock` releases the lock.
 
 ## Layout of this repo
 

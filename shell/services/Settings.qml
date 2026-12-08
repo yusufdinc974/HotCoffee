@@ -26,6 +26,9 @@ Singleton {
 
     readonly property string agentsChildren: agents.children ?? "folded"   // folded | open: threads and helpers
 
+    readonly property string lockPamService: (all.lock ?? ({})).pamService ?? "login"   // a file in /etc/pam.d
+    readonly property bool lockOnSuspend: (all.power ?? ({})).lockOnSuspend ?? false    // lock before Suspend
+
     function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }
 
     FileView {

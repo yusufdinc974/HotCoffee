@@ -4,9 +4,13 @@ import QtQuick
 import qs.bar
 import qs.island
 import qs.agents
+import qs.lock
+import qs.power
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
+    Lock { id: lock }
+    PowerMenu { onLock: lock.lock() }
     Variants {
         model: Quickshell.screens
         Scope {
