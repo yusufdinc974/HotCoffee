@@ -61,8 +61,11 @@ PY
 echo "  keyboard layout: $LAYOUT ${VARIANT:+($VARIANT)}"
 
 # 3. Command line tool on PATH
-mkdir -p "$HOME/.local/bin"
-ln -sfn "$REPO/bin/rice" "$HOME/.local/bin/$RICE_ID"
+# HOTCOFFEE_NO_LINK=1 leaves the command on PATH alone (used by sandboxed previews)
+if [ -z "${HOTCOFFEE_NO_LINK:-}" ]; then
+  mkdir -p "$HOME/.local/bin"
+  ln -sfn "$REPO/bin/rice" "$HOME/.local/bin/$RICE_ID"
+fi
 
 # 4. Hyprland: a small entry file that points at this repo
 mkdir -p "$CONFIG/hypr"
