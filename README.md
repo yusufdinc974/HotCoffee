@@ -15,27 +15,31 @@ shape, modules, gaps, motion) is a setting.
 | Piece | State |
 | --- | --- |
 | Hyprland config (Lua) | working |
-| Theme switcher, 4 starter themes | working for Hyprland and kitty |
-| Quickshell bar and island | next |
+| Theme switcher, 4 starter themes | working: Hyprland, kitty, shell, wallpaper |
+| Quickshell bar and island | first version |
+| Wallpapers from wallhaven, downloaded on demand | working |
 | Agents workspace (Claude Code first, others through adapters) | planned |
-| Wallpapers from wallhaven, downloaded at install | planned |
 | Settings app | planned |
 
 ## Themes
 
 Lavender Haze (default), Sakura, Night and Ink. 22 are planned.
 
-| Lavender Haze | Sakura |
-| --- | --- |
-| ![Lavender Haze](docs/screenshots/step1-lavender.png) | ![Sakura](docs/screenshots/step1-sakura.png) |
+![Lavender Haze desktop with the island open](docs/screenshots/lavender-haze-desktop.jpg)
 
-| Night | Ink |
+| Sakura | Night |
 | --- | --- |
-| ![Night](docs/screenshots/step1-night.png) | ![Ink](docs/screenshots/step1-ink.png) |
+| ![Sakura](docs/screenshots/sakura.jpg) | ![Night](docs/screenshots/night.jpg) |
+
+| Lavender Haze | Ink |
+| --- | --- |
+| ![Lavender Haze](docs/screenshots/lavender-haze.jpg) | ![Ink](docs/screenshots/ink.jpg) |
 
 A theme is one small JSON file in `themes/`: eight colour tokens (`bg`,
 `surface`, `text`, `muted`, `accent`, `working`, `needs`, `done`), a few terminal
-colours and a list of wallhaven wallpaper ids. Drop your own into
+colours and a list of wallhaven wallpaper ids. Wallpapers are not stored in
+this repo; they are downloaded from wallhaven to
+`~/.local/share/hotcoffee/wallpapers/` and belong to their artists. Drop your own into
 `~/.config/hotcoffee/themes/`.
 
 ## Install
@@ -43,10 +47,12 @@ colours and a list of wallhaven wallpaper ids. Drop your own into
 Needs Arch Linux with Hyprland 0.55 or newer (Lua config) and Python 3.
 
 ```sh
-sudo pacman -S --needed hyprland kitty quickshell awww grim slurp wl-clipboard ttf-jetbrains-mono-nerd
+sudo pacman -S --needed hyprland kitty quickshell awww grim slurp wl-clipboard \
+    brightnessctl playerctl ttf-jetbrains-mono-nerd inter-font
 git clone https://github.com/yusufdinc974/HotCoffee
 cd HotCoffee
-./install.sh          # asks for your keyboard layout
+./install.sh                    # asks for your keyboard layout
+hotcoffee wallpaper fetch all   # downloads the themes' wallpapers from wallhaven
 ```
 
 The installer changes nothing system-wide, and copies any file it replaces to
@@ -64,6 +70,8 @@ screen.
 | Super + F | Fullscreen |
 | Super + G | Float or tile |
 | Super + T | Next theme |
+| Super + W | Next wallpaper of the theme |
+| Super + A | Open or close the island |
 | Print | Screenshot a region |
 | Super + Shift + E | Log out |
 
@@ -80,6 +88,7 @@ go in `~/.config/hypr/user.lua`.
 ```
 brand.conf     the name, in one place
 hypr/          Hyprland configuration (Lua)
+shell/         the Quickshell interface (QML): bar chips and island
 themes/        colour themes
 bin/rice       the command line tool (installed as `hotcoffee`)
 install.sh     per-user installer
