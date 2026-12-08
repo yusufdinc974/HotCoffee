@@ -444,6 +444,12 @@ def cmd_ipc(args):  # lock, power: thin wrappers around the shell's own function
     subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", args.target, args.action], capture_output=True)
 
 
+def cmd_notify(args):
+    """Drive the notification centre: toggle | open | close | clear | dnd on|off."""
+    call = [args.action] + ([args.state or "on"] if args.action == "dnd" else [])
+    subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "notifications", *call], capture_output=True)
+
+
 def cmd_wallpaper(args):
     settings = load_settings()
     theme_id = settings["theme"]
@@ -823,6 +829,10 @@ def main():
     power = sub.add_parser("power", help="open or close the power menu")
     power.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")
     power.set_defaults(func=cmd_ipc, target="power")
+    notify = sub.add_parser("notify", help="notification centre: toggle, clear, do not disturb")
+    notify.add_argument("action", choices=["toggle", "open", "close", "clear", "dnd"])
+    notify.add_argument("state", nargs="?", choices=["on", "off"], help="for dnd")
+    notify.set_defaults(func=cmd_notify)
 
     agent = sub.add_parser("agent", help="agent sessions: report, list, wire up hooks")
     agent.add_argument("action", choices=["emit", "ask", "answer", "watch", "history", "list", "prune", "clear", "focus", "install", "uninstall", "board"])

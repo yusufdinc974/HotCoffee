@@ -1,4 +1,5 @@
 //@ pragma UseQApplication
+//@ pragma IconTheme Adwaita
 import Quickshell
 import QtQuick
 import qs.bar
@@ -9,6 +10,8 @@ import qs.settings
 import qs.lock
 import qs.power
 import qs.desk
+import qs.notifications
+import qs.osd
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
@@ -29,4 +32,6 @@ ShellRoot {
             Island { screen: perScreen.modelData; onOpenBoard: key => board.show(key) }
         }
     }
+    Notifications {}   // pop-ups and the centre, on the screen you are looking at
+    Osd {}             // volume and brightness pill
 }

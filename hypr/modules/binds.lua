@@ -54,6 +54,7 @@ hl.bind(mod .. " + A",         run(cli .. " island toggle"),  { desc = "Open / c
 hl.bind(mod .. " + Space",     run(cli .. " launcher toggle"), { desc = "App launcher" })
 hl.bind(mod .. " + SHIFT + A", run(cli .. " agent board"),    { desc = "Agents view" })
 hl.bind(mod .. " + comma",     run(cli .. " settings"),       { desc = "Settings" })
+hl.bind(mod .. " + N",         run(cli .. " notify toggle"),  { desc = "Notification centre" })
 hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config(),     { desc = "Reload config" })
 
 -- Screenshots: region, and whole screen

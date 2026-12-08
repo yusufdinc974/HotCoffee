@@ -44,7 +44,7 @@ PanelWindow {
     // ...and briefly when one finishes, so you notice without watching
     readonly property string doneKey: Agents.lastDone ? Agents.lastDone.key + ":" + Agents.lastDone.since : ""
     onDoneKeyChanged: {
-        if (doneKey !== "" && Agents.loaded && Settings.agentsShowDone && !alert) { alert = true; calm.interval = 5000; calm.restart() }
+        if (doneKey !== "" && Agents.loaded && (Settings.agentsShowDone && !Notifs.dnd) && !alert) { alert = true; calm.interval = 5000; calm.restart() }
     }
 
     IpcHandler {

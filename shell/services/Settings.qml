@@ -42,6 +42,10 @@ Singleton {
     readonly property int projectsWorkspace: projects.workspace ?? 3
     readonly property string terminal: all.apps?.terminal ?? "kitty"
     readonly property string fileManager: all.apps?.files ?? "nautilus"
+    readonly property var notifications: all.notifications ?? ({})
+    readonly property bool notifDnd: notifications.dnd ?? false        // do not disturb
+    readonly property int notifTimeout: notifications.timeout ?? 6     // seconds a pop-up stays
+    readonly property string osdBacklight: (all.osd ?? ({})).backlight ?? ""   // "" = first one in /sys/class/backlight
 
     function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }
 

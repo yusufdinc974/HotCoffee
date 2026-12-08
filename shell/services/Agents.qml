@@ -253,7 +253,7 @@ Singleton {
     property string heard: ""
     onAlarmKeyChanged: {
         const fresh = alarmKey.split(",").filter(k => k !== "" && !heard.split(",").includes(k))
-        if (fresh.length > 0 && Settings.agentsSound && loaded)
+        if (fresh.length > 0 && Settings.agentsSound && loaded && !Notifs.dnd)
             Quickshell.execDetached(["pw-play", "--volume", "0.6", "/usr/share/sounds/freedesktop/stereo/message.oga"])
         heard = alarmKey
     }
