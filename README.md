@@ -112,6 +112,13 @@ Who is who:
 - **Today.** The "Today" button lists the requests your agents finished today,
   with how long each took.
 
+- **Other machines** (experimental). `hotcoffee set agents.hosts "me@server"`
+  shows the agents running on another machine that also has HotCoffee's
+  `hotcoffee` tool and hooks. It follows that machine over your normal ssh
+  login (key-based, no password prompt), so nothing listens on the network.
+  Several hosts go in one comma-separated list. These agents can be watched
+  but not answered from here.
+
 ![Allow or Deny, an error and a crash](docs/screenshots/agents-states.jpg)
 ![Today](docs/screenshots/agents-today.jpg)
 

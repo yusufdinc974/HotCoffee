@@ -28,6 +28,7 @@ Singleton {
 
     readonly property int agentsQuietMinutes: agents.quiet_minutes ?? 10   // working but silent this long: "quiet"
     readonly property bool agentsSound: agents.sound ?? true               // a chime when an agent needs you or fails
+    readonly property var agentsHosts: String(agents.hosts ?? "").split(",").map(h => h.trim()).filter(h => h !== "")   // other machines to watch over ssh
     readonly property bool agentsShowDone: agents.show_done ?? true        // the island opens briefly when one finishes
 
     function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }

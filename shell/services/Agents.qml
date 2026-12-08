@@ -34,7 +34,7 @@ Singleton {
     function titleOf(s) {
         if (s.helper) return nameOf(s)
         if (s.origin === "thread") return "Thread"
-        return nameOf(s) + " · " + (s.project || "no project")
+        return nameOf(s) + " · " + (s.project || "no project") + (s.host ? " @ " + s.host : "")
     }
     function groupOf(s) { return s.root || s.cwd }
     // Who is who: every agent has its own colour; its little ones wear tones of it.
@@ -261,6 +261,22 @@ Singleton {
 
     // The one that finished most recently, for a short "done" notice
     readonly property var lastDone: finished.slice().sort((a, b) => b.since - a.since)[0] ?? null
+
+    // Agents on your other machines: one quiet ssh link each, tried again if it drops
+    Variants {
+        model: Settings.agentsHosts
+        Scope {
+            id: far
+            required property var modelData
+            Process {
+                id: link
+                command: [Theme.riceId, "agent", "watch", far.modelData]
+                running: true
+                onExited: again.start()
+            }
+            Timer { id: again; interval: 30000; onTriggered: link.running = true }
+        }
+    }
 
     // What was finished today: [{t, agent, project, prompt, took, steps, outcome, result, hue}]
     property var history: []

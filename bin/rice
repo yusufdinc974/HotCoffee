@@ -517,6 +517,43 @@ def agent_ask(args, store, adapter):
     store.set_request(key, None)
 
 
+def agent_watch(host, store):
+    """Show the agents of another machine here. It follows that machine's own
+    HotCoffee event log over your normal ssh login, so nothing listens on the
+    network and no password or key is stored. Runs until the link drops."""
+    if not host or host.startswith("-"):
+        sys.exit("usage: hotcoffee agent watch <ssh host>")
+    KINDS = ("start", "prompt", "tool", "needs", "resume", "fail", "done", "error", "idle", "end", "helper")
+    name = host.split("@")[-1].split(".")[0]
+    log = f".local/state/{RICE_ID}/events.jsonl"
+    remote = f'mkdir -p "$(dirname {log})"; touch {log}; tail -n 0 -F {log}'
+    link = subprocess.Popen(["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=30", "-o", "ConnectTimeout=10",
+                             "--", host, remote], stdout=subprocess.PIPE, text=True)
+    try:
+        for line in link.stdout:
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(event, dict) or not all(isinstance(event.get(k), str) and event.get(k) for k in ("agent", "session", "kind")):
+                continue
+            if event["kind"] not in KINDS:
+                continue
+            if event.get("host"):                    # that machine is itself watching another: do not pass it on
+                continue
+            event = {k: v for k, v in event.items() if k not in ("pid", "t", "window")}
+            event["session"] = f"{name}/{event['session']}"
+            event["host"] = name
+            try:
+                store.apply(event)
+            except (KeyError, TypeError, ValueError):
+                continue
+    except KeyboardInterrupt:
+        pass
+    finally:
+        link.terminate()
+
+
 def cmd_agent(args):
     from hub import store as hub_store
     from hub.adapters import ADAPTERS
@@ -558,6 +595,9 @@ def cmd_agent(args):
         folder = store.dir / "decisions"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{session['request']['id']}.json").write_text(json.dumps({"behavior": args.extra}))
+        return
+    if args.action == "watch":
+        agent_watch(args.target, store)
         return
     if args.action == "history":
         midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
@@ -633,7 +673,7 @@ def main():
     launcher.set_defaults(func=cmd_launcher)
 
     agent = sub.add_parser("agent", help="agent sessions: report, list, wire up hooks")
-    agent.add_argument("action", choices=["emit", "ask", "answer", "history", "list", "prune", "clear", "focus", "install", "uninstall", "board"])
+    agent.add_argument("action", choices=["emit", "ask", "answer", "watch", "history", "list", "prune", "clear", "focus", "install", "uninstall", "board"])
     agent.add_argument("target", nargs="?", help="install/uninstall: adapter name; focus: session key; board: toggle|open|close")
     agent.add_argument("extra", nargs="?", help="answer: allow or deny")
     agent.add_argument("--agent", default="generic", help="which adapter reads the report")
