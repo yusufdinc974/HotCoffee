@@ -10,6 +10,6 @@ hub/store.py). To support a new agent, add a module here with:
     install()       optional: wire the agent's hooks to `<cli> agent emit --agent NAME`
     uninstall()     optional: undo install()
 """
-from . import claude_code, generic
+from . import claude_code, codex, generic
 
-ADAPTERS = {module.NAME: module for module in (claude_code, generic)}
+ADAPTERS = {module.NAME: module for module in (claude_code, codex, generic)}

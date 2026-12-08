@@ -93,6 +93,7 @@ class Store:
         """Fold one generic event into the state. Returns (session, state_changed)."""
         now = time.time()
         key = f"{event['agent']}:{event['session']}"
+        self.log(now, event)
         with self.locked() as data:
             self.prune(data)
             sessions = data["sessions"]
@@ -147,6 +148,18 @@ class Store:
             del current["events"][:-MAX_EVENTS]
 
             return current, current["state"] != before
+
+    def log(self, now, event):
+        """Every event, one JSON line each: the raw material for history views."""
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            history = self.dir / "events.jsonl"
+            if history.exists() and history.stat().st_size > 2_000_000:
+                history.replace(self.dir / "events.old.jsonl")
+            with history.open("a") as out:
+                out.write(json.dumps({"t": round(now, 2), **event}) + "\n")
+        except OSError:
+            pass
 
     def set_window(self, key, address):
         with self.locked() as data:

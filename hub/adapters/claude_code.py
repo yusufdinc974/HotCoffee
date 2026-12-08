@@ -27,7 +27,10 @@ def describe_tool(name, tool_input):
     home = str(Path.home())
     for key in ("command", "file_path", "path", "pattern", "url", "query", "description", "prompt"):
         if tool_input.get(key):
-            return one_line(str(tool_input[key]).replace(home, "~"))
+            value = tool_input[key]
+            if isinstance(value, list):
+                value = " ".join(str(v) for v in value)
+            return one_line(str(value).replace(home, "~"))
     return ""
 
 

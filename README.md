@@ -18,7 +18,7 @@ shape, modules, gaps, motion) is a setting.
 | Theme switcher, 4 starter themes | working: Hyprland, kitty, shell, wallpaper |
 | Quickshell bar and island | first version |
 | Wallpapers from wallhaven, downloaded on demand | working |
-| Agents: live status in the island, border tint, Agents view | first version (Claude Code, plus a generic adapter) |
+| Agents: live status in the island, border tint, Agents view | first version (Claude Code, Codex, plus a generic adapter) |
 | Approve or deny agent requests from the desktop | planned |
 | Settings app | planned |
 
@@ -56,10 +56,11 @@ Agents report what they do through small adapters, and the desktop shows it:
 ![An agent asking for permission](docs/screenshots/agents-island.jpg)
 ![The Agents view](docs/screenshots/agents-view.jpg)
 
-Claude Code is connected through its hooks:
+Claude Code and Codex are connected through their hooks:
 
 ```sh
 hotcoffee agent install claude-code     # adds hooks to ~/.claude/settings.json (a backup is kept)
+hotcoffee agent install codex           # adds hooks to ~/.codex/hooks.json; run /hooks in Codex once to trust them
 hotcoffee agent uninstall claude-code
 ```
 
