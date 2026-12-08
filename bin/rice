@@ -209,7 +209,7 @@ def http_get(url):
         return response.read()
 
 
-def fetch_wallpapers(theme_id, quiet=False):
+def fetch_wallpapers(theme_id, quiet=False, on_first=None):
     theme = load_theme(theme_id)
     folder = WALL_DIR / theme_id
     folder.mkdir(parents=True, exist_ok=True)
@@ -225,6 +225,9 @@ def fetch_wallpapers(theme_id, quiet=False):
             credits.append(f"{wall_id}  {info.get('url', '')}  uploaded by {info.get('uploader', {}).get('username', '?')}")
             if not quiet:
                 print(f"  {theme_id}: {wall_id} ({info.get('resolution', '?')})")
+            if on_first:                                 # show the first one while the rest arrive
+                on_first()
+                on_first = None
             time.sleep(1.5)  # stay well inside wallhaven's rate limit
         except Exception as error:  # one missing image must not stop the rest
             print(f"  {theme_id}: could not fetch {wall_id}: {error}", file=sys.stderr)
@@ -276,7 +279,13 @@ def apply(reload=True, first=False):
         if in_hyprland() and shutil.which("hyprctl"):
             subprocess.run(["hyprctl", "reload"], capture_output=True)
         subprocess.run(["pkill", "-USR1", "-x", "kitty"], capture_output=True)  # kitty re-reads its config
-        set_wallpaper(current_wallpaper(settings, theme["id"]), first=first)
+        wallpaper = current_wallpaper(settings, theme["id"])
+        set_wallpaper(wallpaper, first=first)
+        if not wallpaper and theme.get("wallpapers") and in_hyprland() and not os.environ.get("HOTCOFFEE_FETCHING"):
+            # a theme used for the first time: get its wallpapers in the background
+            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "wallpaper", "fetch", theme["id"]],
+                             env=dict(os.environ, HOTCOFFEE_FETCHING="1"), start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for session in agent_store().read().get("sessions", []):  # agent borders follow the new colours
             tint_window(session.get("window"), session["state"])
     return theme
@@ -352,6 +361,9 @@ def cmd_set(args):
         sys.exit("Usage: set <key> <value> [<key> <value> ...]")
     user = read_user_settings()
     keys = pairs[0::2]
+    if any(k.startswith("keyboard.") for k in keys) and "keyboard" not in user.get("setup", {}):
+        # remember the layout chosen at setup, so "reset" can come back to it
+        user.setdefault("setup", {})["keyboard"] = dict(load_settings()["keyboard"])
     for key, text in zip(keys, pairs[1::2]):
         try:  # 34, 1.5, true and false stay real JSON numbers and booleans
             value = json.loads(text)
@@ -374,7 +386,18 @@ def cmd_set(args):
 def cmd_unset(args):
     """Remove keys from settings.json, so their defaults count again."""
     user = read_user_settings()
+    chosen = user.get("setup", {})
     for key in args.keys:
+        node, trail = chosen, key.split(".")
+        while trail and isinstance(node, dict) and trail[0] in node:
+            node, trail = node[trail[0]], trail[1:]
+        if not trail and not isinstance(node, dict):     # chosen at setup: reset means back to that
+            target = user
+            *parents, leaf = key.split(".")
+            for part in parents:
+                target = target.setdefault(part, {})
+            target[leaf] = node
+            continue
         node, trail = user, []
         *parents, leaf = key.split(".")
         for part in parents:
@@ -455,9 +478,14 @@ def cmd_wallpaper(args):
     theme_id = settings["theme"]
     if args.action == "fetch":
         targets = theme_ids() if args.name == "all" else [args.name or theme_id]
+        def show():                                      # only if you are still on that theme
+            now = load_settings()
+            if now["theme"] == target:
+                set_wallpaper(current_wallpaper(now, target))
         for target in targets:
-            fetch_wallpapers(target)
-        apply()
+            fetch_wallpapers(target, on_first=show)
+        if not os.environ.get("HOTCOFFEE_FETCHING"):
+            apply()
         return
     files = theme_wallpapers(theme_id)
     if args.action == "list":

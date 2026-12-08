@@ -6,7 +6,7 @@ Page {
     name: "theme"; icon: ""
     title: "Theme"
     blurb: "Colours and wallpaper. A theme never moves things around."
-    keys: ["theme", "wallpaper"]
+    keys: ["theme"]   // reset: back to the default theme; each theme keeps the wallpaper you picked
 
     Grid {
         id: grid
