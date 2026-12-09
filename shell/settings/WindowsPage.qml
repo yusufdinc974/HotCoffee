@@ -7,7 +7,7 @@ Page {
     name: "windows"; icon: ""
     title: "Windows"
     blurb: "Space, borders and motion of your windows. The desktop reloads a moment after you let go."
-    keys: ["look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.blur", "look.animations"]
+    keys: ["look.scale", "look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.blur", "look.animations"]
 
     readonly property int gapsIn: Prefs.get("look.gaps_in", 5)
     readonly property int gapsOut: Prefs.get("look.gaps_out", 12)
@@ -52,6 +52,20 @@ Page {
         MiniWindow {
             x: first.x + first.width + 2 * page.gapsIn
             width: inner * 0.42 - page.gapsIn
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Screen scale"
+            hint: "How big everything is drawn. Fit chooses by your screen's resolution."
+            line: false
+            Segmented {
+                model: [{ value: "fit", label: "Fit" }, { value: 1, label: "100%" }, { value: 1.25, label: "125%" },
+                        { value: 1.5, label: "150%" }, { value: 2, label: "200%" }]
+                value: Prefs.get("look.scale", "fit")
+                onPicked: v => Prefs.set("look.scale", v)
+            }
         }
     }
 

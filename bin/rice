@@ -47,7 +47,7 @@ THEME_DIRS = [CONFIG_DIR / "themes", REPO / "themes"]  # user themes win
 DEFAULT_SETTINGS = {
     "theme": "lavender-haze",
     "keyboard": {"layout": "us", "variant": ""},
-    "look": {"gaps_in": 5, "gaps_out": 12, "border": 2, "rounding": 14, "blur": True, "animations": True},
+    "look": {"gaps_in": 5, "gaps_out": 12, "border": 2, "rounding": 14, "blur": True, "animations": True, "scale": "fit"},
     "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
 }
 # Themes are shown in this order first (pastel, neon, classic); any others follow alphabetically.
@@ -135,6 +135,28 @@ def lua_value(value, indent=1):
     return json.dumps(str(value))
 
 
+def screen_scale(wanted):
+    """How much the screen is magnified. "fit" picks by the built-in panel's
+    resolution, so a 1080p laptop is not blown up (Hyprland's own "auto" does
+    that on small sharp panels); a number is used as it is."""
+    if wanted == "auto":
+        return "auto"
+    try:
+        return max(0.5, min(3.0, float(wanted)))
+    except (TypeError, ValueError):
+        pass
+    height = 0
+    for modes in sorted(Path("/sys/class/drm").glob("card*-*/modes")):
+        try:
+            if (modes.parent / "status").read_text().strip() != "connected":
+                continue
+            first = modes.read_text().split()[0]          # the preferred mode, e.g. 1920x1080
+            height = max(height, int(first.split("x")[1].rstrip("i")))
+        except (OSError, IndexError, ValueError):
+            continue
+    return 2 if height >= 2000 else 1.5 if height >= 1700 else 1.25 if height >= 1440 else 1
+
+
 def write_hypr(settings, theme):
     colours = {k: theme[k].lstrip("#") for k in ("bg", "surface", "text", "muted", "accent", "working", "needs", "done")}
     colours["mode"] = theme.get("mode", "dark")
@@ -143,7 +165,7 @@ def write_hypr(settings, theme):
         "cli": RICE_ID,
         "theme": colours,
         "keyboard": settings["keyboard"],
-        "look": settings["look"],
+        "look": {**settings["look"], "scale": screen_scale(settings["look"].get("scale", "fit"))},
         "apps": settings["apps"],
     }
     (STATE_DIR / "hypr.lua").write_text(

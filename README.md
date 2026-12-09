@@ -260,7 +260,7 @@ hotcoffee settings windows             # open it on a page
 | `theme` | the colour theme |
 | `bar.height`, `bar.margin`, `bar.radius`, `bar.workspaces`, `bar.clock24h` | the chips and the island |
 | `agents.style`, `agents.children`, `agents.workspace` | the Agents workspace |
-| `look.gaps_in`, `look.gaps_out`, `look.border`, `look.rounding`, `look.blur`, `look.animations` | windows |
+| `look.scale` (`fit`, `auto` or a number such as `1.25`), `look.gaps_in`, `look.gaps_out`, `look.border`, `look.rounding`, `look.blur`, `look.animations` | windows |
 | `keyboard.layout`, `keyboard.variant` | the keyboard |
 
 ### Lock screen and power menu

@@ -17,7 +17,7 @@ local defaults = {
         accent = "b8a6ff", working = "b8a6ff", needs = "ffa8c5", done = "a8e6cf",
     },
     keyboard = { layout = "us", variant = "" },
-    look     = { gaps_in = 5, gaps_out = 12, border = 2, rounding = 14, blur = true, animations = true },
+    look     = { gaps_in = 5, gaps_out = 12, border = 2, rounding = 14, blur = true, animations = true, scale = 1 },
     apps     = { terminal = "kitty", files = "nautilus", browser = "firefox" },
 }
 
