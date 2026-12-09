@@ -12,7 +12,7 @@ PanelWindow {
     id: win
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
     anchors.bottom: true
-    margins.bottom: 64
+    margins.bottom: 64 + (Settings.barPosition === "bottom" ? Settings.barZone : 0)   // above a bottom bar
     implicitWidth: 300
     implicitHeight: 72
     exclusionMode: ExclusionMode.Ignore

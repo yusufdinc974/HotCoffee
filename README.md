@@ -258,10 +258,36 @@ hotcoffee settings windows             # open it on a page
 | Keys | What they change |
 | --- | --- |
 | `theme` | the colour theme |
+| `bar.position`, `bar.shape` | where the bar sits and its shape (see Bar layouts) |
 | `bar.height`, `bar.margin`, `bar.radius`, `bar.workspaces`, `bar.clock24h` | the chips and the island |
 | `agents.style`, `agents.children`, `agents.workspace` | the Agents workspace |
 | `look.scale` (`fit`, `auto` or a number such as `1.25`), `look.gaps_in`, `look.gaps_out`, `look.border`, `look.rounding`, `look.blur`, `look.animations` | windows |
 | `keyboard.layout`, `keyboard.variant` | the keyboard |
+
+### Bar layouts
+
+The bar can sit on any edge and take one of six shapes. This is separate from
+the colour theme, and it changes at once, without a restart:
+
+```sh
+hotcoffee set bar.position left                    # top (default), bottom, left, right
+hotcoffee set bar.shape capsule                    # island (default), strip, segmented, pill, capsule, line
+hotcoffee set bar.position bottom bar.shape pill   # a dock
+hotcoffee unset bar.position bar.shape             # back to the chips and the island at the top
+```
+
+| Shape | What it looks like |
+| --- | --- |
+| `island` | a chip at each end and the island between them |
+| `strip` | a classic bar from edge to edge (a rail on the left or right) |
+| `segmented` | floating pieces: workspaces, island, network, volume, battery, clock |
+| `pill` | one floating pill in the middle, like a dock |
+| `capsule` | a rounded bar with a gap all around it |
+| `line` | a thin line of colour: workspaces, agents, volume and battery; the island opens from its middle |
+
+On the left or right the workspaces stack, the clock reads hours over minutes
+and the island unfolds sideways. `bar.height` is then the bar's width.
+Windows always keep clear of the bar.
 
 ### Lock screen and power menu
 

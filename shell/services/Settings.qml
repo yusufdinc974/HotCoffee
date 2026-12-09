@@ -19,6 +19,12 @@ Singleton {
     readonly property int barRadius:  bar.radius ?? 17
     readonly property int workspaces: bar.workspaces ?? 9
     readonly property bool clock24h:  bar.clock24h ?? true
+    // Bar layout: which edge it sits on and what it looks like there
+    readonly property string barPosition: ["top", "bottom", "left", "right"].includes(bar.position) ? bar.position : "top"
+    readonly property string barShape: ["island", "strip", "segmented", "pill", "capsule", "line"].includes(bar.shape) ? bar.shape : "island"
+    readonly property bool barVertical: barPosition === "left" || barPosition === "right"
+    // how much of that edge windows must keep free
+    readonly property int barZone: barShape === "line" ? 4 : barShape === "strip" ? barHeight : barHeight + barMargin
 
     readonly property var agents: all.agents ?? ({})
     readonly property string agentsStyle: agents.style ?? "cafe"      // cafe | studio

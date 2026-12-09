@@ -6,13 +6,19 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import qs.services
+import qs.bar
 import qs.agents
 
-// The island: a pill at the top centre that grows when there is something
-// to show: an agent that needs you, the agents at work, what is playing.
+// The island: a pill in the middle of the bar's edge that grows when there is
+// something to show: an agent that needs you, the agents at work, what is
+// playing. It opens away from its edge: down from the top, up from the bottom,
+// sideways from a left or right bar (where it rests as an upright capsule).
 PanelWindow {
     id: win
-    anchors.top: true
+    anchors.top: BarLayout.position === "top"
+    anchors.bottom: BarLayout.position === "bottom"
+    anchors.left: BarLayout.position === "left"
+    anchors.right: BarLayout.position === "right"
     implicitWidth: 560
     implicitHeight: 560
     exclusionMode: ExclusionMode.Ignore
@@ -56,15 +62,33 @@ PanelWindow {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
+    // Where it rests and how big, for the bar's edge and shape
+    readonly property bool vertical: BarLayout.vertical
+    readonly property bool far: BarLayout.far
+    readonly property real restThick: BarLayout.islandThick
+    readonly property real restLen: BarLayout.line ? BarLayout.lineIsland
+        : vertical ? Math.max(56, upright.implicitHeight + 28)
+        : Math.max(120, collapsed.implicitWidth + 32)
+    // In a pill-shaped bar the slot is a little off the middle
+    readonly property real shift: Math.max(-60, Math.min(60, BarLayout.islandShift))
+    // On the line it rests on the very edge, and steps off it to open
+    property real gap: BarLayout.line ? (open ? Settings.barMargin : 0) : BarLayout.islandGap
+    Behavior on gap { enabled: BarLayout.line; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    // ...as a clear strip over the bar's own agent colours
+    readonly property bool hidden: BarLayout.line && !open && (vertical ? pill.width : pill.height) <= restThick + 1
+    Binding { target: BarLayout; property: "islandLen"; value: win.restLen }
+    // The middle, on whole pixels the way an anchor would do it
+    function centred(room, size) { return room / 2 - (Math.floor(size) % 2 ? (size + 1) / 2 : size / 2) }
+
     Rectangle {
         id: pill
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Settings.barMargin
-        width: win.open ? 440 : Math.max(120, collapsed.implicitWidth + 32)
-        height: win.open ? expanded.implicitHeight + 28 : Settings.barHeight
-        radius: win.open ? 24 : Math.min(Settings.barRadius, Settings.barHeight / 2)
-        color: Theme.panel
-        border.width: win.asking ? 2 : 1
+        x: win.vertical ? (win.far ? win.width - win.gap - width : win.gap) : win.centred(win.width, width) + win.shift
+        y: win.vertical ? win.centred(win.height, height) + win.shift : (win.far ? win.height - win.gap - height : win.gap)
+        width: win.open ? 440 : win.vertical ? win.restThick : win.restLen
+        height: win.open ? expanded.implicitHeight + 28 : win.vertical ? win.restLen : win.restThick
+        radius: win.open ? 24 : Math.min(Settings.barRadius, win.restThick / 2)
+        color: win.hidden ? "transparent" : Theme.panel
+        border.width: win.hidden ? 0 : win.asking ? 2 : 1
         border.color: win.asking ? Theme.needs : Theme.outline
         clip: true
 
@@ -79,8 +103,10 @@ PanelWindow {
         Row {
             id: collapsed
             anchors.horizontalCenter: parent.horizontalCenter
-            y: (Settings.barHeight - height) / 2
+            // stays on the bar's side while the card opens away from it
+            y: (win.far ? pill.height - win.restThick : 0) + (win.restThick - height) / 2
             spacing: 8
+            visible: !win.vertical && !BarLayout.line
             opacity: win.open ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 160 } }
 
@@ -120,6 +146,26 @@ PanelWindow {
                 font.pixelSize: 13
                 font.weight: Font.Medium
                 color: win.asking ? Theme.needs : Theme.text
+            }
+        }
+
+        // Collapsed on a left or right bar: only the lamps, stacked
+        Column {
+            id: upright
+            x: (win.far ? pill.width - win.restThick : 0) + (win.restThick - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+            visible: win.vertical && !BarLayout.line
+            opacity: win.open ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Repeater {
+                model: Agents.sessions.slice(0, 6)
+                Lamp { required property var modelData; state_: modelData.state }
+            }
+            Rectangle {
+                width: 8; height: 8; radius: 4
+                visible: Agents.count === 0
+                color: win.hasMedia && win.player.isPlaying ? Theme.accent : Theme.muted
             }
         }
 

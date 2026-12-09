@@ -3,32 +3,115 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 
-// The two corner chips. The strip itself is invisible and lets clicks through;
-// it only reserves the space so windows do not sit under the chips.
+// The bar: workspaces at one end, status and clock at the other, and room in
+// the middle for the island (its own window). It can sit on any edge and take
+// one of six shapes; see BarLayout. The window itself is invisible and lets
+// clicks through; it reserves the space so windows do not sit under the bar.
 PanelWindow {
     id: bar
-    anchors { top: true; left: true; right: true }
-    implicitHeight: Settings.barHeight + Settings.barMargin
-    exclusiveZone: implicitHeight
+    readonly property bool v: BarLayout.vertical
+    readonly property string shape: BarLayout.shape
+
+    anchors {
+        top: BarLayout.position !== "bottom"
+        bottom: BarLayout.position !== "top"
+        left: BarLayout.position !== "right"
+        right: BarLayout.position !== "left"
+    }
+    implicitHeight: BarLayout.zone     // counts on a top or bottom edge
+    implicitWidth: BarLayout.zone      // counts on a left or right edge
+    exclusiveZone: BarLayout.zone
     color: "transparent"
     WlrLayershell.namespace: Theme.riceId + "-bar"
 
-    mask: Region {
-        Region { item: left }
-        Region { item: right }
+    Region {
+        id: pieces
+        Region { item: plate }
+        Region { item: start }
+        Region { item: end }
+    }
+    // the line is so thin that all of it takes clicks
+    mask: BarLayout.line ? null : pieces
+
+    readonly property real edge: v ? height : width                   // how long the screen edge is
+    readonly property real across: BarLayout.far ? 0 : BarLayout.gap  // from the window's near side to the pieces
+    readonly property real inset: BarLayout.gap + 4                   // free space at both ends of the edge
+    readonly property real pad: shape === "strip" ? 6 : 4             // from the end of a plate to the first piece
+
+    // Strip, capsule and pill: one plate under all the pieces
+    Rectangle {
+        id: plate
+        visible: BarLayout.plated
+        readonly property real len: !BarLayout.plated ? 0
+            : bar.shape === "strip" ? bar.edge
+            : bar.shape === "pill" ? start.len + BarLayout.islandLen + end.len + bar.pad * 2
+            : bar.edge - bar.inset * 2
+        readonly property real from: Math.round((bar.edge - len) / 2)
+        x: bar.v ? bar.across : from
+        y: bar.v ? from : bar.across
+        width: bar.v ? BarLayout.thick : len
+        height: bar.v ? len : BarLayout.thick
+        radius: bar.shape === "strip" ? 0 : Math.min(Settings.barRadius, BarLayout.thick / 2)
+        color: Theme.panel
+        border.width: bar.shape === "strip" ? 0 : 1
+        border.color: Theme.outline
+
+        // An edge-to-edge strip only needs a line on the side that faces the windows
+        Rectangle {
+            visible: bar.shape === "strip"
+            color: Theme.outline
+            width: bar.v ? 1 : parent.width
+            height: bar.v ? parent.height : 1
+            x: bar.v && !BarLayout.far ? parent.width - 1 : 0
+            y: !bar.v && !BarLayout.far ? parent.height - 1 : 0
+        }
+    }
+    // In a pill the island's slot is not in the middle of the screen: tell the island
+    Binding {
+        target: BarLayout
+        property: "islandShift"
+        value: bar.shape === "pill" ? Math.round((start.len - end.len) / 2) : 0
     }
 
     Chip {
-        id: left
-        x: Settings.barMargin + 4
-        y: Settings.barMargin
+        id: start
+        visible: !BarLayout.line
+        bare: BarLayout.plated
+        readonly property real along: BarLayout.plated ? plate.from + bar.pad : bar.inset
+        x: bar.v ? bar.across : along
+        y: bar.v ? along : bar.across
         Workspaces {}
     }
 
-    Chip {
-        id: right
-        x: parent.width - width - Settings.barMargin - 4
-        y: Settings.barMargin
-        Status {}
+    // Status and clock: one chip, or one chip each when segmented
+    Grid {
+        id: end
+        visible: !BarLayout.line
+        readonly property real len: bar.v ? height : width
+        readonly property real along: BarLayout.plated ? plate.from + plate.len - bar.pad - len : bar.edge - len - bar.inset
+        x: bar.v ? bar.across : along
+        y: bar.v ? along : bar.across
+        rows: bar.v ? -1 : 1
+        columns: bar.v ? 1 : -1
+        spacing: 6
+
+        Repeater {
+            model: bar.shape === "segmented" ? [["net"], ["vol"], ["bat"], ["clock"]] : [["net", "vol", "bat", "clock"]]
+            Chip {
+                id: chip
+                required property var modelData
+                visible: status.shown
+                bare: BarLayout.plated
+                Status { id: status; parts: chip.modelData }
+            }
+        }
+    }
+
+    Line {
+        visible: BarLayout.line
+        length: bar.edge
+        transformOrigin: Item.TopLeft
+        rotation: bar.v ? 90 : 0
+        x: bar.v ? BarLayout.lineWidth : 0
     }
 }

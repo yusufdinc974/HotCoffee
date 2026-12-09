@@ -4,8 +4,12 @@ import qs.services
 
 // One dot per workspace: a long accent pill for the current one,
 // a solid dot when it has windows, a faint dot when it is empty.
-Row {
+// On a left or right bar the dots stack and the pill stands upright.
+Grid {
     id: root
+    property bool vertical: BarLayout.vertical
+    rows: vertical ? -1 : 1
+    columns: vertical ? 1 : -1
     spacing: 7
 
     Repeater {
@@ -18,21 +22,20 @@ Row {
             readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId) ?? null
             readonly property bool current: Hyprland.focusedWorkspace?.id === wsId
             readonly property bool occupied: ws !== null
+            property real stretch: current ? 24 : 8     // the long side of the dot
+            Behavior on stretch { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
 
-            implicitHeight: 16
-            implicitWidth: pill.width
-            anchors.verticalCenter: parent.verticalCenter
+            implicitHeight: root.vertical ? stretch : 16
+            implicitWidth: root.vertical ? 16 : stretch
 
             Rectangle {
-                id: pill
-                anchors.verticalCenter: parent.verticalCenter
-                height: 8
-                width: dot.current ? 24 : 8
+                anchors.centerIn: parent
+                height: root.vertical ? dot.stretch : 8
+                width: root.vertical ? 8 : dot.stretch
                 radius: 4
                 color: dot.current ? Theme.accent
                      : dot.occupied ? Theme.text
                      : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, hover.hovered ? 0.8 : 0.4)
-                Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
                 Behavior on color { ColorAnimation { duration: 180 } }
             }
 

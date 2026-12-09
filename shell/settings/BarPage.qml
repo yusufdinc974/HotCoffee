@@ -6,78 +6,47 @@ Page {
     id: page
     name: "bar"; icon: ""
     title: "Bar"
-    blurb: "The chips in the corners and the island between them."
-    keys: ["bar.height", "bar.margin", "bar.radius", "bar.workspaces", "bar.clock24h"]
+    blurb: "Where the bar sits, its shape, and the island in the middle of it."
+    keys: ["bar.position", "bar.shape", "bar.height", "bar.margin", "bar.radius", "bar.workspaces", "bar.clock24h"]
 
     readonly property int barHeight: Prefs.get("bar.height", 34)
     readonly property int barMargin: Prefs.get("bar.margin", 8)
     readonly property int barRadius: Prefs.get("bar.radius", 17)
     readonly property int dots: Prefs.get("bar.workspaces", 9)
     readonly property bool clock24h: Prefs.get("bar.clock24h", true)
+    readonly property string position: Prefs.get("bar.position", "top")
+    readonly property string shape: Prefs.get("bar.shape", "island")
+    readonly property var shapeHints: ({
+        island: "Chips at the two ends and the island between them.",
+        strip: "A classic bar from edge to edge.",
+        segmented: "Floating pieces: one for each thing.",
+        pill: "One floating pill in the middle, like a dock.",
+        capsule: "A rounded bar with a gap all around it.",
+        line: "Only a thin line of colour. The island still opens from its middle."
+    })
+    readonly property bool upright: position === "left" || position === "right"
 
-    // A picture of the top of the screen, in real size
+    // A picture of that edge of the screen, in real size
     Rectangle {
         id: scene
-        width: parent.width; height: 104
+        width: parent.width; height: page.upright ? 300 : 104
         radius: 18
         color: Theme.bg
         border.width: 1; border.color: Theme.outline
         clip: true
+        Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-        component MiniChip: Rectangle {
-            y: page.barMargin
-            height: page.barHeight
-            radius: Math.min(page.barRadius, height / 2)
-            color: Theme.surface
-            border.width: 1; border.color: Theme.outline
-            Behavior on y { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-        }
-
-        MiniChip {
-            x: page.barMargin + 4
-            width: dotRow.implicitWidth + 28
-            Row {
-                id: dotRow
-                anchors.centerIn: parent
-                spacing: 8
-                Repeater {
-                    model: page.dots
-                    Rectangle {
-                        required property int index
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: index === 0 ? 22 : 8; height: 8; radius: 4
-                        color: index === 0 ? Theme.accent : Theme.alpha(Theme.text, index < 3 ? 0.55 : 0.2)
-                    }
-                }
-            }
-        }
-        MiniChip {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 150
-            Row {
-                anchors.centerIn: parent
-                spacing: 7
-                Repeater {
-                    model: [Theme.working, Theme.needs, Theme.done]
-                    Rectangle { required property var modelData; width: 8; height: 8; radius: 4; color: modelData }
-                }
-            }
-        }
-        MiniChip {
-            x: parent.width - width - page.barMargin - 4
-            width: clock.implicitWidth + 28
-            Text {
-                id: clock
-                anchors.centerIn: parent
-                text: page.clock24h ? "16:05" : "4:05 PM"
-                font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold
-                color: Theme.text
-            }
+        BarPicture {
+            anchors.fill: parent
+            detailed: true
+            position: page.position; shape: page.shape
+            thick: page.barHeight; margin: page.barMargin; corner: page.barRadius
+            dots: page.dots
+            clockText: page.clock24h ? "16:05" : "4:05 PM"
         }
         Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: page.upright ? 0 : page.position === "bottom" ? -30 : 30
             text: "Preview"
             font.family: Theme.uiFont; font.pixelSize: 11; font.weight: Font.Medium
             color: Theme.muted
@@ -87,13 +56,84 @@ Page {
     Section {
         SettingRow {
             title: "Position"
-            hint: "Where the bar sits. More layouts are coming."
-            enabled: false
-            Segmented { model: [{ value: "top", label: "Top" }, { value: "soon", label: "More soon" }]; value: "top"; enabled: false }
+            hint: "Which edge of the screen the bar sits on."
+            Segmented {
+                model: [{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" },
+                        { value: "left", label: "Left" }, { value: "right", label: "Right" }]
+                value: page.position
+                onPicked: v => Prefs.set("bar.position", v)
+            }
+        }
+        // Shape: six small pictures to pick from
+        Item {
+            width: parent.width
+            implicitHeight: shapes.y + shapes.height + 16
+            Column {
+                x: 20; y: 11
+                spacing: 2
+                Text {
+                    text: "Shape"
+                    font.family: Theme.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold
+                    color: Theme.text
+                }
+                Text {
+                    text: page.shapeHints[page.shape] ?? ""
+                    font.family: Theme.uiFont; font.pixelSize: 12
+                    color: Theme.muted
+                }
+            }
+            Row {
+                id: shapes
+                x: 20; y: 58
+                spacing: 10
+                Repeater {
+                    model: [{ value: "island", label: "Island" }, { value: "strip", label: "Strip" },
+                            { value: "segmented", label: "Segmented" }, { value: "pill", label: "Pill" },
+                            { value: "capsule", label: "Capsule" }, { value: "line", label: "Line" }]
+                    Rectangle {
+                        id: card
+                        required property var modelData
+                        readonly property bool on: page.shape === modelData.value
+                        width: (shapes.parent.width - 40 - shapes.spacing * 5) / 6
+                        height: 104; radius: 16
+                        color: on ? Theme.alpha(Theme.accent, 0.16) : cardHover.hovered ? Theme.faint : "transparent"
+                        border.width: on ? 2 : 1
+                        border.color: on ? Theme.accent : Theme.outline
+                        Behavior on color { ColorAnimation { duration: 160 } }
+
+                        // a tiny screen with the bar on it
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 10
+                            width: Math.min(96, parent.width - 16); height: 60; radius: 8
+                            color: Theme.bg
+                            border.width: 1; border.color: Theme.outline
+                            BarPicture {
+                                anchors.fill: parent; anchors.margins: 3
+                                position: page.position; shape: card.modelData.value
+                            }
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom; anchors.bottomMargin: 9
+                            text: card.modelData.label
+                            font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
+                            color: card.on ? Theme.accent : Theme.text
+                        }
+                        HoverHandler { id: cardHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: Prefs.set("bar.shape", card.modelData.value) }
+                    }
+                }
+            }
+            Rectangle {
+                x: 20; width: parent.width - 40; height: 1
+                anchors.bottom: parent.bottom
+                color: Theme.outline
+            }
         }
         SettingRow {
             title: "Height"
-            hint: "How thick the chips and the island are."
+            hint: "How thick the bar and the island are."
             Slider { from: 24; to: 56; value: page.barHeight; onMoved: v => Prefs.set("bar.height", v) }
         }
         SettingRow {

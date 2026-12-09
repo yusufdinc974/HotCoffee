@@ -40,9 +40,11 @@ PanelWindow {
         id: panel
         readonly property int gap: Settings.barMargin + 4
         width: 400
-        y: Settings.barHeight + Settings.barMargin * 2
-        height: parent.height - y - gap
-        x: win.shown ? parent.width - width - gap : parent.width
+        // keeps clear of the bar, whichever edge it is on
+        function clear(edge) { return Settings.barPosition === edge ? Settings.barZone + Settings.barMargin : gap }
+        y: clear("top")
+        height: parent.height - y - clear("bottom")
+        x: win.shown ? parent.width - width - clear("right") : parent.width
         Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         radius: 24
         color: Theme.alpha(Theme.surface, 0.93)

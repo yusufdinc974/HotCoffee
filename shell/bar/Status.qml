@@ -5,31 +5,47 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.services
 
-// Network, volume, battery and the clock.
-Row {
+// Network, volume, battery and the clock. `parts` picks which of them this
+// one shows, so the segmented bar can give each its own chip. On a left or
+// right bar everything stacks: the glyph over its number, hours over minutes.
+Grid {
     id: root
-    spacing: 14
+    property bool vertical: BarLayout.vertical
+    property var parts: ["net", "vol", "bat", "clock"]
+    function has(part) { return parts.includes(part) }
+    readonly property bool shown: has("net") || has("vol") || has("clock") || bat.visible   // false: nothing to draw
+
+    rows: vertical ? -1 : 1
+    columns: vertical ? 1 : -1
+    spacing: vertical ? 10 : 14
+    horizontalItemAlignment: Grid.AlignHCenter
+    verticalItemAlignment: Grid.AlignVCenter
+
+    component Group: Grid {
+        rows: root.vertical ? -1 : 1
+        columns: root.vertical ? 1 : -1
+        spacing: root.vertical ? 0 : 6
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
+    }
 
     component Glyph: Text {
         font.family: Theme.iconFont
         font.pixelSize: 15
         color: Theme.text
-        anchors.verticalCenter: parent.verticalCenter
     }
     component Label: Text {
         font.family: Theme.uiFont
-        font.pixelSize: 13
+        font.pixelSize: root.vertical ? 10 : 13
         font.weight: Font.Medium
         color: Theme.text
-        anchors.verticalCenter: parent.verticalCenter
     }
 
     // Network: asks NetworkManager every few seconds
-    Row {
-        spacing: 6
-        anchors.verticalCenter: parent.verticalCenter
-        property string kind: "none"      // wifi | ethernet | none
+    Group {
         id: net
+        visible: root.has("net")
+        property string kind: "none"      // wifi | ethernet | none
         Glyph {
             text: net.kind === "wifi" ? "" : net.kind === "ethernet" ? "" : ""
             color: net.kind === "none" ? Theme.muted : Theme.text
@@ -37,7 +53,7 @@ Row {
         Process {
             id: nmcli
             command: ["nmcli", "-t", "-f", "TYPE,STATE", "device"]
-            running: true
+            running: net.visible
             stdout: StdioCollector {
                 onStreamFinished: {
                     const up = text.split("\n").filter(l => l.endsWith(":connected")).map(l => l.split(":")[0])
@@ -45,14 +61,13 @@ Row {
                 }
             }
         }
-        Timer { interval: 8000; running: true; repeat: true; onTriggered: nmcli.running = true }
+        Timer { interval: 8000; running: net.visible; repeat: true; onTriggered: nmcli.running = true }
     }
 
     // Volume: scroll to change, click to mute
-    Row {
+    Group {
         id: vol
-        spacing: 6
-        anchors.verticalCenter: parent.verticalCenter
+        visible: root.has("vol")
         readonly property var sink: Pipewire.defaultAudioSink
         readonly property bool muted: sink?.audio?.muted ?? false
         readonly property real level: sink?.audio?.volume ?? 0
@@ -61,7 +76,7 @@ Row {
             text: vol.muted || vol.level === 0 ? "" : vol.level < 0.5 ? "" : ""
             color: vol.muted ? Theme.muted : Theme.text
         }
-        Label { text: Math.round(vol.level * 100) + "%"; color: vol.muted ? Theme.muted : Theme.text }
+        Label { text: Math.round(vol.level * 100) + (root.vertical ? "" : "%"); color: vol.muted ? Theme.muted : Theme.text }
         TapHandler { onTapped: if (vol.sink?.audio) vol.sink.audio.muted = !vol.sink.audio.muted }
         WheelHandler {
             onWheel: event => {
@@ -73,27 +88,52 @@ Row {
     }
 
     // Battery (hidden on desktops)
-    Row {
+    Group {
         id: bat
-        spacing: 6
-        anchors.verticalCenter: parent.verticalCenter
         readonly property var dev: UPower.displayDevice
         readonly property real pct: dev?.percentage ?? 0
         readonly property bool charging: dev && (dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged)
-        visible: dev?.isLaptopBattery ?? false
+        visible: root.has("bat") && (dev?.isLaptopBattery ?? false)
         Glyph {
             text: bat.charging ? ""
                 : bat.pct > 0.85 ? "" : bat.pct > 0.6 ? "" : bat.pct > 0.35 ? "" : bat.pct > 0.12 ? "" : ""
             color: bat.charging ? Theme.done : bat.pct <= 0.12 ? Theme.needs : Theme.text
         }
-        Label { text: Math.round(bat.pct * 100) + "%" }
+        Label { text: Math.round(bat.pct * 100) + (root.vertical ? "" : "%") }
     }
 
-    Rectangle { width: 1; height: 14; color: Theme.outline; anchors.verticalCenter: parent.verticalCenter }
+    Rectangle {
+        visible: root.has("clock") && (net.visible || vol.visible || bat.visible)
+        width: root.vertical ? 14 : 1; height: root.vertical ? 1 : 14
+        color: Theme.outline
+    }
 
+    SystemClock { id: clock; precision: SystemClock.Minutes }
     Label {
-        SystemClock { id: clock; precision: SystemClock.Minutes }
+        visible: root.has("clock") && !root.vertical
         text: Qt.formatDateTime(clock.date, Settings.clock24h ? "HH:mm" : "h:mm AP")
         font.weight: Font.DemiBold
+    }
+    // Upright: hours over minutes
+    Column {
+        visible: root.has("clock") && root.vertical
+        Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: Qt.formatDateTime(clock.date, Settings.clock24h ? "HH" : "h AP").split(" ")[0]
+            font.pixelSize: 13; font.weight: Font.DemiBold
+        }
+        Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: Qt.formatDateTime(clock.date, "mm")
+            font.pixelSize: 13; font.weight: Font.DemiBold
+            color: Theme.accent
+        }
+        Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: !Settings.clock24h
+            text: Qt.formatDateTime(clock.date, "AP")
+            font.pixelSize: 9
+            color: Theme.muted
+        }
     }
 }
