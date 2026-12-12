@@ -70,7 +70,7 @@ Box {
             Layout.alignment: Qt.AlignTop
             spacing: 4
             Tag { text: Game.streak + (Game.streak === 1 ? " day streak" : " days streak") }
-            Tag { text: Game.badgeCount + " badges" }
+            Tag { text: Game.badgeCount === 1 ? "1 badge" : Game.badgeCount + " badges" }
             Tag { visible: GitHub.ready; text: "GitHub " + GitHub.streak + "d" }
         }
     }

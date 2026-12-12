@@ -60,7 +60,7 @@ FloatingWindow {
                     Layout.fillWidth: true
                     Text {
                         Layout.fillWidth: true
-                        text: Projects.list.length === 0 ? "" : Projects.list.length + " repositories, the last one you touched first"
+                        text: Projects.list.length === 0 ? "" : Projects.list.length === 1 ? "1 repository" : Projects.list.length + " repositories, the last one you touched first"
                         font.family: Theme.uiFont; font.pixelSize: 13
                         color: Theme.muted
                     }
