@@ -75,6 +75,7 @@ class Places:
             self.home = self.config.parent   # a sandboxed config never reaches into the real ~/.mozilla and co.
         self.data = Path(data or os.environ.get("XDG_DATA_HOME") or self.home / ".local/share")
         self.cache = Path(cache or os.environ.get("XDG_CACHE_HOME") or self.home / ".cache")
+        self.state = Path(os.environ.get("XDG_STATE_HOME") or self.home / ".local/state")
         self.bin = self.home / ".local/bin"
         self.apps = self.data / "hotcoffee" / "apps"
         self.downloads = self.cache / "hotcoffee" / "downloads"
@@ -243,6 +244,15 @@ def colours(theme):
     """apptheme's palette plus what the apps below want."""
     p = palette(theme)
     fills = theme.get("fills") or [p["accent"]]
+    # Panels, side bars and title bars carry the theme's own tint, so a light theme does not read as plain white
+    tint = theme.get("title", p["accent"])
+    p["window"] = mix(p["window"], tint, 0.3)
+    p["card"] = mix(p["window"], tint, 0.35)
+    p["view"] = mix(p["view"], tint, 0.08)
+    p["border"] = mix(p["window"], p["ink"] if "ink" in p else p["fg"], 0.45)
+    p["header"] = tint
+    p["header_fg"] = readable(theme.get("ink", p["fg"]) if light(tint) else "#ffffff", tint)
+    p["muted"] = readable(p["muted"], p["window"])
     p.update({
         "ink": theme.get("ink", p["fg"]), "fills": fills, "yellow": fills[1] if len(fills) > 1 else p["accent"],
         "select": mix(p["view"], p["accent"], 0.3), "hover": mix(p["window"], p["fg"], 0.08),
@@ -417,7 +427,7 @@ def theme_vscode(p, places):
         user = places.config / folder / "User"
 
         def change(data):
-            data["workbench.colorTheme"] = "Default Dark Modern" if p["dark"] else "Default Light Modern"
+            data["workbench.colorTheme"] = "Dark Modern" if p["dark"] else "Light Modern"
             data["workbench.colorCustomizations"] = vscode_colours(p)
         if update_json(user / "settings.json", change):
             done.append(folder)
@@ -737,23 +747,58 @@ def btop_theme(p):
     return f"# {MARK}. Changing the theme rewrites it.\n" + "".join(f'theme[{k}]="{v}"\n' for k, v in rows.items())
 
 
+def terminal_colours(places):
+    """kitty's colours as HotCoffee wrote them: btop and cava live in the terminal, so they use these."""
+    out = {}
+    try:
+        for line in (places.state / "hotcoffee" / "kitty.conf").read_text().splitlines():
+            parts = line.split()
+            if len(parts) == 2 and re.match(r"^#[0-9a-fA-F]{6}$", parts[1]):
+                out[parts[0]] = parts[1]
+    except OSError:
+        pass
+    return out
+
+
+def terminal_palette(p, places):
+    """A palette for terminal apps: kitty's background and text, the theme's accent made readable on it."""
+    k = terminal_colours(places)
+    if "background" not in k or "foreground" not in k:
+        return p
+    bg, fg = k["background"], k["foreground"]
+    q = dict(p)
+    q.update({"view": bg, "window": bg, "fg": fg, "ink": fg,
+              "accent": readable(k.get("cursor", p["accent"]), bg, 3),
+              "muted": readable(k.get("color8", mix(fg, bg, 0.4)), bg, 3),
+              "faint": mix(fg, bg, 0.55), "border": readable(k.get("inactive_border_color", mix(fg, bg, 0.6)), bg, 1.8),
+              "select": mix(bg, p["accent"], 0.45), "line": mix(bg, fg, 0.12),
+              "red": readable(k.get("color1", p["red"]), bg, 3), "green": readable(k.get("color2", p["green"]), bg, 3),
+              "yellow": readable(k.get("color3", p["yellow"]), bg, 3), "blue": readable(k.get("color4", p["blue"]), bg, 3)})
+    q["fills"] = [readable(c, bg, 3) for c in p["fills"]]
+    return q
+
+
 def theme_btop(p, places):
+    p = terminal_palette(p, places)
     folder = places.config / "btop"
     write_ours(folder / "themes" / "hotcoffee.theme", btop_theme(p))
     conf = folder / "btop.conf"
     text = conf.read_text() if conf.exists() else ""
-    if 'color_theme = "hotcoffee"' not in text:
+    if 'color_theme = "hotcoffee"' not in text or "theme_background = True" in text:
         keep_once(conf)
         if re.search(r"^color_theme\s*=.*$", text, re.M):
             text = re.sub(r"^color_theme\s*=.*$", 'color_theme = "hotcoffee"', text, flags=re.M)
         else:
-            text += 'color_theme = "hotcoffee"\ntheme_background = True\n'
+            text += 'color_theme = "hotcoffee"\n'
+        # the terminal's own see-through background, not a painted one
+        text = re.sub(r"^theme_background\s*=.*$", "theme_background = False", text, flags=re.M)
         conf.parent.mkdir(parents=True, exist_ok=True)
         conf.write_text(text)
     return ["next start"]
 
 
 def theme_cava(p, places):
+    p = terminal_palette(p, places)
     conf = places.config / "cava" / "config"
     text = conf.read_text() if conf.exists() else f"; {MARK}: the [color] section\n"
     keep_once(conf)
@@ -798,8 +843,13 @@ def firefox_css(p):
     --toolbarbutton-border-radius: 0px !important;
     --arrowpanel-border-radius: 0px !important;
 }}
-#navigator-toolbox {{ background-color: var(--toolbox-bgcolor) !important; border-bottom: 1px solid {p['border']} !important; }}
-.tab-background[selected] {{ background: var(--tab-selected-bgcolor) !important; outline: 1px solid {p['border']} !important; }}
+#navigator-toolbox, #titlebar, #TabsToolbar {{ background: {p['header']} !important; color: {p['header_fg']} !important; }}
+#navigator-toolbox {{ border-bottom: 1px solid {p['border']} !important; }}
+#nav-bar, #PersonalToolbar, #sidebar-box, #sidebar-main {{ background: {p['window']} !important; color: {p['fg']} !important; }}
+#urlbar-background {{ background: {p['view']} !important; border: 1px solid {p['border']} !important; border-radius: 0 !important; }}
+#urlbar[focused] #urlbar-background {{ border-color: {p['accent']} !important; }}
+.tab-background {{ border-radius: 0 !important; }}
+.tab-background:is([selected], [multiselected]) {{ background: {p['window']} !important; outline: 1px solid {p['border']} !important; }}
 """
 
 

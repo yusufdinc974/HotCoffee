@@ -42,11 +42,11 @@ class AppsTest(unittest.TestCase):
         apps.theme_vscode(apps.colours(theme("night")), self.places)
         data = json.loads(settings.read_text())
         self.assertEqual(data["editor.fontSize"], 15)
-        self.assertEqual(data["workbench.colorTheme"], "Default Dark Modern")
+        self.assertEqual(data["workbench.colorTheme"], "Dark Modern")
         self.assertIn("editor.background", data["workbench.colorCustomizations"])
         self.assertTrue(settings.with_name("settings.json" + apps.BACKUP).exists())
         apps.theme_vscode(apps.colours(theme("lavender")), self.places)
-        self.assertEqual(json.loads(settings.read_text())["workbench.colorTheme"], "Default Light Modern")
+        self.assertEqual(json.loads(settings.read_text())["workbench.colorTheme"], "Light Modern")
         apps.undo(self.places, say=lambda _: None)
         self.assertIn("// mine", settings.read_text())
 
