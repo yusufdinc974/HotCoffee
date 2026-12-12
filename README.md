@@ -227,6 +227,7 @@ Enter to launch, Escape to close. A prefix changes what it does:
 | `t sak` | lists the themes; Enter switches |
 | `a ` | lists the running agents; Enter jumps to that window |
 | `c hotc` | starts an agent: New agent…, an agent in a project, or a saved prompt |
+| `v ` | clipboard history, newest first; Enter copies it again, Shift + Delete forgets one (Super + Shift + V opens it here) |
 
 How often each app was launched is kept in
 `~/.local/state/hotcoffee/launcher.json`. From a script:
@@ -371,6 +372,7 @@ prints it in a terminal.
 | Super + , | Settings |
 | Super + N | Notification centre |
 | Super + V | Cinema PiP: small pinned window in a corner |
+| Super + Shift + V | Clipboard history |
 | Super + P | Media: what is playing |
 | Super + Shift + G | Games shelf |
 | Super + Shift + P | Projects |
@@ -429,6 +431,7 @@ prints it in a terminal.
 | t name | Switch theme |
 | a  | Jump to a running agent |
 | c  | Start an agent |
+| v  | Clipboard history; Shift+Del forgets one |
 
 **Any window (inside the window)**
 
@@ -575,6 +578,36 @@ in a row lock the account for ten minutes on a stock Arch install).
 For trying things without consequences, start the shell with
 `HOTCOFFEE_DRY_RUN=1`: the power menu then only logs its command, and
 `qs -p <repo>/shell ipc call lock unlock` releases the lock.
+
+### Idle, keep awake and the everyday helpers
+
+A bare Hyprland starts nothing in the background. HotCoffee starts these with
+the session, each only when its package is installed (`hotcoffee helpers`
+shows which run, and prints the `pacman` line for the missing ones):
+
+| Helper | Package | What it does |
+| --- | --- | --- |
+| Password prompts | `hyprpolkitagent` | apps that need root (disks, printers, updaters) can ask for your password |
+| Idle | `hypridle` | dims the screen after 4 minutes, turns it off after 8, sleeps after 20 on battery |
+| Clipboard history | `cliphist` | keeps what you copy, text and pictures: `v ` in the launcher |
+| Copies that last | `wl-clip-persist` | copied text survives closing the app it came from |
+| USB drives | `udiskie` | mounts a stick when you plug it in, with a notice |
+
+Idle never locks the screen, unless you switched the lock on yourself. A
+playing video keeps the screen on. Plugged in, the laptop dims and turns the
+screen off but does not sleep. Change the steps in seconds (0 means never):
+`hotcoffee set idle.dim 300 idle.off 600 idle.suspend 1800`, or
+`hotcoffee set idle.suspendOnAC true`; `hotcoffee idle disable` turns it all off.
+
+**Keep awake** (`hotcoffee awake toggle`) stops dimming, screen off and sleep
+until you switch it off again; a coffee cup in the bar says it is on, and a
+click on it switches it off.
+
+**Battery:** a notice at 15% and an urgent one at 7%, once each per discharge
+(`hotcoffee set power.batteryLow 20 power.batteryCritical 5`).
+
+**Tray:** apps such as Steam, Discord or Teams put their icon in the bar.
+Left click opens the app, right click its menu. `hotcoffee set bar.tray false` hides them.
 
 ## Notifications and the volume pill
 

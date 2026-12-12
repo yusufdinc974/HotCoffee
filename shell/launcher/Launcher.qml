@@ -29,7 +29,8 @@ PanelWindow {
                                  : query.startsWith("=") ? "calc"
                                  : query.startsWith("t ") ? "theme"
                                  : query.startsWith("a ") ? "agent"
-                                 : query.startsWith("c ") ? "start" : "apps"
+                                 : query.startsWith("c ") ? "start"
+                                 : query.startsWith("v ") ? "clip" : "apps"
     // What was typed after the prefix
     readonly property string arg: (mode === "apps" ? query : query.slice(mode === "run" || mode === "calc" ? 1 : 2)).trim()
 
@@ -39,14 +40,17 @@ PanelWindow {
         calc:  { glyph: "", verb: "Copy",   none: "A little sum",         hint: "Like = 12 * (3 + 4) or = sqrt(2)" },
         theme: { glyph: "", verb: "Switch", none: "No theme by that name", hint: "Type t and a space to see them all" },
         agent: { glyph: "", verb: "Jump",   none: "No agents here",       hint: "Start one in a terminal and it shows up" },
+        clip:  { glyph: "\uf0ea", verb: "Copy",   none: clipboard.missing ? "Clipboard history is not installed" : "Nothing copied yet",
+                 hint: clipboard.missing ? "sudo pacman -S cliphist, then log in again" : "Copy something and it shows up here.  Shift+Del forgets one" },
         start: { glyph: "\uf135", verb: "Go",     none: "Nothing to start",     hint: "It needs claude or codex installed, and a project folder" }
     })
     readonly property var chips: [
-        { key: ">", label: "run a command", mode: "run",   prefix: ">" },
+        { key: ">", label: "command",       mode: "run",   prefix: ">" },
         { key: "=", label: "work it out",   mode: "calc",  prefix: "=" },
         { key: "t", label: "themes",        mode: "theme", prefix: "t " },
         { key: "a", label: "agents",        mode: "agent", prefix: "a " },
-        { key: "c", label: "start an agent", mode: "start", prefix: "c " }
+        { key: "c", label: "new agent", mode: "start", prefix: "c " },
+        { key: "v", label: "clipboard",     mode: "clip",  prefix: "v " }
     ]
 
     function open() {
@@ -75,6 +79,7 @@ PanelWindow {
         function toggle(): void { win.shown ? win.close() : win.open() }
         function open(): void   { win.open() }
         function close(): void  { win.close() }
+        function clip(): void   { win.open(); win.query = "v " }   // straight to the clipboard history
         // For scripts and tests: type, move and press Enter without a keyboard
         function setQuery(text: string): void { win.query = text }
         function move(by: int): void { win.move(by) }
@@ -115,6 +120,7 @@ PanelWindow {
         if (mode === "theme") return themeResults()
         if (mode === "agent") return agentResults()
         if (mode === "start") return Agents.launchRows(arg)
+        if (mode === "clip")  return clipResults()
         return appResults()
     }
 
@@ -190,6 +196,43 @@ PanelWindow {
             })
         }
         return rows
+    }
+
+    // ---------- clipboard history, from cliphist ----------
+    onModeChanged: if (mode === "clip") clipboard.load()
+    QtObject {
+        id: clipboard
+        property var rows: []      // [{id, text}], newest first
+        property bool missing: false
+        function load() { clipList.running = true }
+        function forget(row) {
+            Quickshell.execDetached(["sh", "-c", 'printf "%s\\t%s\\n" "$1" "$2" | cliphist delete', "sh", row.id, row.text])
+            rows = rows.filter(r => r.id !== row.id)
+        }
+    }
+    Process {
+        id: clipList
+        command: ["sh", "-c", "command -v cliphist >/dev/null || exit 3; cliphist list | head -n 200"]
+        stdout: StdioCollector {
+            onStreamFinished: clipboard.rows = text.split("\n").filter(l => /^\d+\t/.test(l)).map(l => {
+                const tab = l.indexOf("\t")
+                return { id: l.slice(0, tab), text: l.slice(tab + 1) }
+            })
+        }
+        onExited: code => clipboard.missing = code === 3
+    }
+    function clipResults() {
+        const q = arg.toLowerCase()
+        return clipboard.rows.filter(r => q === "" || r.text.toLowerCase().includes(q)).slice(0, 60).map(r => {
+            const picture = /^\[\[ binary data/.test(r.text)
+            const size = picture ? (r.text.match(/(\d+x\d+)/) ?? ["", ""])[1] : ""
+            return {
+                title: picture ? "A picture" + (size ? "  " + size : "") : r.text.replace(/\s+/g, " ").trim().slice(0, 140),
+                sub: picture ? "Copied image" : r.text.length > 140 ? "Text, " + r.text.length + " letters" : "Text",
+                glyph: picture ? "\uf03e" : "\uf0ea", tint: Theme.accent, mono: !picture, row: r,
+                act: () => Quickshell.execDetached(["sh", "-c", 'printf "%s\\t\\n" "$1" | cliphist decode | wl-copy', "sh", r.id])
+            }
+        })
     }
 
     // A small calculator: + - * / % ^, brackets, pi, e and a few functions.
@@ -329,6 +372,8 @@ PanelWindow {
                         else if (k === Qt.Key_Down || k === Qt.Key_Tab) win.move(1)
                         else if (k === Qt.Key_Up || k === Qt.Key_Backtab) win.move(-1)
                         else if (k === Qt.Key_Return || k === Qt.Key_Enter) win.activate()
+                        else if (k === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier) && win.mode === "clip" && win.results[win.sel])
+                            clipboard.forget(win.results[win.sel].row)
                         else return
                         event.accepted = true
                     }

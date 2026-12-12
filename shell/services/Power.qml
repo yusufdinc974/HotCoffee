@@ -1,0 +1,50 @@
+pragma Singleton
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.UPower
+import QtQuick
+
+// Keep awake (read from awake.json, which `hotcoffee awake` writes), and the
+// low-battery warnings: one notice at the low mark, a louder one at the
+// critical mark, each once per discharge.
+Singleton {
+    id: root
+
+    // ---------- keep awake ----------
+    property bool awake: false
+    function toggleAwake() { Quickshell.execDetached([Theme.riceId, "awake", "toggle"]) }
+    FileView {
+        id: awakeFile
+        path: Theme.stateDir + "/awake.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.awake = JSON.parse(awakeFile.text()).on === true } catch (e) { } }
+        onLoadFailed: root.awake = false
+    }
+
+    // ---------- battery ----------
+    readonly property var battery: UPower.displayDevice
+    readonly property bool hasBattery: battery?.isLaptopBattery ?? false
+    readonly property real percent: Math.round((battery?.percentage ?? 1) * 100)
+    readonly property bool discharging: hasBattery && battery.state === UPowerDeviceState.Discharging
+    readonly property int lowMark: Settings.batteryLow
+    readonly property int criticalMark: Settings.batteryCritical
+    property int warned: 0        // 0 none yet, 1 low, 2 critical: reset when plugged in
+
+    onDischargingChanged: if (!discharging) warned = 0
+    onPercentChanged: check()
+    Component.onCompleted: check()
+    function check() {
+        if (!discharging) return
+        if (percent <= criticalMark && warned < 2) {
+            warned = 2
+            Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Battery", "-i", "battery-caution",
+                "Battery at " + percent + "%", "Plug in now: the laptop will sleep soon."])
+        } else if (percent <= lowMark && warned < 1) {
+            warned = 1
+            Quickshell.execDetached(["notify-send", "-a", "Battery", "-i", "battery-low",
+                "Battery at " + percent + "%", "Time to find the charger."])
+        }
+    }
+}

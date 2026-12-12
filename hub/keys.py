@@ -38,7 +38,7 @@ KEY_WORDS = {"SUPER": "Super", "SHIFT": "Shift", "CTRL": "Ctrl", "ALT": "Alt", "
 INSIDE = [  # keys in HotCoffee's own windows
     ("Your call (Party)", [("A", "Allow"), ("D", "Deny"), ("O", "Open its terminal")]),
     ("Launcher", [("> htop", "Run a command"), ("= 2*21", "Work it out"), ("t name", "Switch theme"),
-                  ("a ", "Jump to a running agent"), ("c ", "Start an agent")]),
+                  ("a ", "Jump to a running agent"), ("c ", "Start an agent"), ("v ", "Clipboard history; Shift+Del forgets one")]),
     ("Any window", [("Esc", "Close it"), ("Space", "Play / pause (Media)"), ("Ctrl + Enter", "Save (Quick note)")]),
 ]
 

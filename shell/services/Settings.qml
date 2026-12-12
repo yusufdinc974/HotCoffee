@@ -50,6 +50,9 @@ Singleton {
     readonly property bool lockEnabled: (all.lock ?? ({})).enabled ?? false             // off until you have tried your password once
     readonly property string lockPamService: (all.lock ?? ({})).pamService ?? "login"   // a file in /etc/pam.d
     readonly property bool lockOnSuspend: (all.power ?? ({})).lockOnSuspend ?? false    // lock before Suspend
+    readonly property int batteryLow: (all.power ?? ({})).batteryLow ?? 15              // percent: a notice
+    readonly property int batteryCritical: (all.power ?? ({})).batteryCritical ?? 7     // percent: an urgent one
+    readonly property bool trayShown: (all.bar ?? ({})).tray ?? true                    // app icons (Steam, Discord) in the bar
     // Desktop pages: Home and Projects each live on one workspace, like the Agents deck
     readonly property var projects: all.projects ?? ({})
     readonly property string terminal: all.apps?.terminal ?? "kitty"

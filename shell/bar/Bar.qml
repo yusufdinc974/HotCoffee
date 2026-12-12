@@ -103,6 +103,11 @@ PanelWindow {
         spacing: 6
 
         Chip {
+            visible: tray.shown
+            bare: BarLayout.plated
+            Tray { id: tray }
+        }
+        Chip {
             visible: Game.on
             bare: BarLayout.plated
             Level {}

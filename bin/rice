@@ -539,6 +539,7 @@ def cmd_set(args):
         apply()
     if "mode" in keys:
         sync_mode()
+    refresh_idle(keys)
 
 
 def cmd_unset(args):
@@ -569,6 +570,7 @@ def cmd_unset(args):
     save_settings(user)
     if needs_apply(args.keys):
         apply()
+    refresh_idle(args.keys)
 
 
 def cmd_setup(args):
@@ -609,6 +611,82 @@ def cmd_session_start(args):
     MODE_STATE.unlink(missing_ok=True)
     apply(reload=True, first=True)
     start_shell()
+    if in_hyprland():
+        from hub import helpers
+        helpers.start_all(load_settings(), STATE_DIR, RICE_ID)
+
+
+# ---------- helpers: polkit, idle, clipboard, USB; keep awake ----------
+
+def refresh_idle(keys):
+    """A changed idle or lock setting rewrites hypridle's config at once."""
+    if in_hyprland() and any(k.split(".")[0] in ("idle", "lock", "power") for k in keys):
+        from hub import helpers
+        helpers.start_idle(load_settings(), STATE_DIR, RICE_ID, restart=True)
+
+
+def cmd_helpers(args):
+    from hub import helpers
+    settings = load_settings()
+    if args.action == "start":
+        helpers.start_all(settings, STATE_DIR, RICE_ID)
+    elif args.action == "config":
+        print(helpers.hypridle_conf(settings, RICE_ID))
+        return
+    rows = helpers.status(settings, STATE_DIR)
+    if args.json:
+        print(json.dumps(rows))
+        return
+    missing = [r["package"] for r in rows if not r["installed"]]
+    for r in rows:
+        mark = "on " if r["running"] else ("off" if r["installed"] else "-- ")
+        print(f"  {mark}  {r['what']:<34} {'' if r['installed'] else '(install ' + r['package'] + ')'}")
+    if missing:
+        print("\n  sudo pacman -S --needed " + " ".join(missing))
+
+
+def cmd_idle(args):
+    """The steps hypridle calls, and `idle on|off` for the whole thing."""
+    from hub import helpers
+    settings = load_settings()
+    if args.step == "dim":
+        helpers.dim(STATE_DIR)
+    elif args.step == "undim":
+        helpers.undim(STATE_DIR)
+    elif args.step == "off":
+        helpers.screen(False)
+    elif args.step == "on":
+        helpers.screen(True)
+    elif args.step == "wake":
+        helpers.screen(True)
+        helpers.undim(STATE_DIR)
+    elif args.step == "suspend":
+        if helpers.should_suspend(settings, STATE_DIR):
+            subprocess.run(["systemctl", "suspend"])
+    elif args.step in ("enable", "disable"):
+        user = read_user_settings()
+        user.setdefault("idle", {})["enabled"] = args.step == "enable"
+        save_settings(user)
+        if args.step == "disable":
+            helpers.stop_idle(STATE_DIR)
+        else:
+            helpers.start_idle(load_settings(), STATE_DIR, RICE_ID, restart=True)
+
+
+def cmd_awake(args):
+    """Keep awake: no dimming, no screen off, no sleep, until switched off again."""
+    from hub import helpers
+    now = helpers.awake_state(STATE_DIR)
+    want = {"on": True, "off": False, "toggle": not now["on"]}.get(args.action)
+    if want is not None:
+        try:
+            now = helpers.set_awake(STATE_DIR, want)
+        except RuntimeError as e:
+            sys.exit(str(e))
+        if want and in_hyprland():
+            helpers.undim(STATE_DIR)
+            helpers.screen(True)
+    print("on" if now["on"] else "off")
 
 
 def start_shell():
@@ -1698,8 +1776,18 @@ def main():
     island.set_defaults(func=cmd_island)
 
     launcher = sub.add_parser("launcher", help="open or close the app launcher")
-    launcher.add_argument("action", choices=["toggle", "open", "close"])
+    launcher.add_argument("action", choices=["toggle", "open", "close", "clip"])
     launcher.set_defaults(func=cmd_launcher)
+    helpers = sub.add_parser("helpers", help="polkit, idle, clipboard and USB helpers: start them, or see which run")
+    helpers.add_argument("action", choices=["status", "start", "config"], nargs="?", default="status")
+    helpers.add_argument("--json", action="store_true")
+    helpers.set_defaults(func=cmd_helpers)
+    idle = sub.add_parser("idle", help="idle steps (dim, off, suspend...), or enable / disable idle")
+    idle.add_argument("step", choices=["dim", "undim", "off", "on", "wake", "suspend", "enable", "disable"])
+    idle.set_defaults(func=cmd_idle)
+    awake = sub.add_parser("awake", help="keep awake: on, off, toggle or status")
+    awake.add_argument("action", choices=["on", "off", "toggle", "status"], nargs="?", default="status")
+    awake.set_defaults(func=cmd_awake)
     sub.add_parser("lock", help="lock the screen").set_defaults(func=cmd_ipc, target="lock", action="lock")
     power = sub.add_parser("power", help="open or close the power menu")
     power.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")

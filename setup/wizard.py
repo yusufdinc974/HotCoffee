@@ -100,6 +100,11 @@ DEPS = [
     ("khal", "the calendar", False, {"commands": ["khal"]}),
     ("vdirsyncer", "syncing the calendar with Google or Nextcloud", False, {"commands": ["vdirsyncer"]}),
     ("noto-fonts-cjk", "names in Chinese, Japanese or Korean", False, {"font": "Noto Sans CJK"}),
+    ("hyprpolkitagent", "password prompts for apps that need root", False, {"commands": ["/usr/lib/hyprpolkitagent/hyprpolkitagent"]}),
+    ("hypridle", "dim, screen off and sleep when idle", False, {"commands": ["hypridle"]}),
+    ("cliphist", "clipboard history (Super + Shift + V)", False, {"commands": ["cliphist"]}),
+    ("wl-clip-persist", "copied text outlives the app it came from", False, {"commands": ["wl-clip-persist"]}),
+    ("udiskie", "USB drives mount with a notice", False, {"commands": ["udiskie"]}),
 ]
 
 
