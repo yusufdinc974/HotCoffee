@@ -647,10 +647,16 @@ Suspend, Restart, Shut down. Arrows or Tab move, Enter chooses, Escape closes.
 Log out, Restart and Shut down ask for a second press. `hotcoffee set
 power.lockOnSuspend true` locks the screen before suspending.
 
-**Lock screen** (Super + L, or `hotcoffee lock`): the wallpaper out of focus,
-the time, a password field, and one lamp per agent session with a count, so
-you can see how your agents are doing without unlocking. It never shows
-prompts or file names. The password is checked by PAM with the `login`
+**Lock screen** (Super + L, or `hotcoffee lock`): a retro panel on the
+wallpaper with the time and a password field. **Agents watch** (Super + Shift
++ L, or `hotcoffee lock watch`) is for leaving the laptop on the table: it is
+locked like the plain one, but shows a board of your agent sessions (state,
+how long, what kind of step) so you can see from across the room that the work
+goes on. It never shows prompts, files or output. While an agent works the
+laptop does not sleep (`power.agentsKeepAwake`), and nothing is interrupted.
+Left / Right switch between the two views, Up / Down scroll the board.
+Settings, Lock & login has the mode, the backdrop and a "Try your password" check.
+The password is checked by PAM with the `login`
 service (`hotcoffee set lock.pamService <name>` picks another file from
 `/etc/pam.d`).
 
@@ -666,6 +672,34 @@ in a row lock the account for ten minutes on a stock Arch install).
 For trying things without consequences, start the shell with
 `HOTCOFFEE_DRY_RUN=1`: the power menu then only logs its command, and
 `qs -p <repo>/shell ipc call lock unlock` releases the lock.
+
+### Login screen, boot splash, VPN, network, battery, updates, backup, privacy
+
+- **Login screen** (`hotcoffee greeter`): a themed greetd greeter run in `cage`,
+  with an `agreety` text login 20 seconds later if it fails. `hotcoffee greeter
+  install` prints the sudo steps; `greeter test` tries it on tty 7 first,
+  and `greeter enable` only after that works.
+- **Boot splash** (`hotcoffee splash`): a Plymouth theme drawn from the HotCoffee
+  theme (a steaming cup). `splash preview` shows it in a window; `install`,
+  `test` and `enable` print the sudo steps.
+- **VPN** (`hotcoffee vpn status|list|up|down|toggle|import <file>`): WireGuard
+  and OpenVPN through NetworkManager, a tile and a list in quick settings, a
+  shield in the bar. Mullvad's or Proton's own app shows up there too.
+- **Network window** (Super + Shift + I): Wi-Fi and Bluetooth in full, with
+  hidden networks, forgetting, and a pairing helper that shows the PIN.
+- **Battery** (`hotcoffee battery`, Settings, Battery): health, a charge
+  limit where the firmware has one, an unplug reminder, and a power profile
+  for battery and one for the charger.
+- **Updates** (Super + U, `hotcoffee updates check|status|apply`): pacman,
+  Flatpak and HotCoffee itself, and a sign when a restart is due.
+- **Backup** (`hotcoffee backup now|list|restore|auto`, Settings, Backup):
+  settings, quests, calendar and more in one file, made daily by itself.
+- **Privacy**: a red sign in the bar while an app uses the microphone, the
+  camera or shares the screen; quick settings names the app.
+- **Quiet hours** (`hotcoffee dnd plan 22:00 07:00 [daily|weekdays|weekends]`,
+  Settings, System): do not disturb switches on and off by itself, with a bell
+  in the bar while it holds pop-ups. Switching it by hand in between is kept
+  until the next start or end.
 
 ### Screenshots, drawing, text, colours and recording
 
