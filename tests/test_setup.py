@@ -295,17 +295,17 @@ class ReadableTerminalTest(Sandbox):
     """The terminal's colours always reach a readable contrast against its background."""
 
     def test_every_theme_reads_well(self):
-        for theme_id in self.rice.theme_ids():
+        for theme_id, look in [(t, l) for t in self.rice.theme_ids() for l in ({}, {"terminal_opacity": 30})]:
             theme = self.rice.load_theme(theme_id)
             self.rice.STATE_DIR.mkdir(parents=True, exist_ok=True)
-            self.rice.write_kitty(theme, {})
+            self.rice.write_kitty(theme, look)
             conf = dict(line.split(" ", 1) for line in (self.rice.STATE_DIR / "kitty.conf").read_text().splitlines()
                         if line and not line.startswith("#"))
-            back = conf["background"]
-            self.assertGreaterEqual(self.rice.contrast(conf["foreground"], back), 8.0, theme_id)
-            for i in range(1, 16):
-                need = 3.5 if i == 8 else 5.0
-                self.assertGreaterEqual(self.rice.contrast(conf[f"color{i}"], back), need - 0.01, f"{theme_id} color{i}")
+            for back, text, colour in ((conf["background"], 9.0, 6.0), (self.rice.behind_terminal(theme, look)[1], 7.0, 4.5)):
+                self.assertGreaterEqual(self.rice.contrast(conf["foreground"], back), text, theme_id)
+                for i in range(1, 16):
+                    need = 4.5 if i == 8 else colour
+                    self.assertGreaterEqual(self.rice.contrast(conf[f"color{i}"], back), need - 0.01, f"{theme_id} color{i}")
 
     def test_blur_follows_see_through(self):
         self.assertFalse(self.rice.wants_blur({"blur": False}))

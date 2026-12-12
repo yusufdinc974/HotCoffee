@@ -35,6 +35,8 @@ hl.config({
             size     = 6,
             passes   = 2,          -- kept light for the GTX 1650 / Iris Xe
             vibrancy = 0.17,
+            -- darker behind a dark see-through terminal, lighter behind a light one
+            brightness = look.blur_brightness or 1.0,
         },
     },
 
