@@ -30,7 +30,7 @@ hl.bind(mod .. " + CTRL + up",    hl.dsp.window.resize({ x = 0,   y = -40, relat
 hl.bind(mod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
 hl.bind("ALT + Tab", hl.dsp.window.cycle_next())
 
--- Workspaces 1-9 (Home, Agents, Projects, Code, Web, School, Read, Media, Games)
+-- Workspaces 1-9: plain workspaces, for any windows
 for i = 1, 9 do
     hl.bind(mod .. " + " .. i,           hl.dsp.focus({ workspace = i }))
     hl.bind(mod .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))

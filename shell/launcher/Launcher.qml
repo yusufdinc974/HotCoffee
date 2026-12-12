@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.services
+import qs.retro
 import qs.agents
 
 // The launcher (Super + Space): a search field at the top of the screen.
@@ -471,7 +472,7 @@ PanelWindow {
                     id: sleepy
                     x: 34; width: 96; height: 96
                     anchors.verticalCenter: parent.verticalCenter
-                    Cup { state_: "idle"; tint: Theme.accent; scale: 0.48; transformOrigin: Item.TopLeft }
+                    Monitor { state_: "idle"; tint: Theme.accent; size: 0.6 }
                 }
                 Column {
                     anchors { left: sleepy.right; leftMargin: 22; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }

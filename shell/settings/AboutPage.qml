@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.services
+import qs.retro
 import qs.agents
 
 Page {
@@ -24,7 +25,7 @@ Page {
     Section {
         Item {
             width: parent.width; height: 150
-            Cup { x: 26; y: 16; scale: 0.6; transformOrigin: Item.TopLeft; state_: "done"; tint: Theme.accent }
+            Monitor { x: 26; y: 30; state_: "done"; tint: Theme.accent }
             Column {
                 x: 170
                 anchors.verticalCenter: parent.verticalCenter

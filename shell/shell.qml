@@ -9,7 +9,6 @@ import qs.launcher
 import qs.settings
 import qs.lock
 import qs.power
-import qs.desk
 import qs.notifications
 import qs.osd
 import qs.retro
@@ -31,8 +30,6 @@ ShellRoot {
             required property var modelData
             Backdrop { screen: perScreen.modelData }   // first: the pages are drawn over it
             Bar    { screen: perScreen.modelData }
-            HomePage     { screen: perScreen.modelData }
-            ProjectsPage { screen: perScreen.modelData }
             Island { screen: perScreen.modelData; onOpenBoard: key => party.show(key); onDeck: party.visible }
         }
     }

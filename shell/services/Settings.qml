@@ -35,8 +35,6 @@ Singleton {
     readonly property bool github: (all.github ?? ({})).enabled ?? true
 
     readonly property var agents: all.agents ?? ({})
-    readonly property string agentsStyle: agents.style ?? "cafe"      // cafe | studio
-    readonly property int agentsWorkspace: agents.workspace ?? 2      // where the Agents deck lives
 
     readonly property string agentsChildren: agents.children ?? "folded"   // folded | open: threads and helpers
 
@@ -48,12 +46,7 @@ Singleton {
     readonly property string lockPamService: (all.lock ?? ({})).pamService ?? "login"   // a file in /etc/pam.d
     readonly property bool lockOnSuspend: (all.power ?? ({})).lockOnSuspend ?? false    // lock before Suspend
     // Desktop pages: Home and Projects each live on one workspace, like the Agents deck
-    readonly property var home: all.home ?? ({})
-    readonly property bool homeEnabled: home.enabled ?? true
-    readonly property int homeWorkspace: home.workspace ?? 1
     readonly property var projects: all.projects ?? ({})
-    readonly property bool projectsEnabled: projects.enabled ?? true
-    readonly property int projectsWorkspace: projects.workspace ?? 3
     readonly property string terminal: all.apps?.terminal ?? "kitty"
     readonly property string fileManager: all.apps?.files ?? "nautilus"
     readonly property var notifications: all.notifications ?? ({})

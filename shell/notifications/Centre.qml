@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.retro
 import qs.agents
 
 // The notification centre (Super + N): everything that is still waiting,
@@ -208,7 +209,7 @@ PanelWindow {
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 130; height: 130
-                Cup { state_: "idle"; tint: Theme.accent; scale: 0.65; anchors.centerIn: parent }
+                Monitor { state_: "idle"; tint: Theme.accent; anchors.centerIn: parent }
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
