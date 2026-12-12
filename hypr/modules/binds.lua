@@ -75,7 +75,8 @@ hl.bind(mod .. " + SHIFT + P", run(cli .. " show projects"), { desc = "Projects"
 hl.bind(mod .. " + SHIFT + C", run(cli .. " show school"),   { desc = "School" })
 hl.bind(mod .. " + R",         run(cli .. " show read"),     { desc = "Read" })
 hl.bind(mod .. " + SHIFT + N", run(cli .. " show note"),     { desc = "Quick note" })
-hl.bind(mod .. " + slash",     run(cli .. " keys toggle"),    { desc = "This key sheet" })
+hl.bind(mod .. " + K",         run(cli .. " keys toggle"),    { desc = "This key sheet" })
+hl.bind(mod .. " + slash",     run(cli .. " keys toggle"))   -- the same on US keyboards (on Turkish Q, / needs Shift)
 hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config(),     { desc = "Reload config" })
 
 -- Modes: F1 is normal; pressing a mode's key again also returns to normal

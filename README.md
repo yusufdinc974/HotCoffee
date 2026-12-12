@@ -350,7 +350,7 @@ the things inside, and Up with nothing above goes back to the tabs. In the
 calendar, Page Up and Page Down change the month. Esc closes or goes back one step. In quick settings
 the arrows change a level, Enter mutes it, Right opens a tile's list.
 
-Super + / opens the key sheet: every key below, with a search. It is read from
+Super + K opens the key sheet (Super + / works too on US keyboards): every key below, with a search. It is read from
 `hypr/modules/binds.lua`, so it always matches what the keys do; `hotcoffee keys`
 prints it in a terminal.
 
@@ -417,7 +417,7 @@ prints it in a terminal.
 | Super + Shift + C | School |
 | Super + R | Read |
 | Super + Shift + N | Quick note |
-| Super + / | This key sheet |
+| Super + K | This key sheet |
 | Super + Shift + R | Reload config |
 
 **Modes**

@@ -7,7 +7,7 @@ import qs.retro
 
 // The key sheet: every key, read from hypr/modules/binds.lua by
 // `hotcoffee keys`, so it always matches what the keys really do.
-// Super + / opens it; type to find a key.
+// Super + K (or Super + / on US keyboards) opens it; type to find a key.
 FloatingWindow {
     id: win
     title: "HotCoffee Keys"

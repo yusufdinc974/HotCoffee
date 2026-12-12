@@ -25,7 +25,7 @@ class KeysTest(unittest.TestCase):
 
     def test_known_keys(self):
         self.assertEqual(self.rows["Super + Enter"], "Terminal")
-        self.assertEqual(self.rows["Super + /"], "This key sheet")
+        self.assertEqual(self.rows["Super + K"], "This key sheet")
         self.assertEqual(self.rows["Super + F6"], "Gaming mode")
         self.assertEqual(self.rows["Super + Ctrl + arrows"], "Resize the window")
         self.assertEqual(self.rows["Print"], "Screenshot of a region")
