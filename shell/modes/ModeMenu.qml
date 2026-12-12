@@ -49,7 +49,8 @@ PanelWindow {
         color: Theme.alpha(Theme.bg, 0.72)
         opacity: win.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        TapHandler { onTapped: win.shown = false }
+        // only a click outside the tiles closes (taps on it reach this handler too)
+        TapHandler { onTapped: point => { if (!tiles.contains(tiles.mapFromItem(parent, point.position.x, point.position.y))) win.shown = false } }
     }
 
     Column {

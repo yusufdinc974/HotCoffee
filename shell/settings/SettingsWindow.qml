@@ -25,7 +25,15 @@ PanelWindow {
 
     function go(name) { if (pages.some(p => p.name === name)) page = name }
     function step(by) { page = pages[(pages.indexOf(current) + by + pages.length) % pages.length].name }
-    onShownChanged: if (shown) { Prefs.refresh(); card.forceActiveFocus() }
+    function focusNav() { navRep.itemAt(pages.indexOf(current)).forceActiveFocus() }
+    // the first control of the open page (after its Reset button), once the page is laid out
+    function enterPage() { Qt.callLater(() => {
+        for (let i = current.nextItemInFocusChain(true), n = 0; i && n < 200; i = i.nextItemInFocusChain(true), n++) {
+            for (let p = i.parent; p; p = p.parent) if (p === current) { i.forceActiveFocus(); return }
+        }
+        focusNav()
+    }) }
+    onShownChanged: if (shown) { Prefs.refresh(); focusNav() }
     Component.onCompleted: Prefs.refresh()   // so the theme cards are there the first time it opens
 
     IpcHandler {
@@ -45,11 +53,19 @@ PanelWindow {
     }
 
     Rectangle {
+        id: backdrop
         anchors.fill: parent
         color: Theme.alpha(Theme.bg, 0.6)
         opacity: win.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        TapHandler { onTapped: win.shown = false }
+        // A click outside the window closes it. Clicks on the window reach this handler
+        // too (Qt hands taps to handlers below), so only a point outside the card counts.
+        TapHandler {
+            onTapped: point => {
+                const p = card.mapFromItem(backdrop, point.position.x, point.position.y)
+                if (!card.contains(p)) win.shown = false
+            }
+        }
     }
 
     Window {
@@ -68,9 +84,9 @@ PanelWindow {
 
         focus: true
         Keys.onEscapePressed: win.shown = false
-        Keys.onUpPressed: event => { if (card.activeFocus) { win.step(-1); navRep.itemAt(win.pages.indexOf(win.current)).forceActiveFocus() } else event.accepted = false }
-        Keys.onDownPressed: event => { if (card.activeFocus) { win.step(1); navRep.itemAt(win.pages.indexOf(win.current)).forceActiveFocus() } else event.accepted = false }
-        onTabKey: by => win.step(by)
+        Keys.onUpPressed: event => { if (card.activeFocus) { win.step(-1); win.focusNav() } else event.accepted = false }
+        Keys.onDownPressed: event => { if (card.activeFocus) { win.step(1); win.focusNav() } else event.accepted = false }
+        onTabKey: by => { win.step(by); win.focusNav() }
         // A click on the card must not close the window; it also leaves a text field.
         MouseArea { anchors.fill: parent; onPressed: card.forceActiveFocus() }
 
@@ -118,13 +134,20 @@ PanelWindow {
                             color: item.on ? Theme.paper : Theme.ink
                         }
                         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-                        activeFocusOnTab: true
-                        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { win.page = item.modelData.name; event.accepted = true }
-                            else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
-                                win.step(event.key === Qt.Key_Up ? -1 : 1)
-                                navRep.itemAt(win.pages.indexOf(win.current)).forceActiveFocus(); event.accepted = true } }
+                        // A tab list: Tab stops only on the open page's entry, then goes into the page.
+                        // Up / Down change the page, Enter, Space or Right go into it.
+                        activeFocusOnTab: item.on
+                        Keys.onPressed: event => {
+                            const k = event.key
+                            if (k === Qt.Key_Up || k === Qt.Key_Down) {
+                                win.step(k === Qt.Key_Up ? -1 : 1); win.focusNav()
+                            } else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space || k === Qt.Key_Right) {
+                                win.page = item.modelData.name; win.enterPage()
+                            } else return
+                            event.accepted = true
+                        }
                         FocusRing {}
-                        TapHandler { onTapped: win.page = item.modelData.name }
+                        TapHandler { onTapped: { win.page = item.modelData.name; win.focusNav() } }
                     }
                 }
             }

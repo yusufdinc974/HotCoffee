@@ -338,7 +338,8 @@ the one in focus wears a thick outline in the theme's accent. Enter or Space
 presses it. Arrows move in lists, filmstrips and sliders, and step a slider,
 stepper or segmented choice (Page Up and Page Down jump ten steps). Ctrl + Tab
 and Ctrl + Shift + Tab (or Ctrl + Page Down / Page Up) switch a window's tabs,
-or the pages of Settings. Esc closes or goes back one step. In quick settings
+or the pages of Settings. In Settings, Up and Down pick a page in the list on the
+left, and Right, Enter or Tab go into it. Esc closes or goes back one step. In quick settings
 the arrows change a level, Enter mutes it, Right opens a tile's list.
 
 Super + / opens the key sheet: every key below, with a search. It is read from

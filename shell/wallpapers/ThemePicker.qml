@@ -35,6 +35,7 @@ PanelWindow {
         keys.forceActiveFocus()
     }
     function close() { shown = false }
+    function focusKeys() { keys.forceActiveFocus() }
     function reload(jump) { lister.jump = jump; lister.running = true }
     function move(by) { if (items.length > 0) sel = Math.max(0, Math.min(items.length - 1, sel + by)) }
     function use(index) {
@@ -116,7 +117,8 @@ PanelWindow {
         color: Theme.alpha(Theme.ink, 0.12)
         opacity: win.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        TapHandler { onTapped: win.close() }
+        // only a click outside the card closes (taps on it reach this handler too)
+        TapHandler { onTapped: point => { if (!card.contains(card.mapFromItem(parent, point.position.x, point.position.y))) win.close() } }
     }
 
     Rectangle {
@@ -285,7 +287,7 @@ PanelWindow {
                         }
                     }
                     HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: { win.use(tile.index); keys.forceActiveFocus() } }
+                    TapHandler { onTapped: { win.focusKeys(); win.use(tile.index) } }
                 }
             }
 
@@ -334,7 +336,7 @@ PanelWindow {
                         }
                         FocusRing {}
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: { win.setBar(parent.modelData.tone); keys.forceActiveFocus() } }
+                        TapHandler { onTapped: { win.setBar(parent.modelData.tone); win.focusKeys() } }
                     }
                 }
                 Text {

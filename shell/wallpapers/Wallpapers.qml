@@ -168,7 +168,8 @@ PanelWindow {
         color: Theme.alpha(Theme.ink, 0.12)
         opacity: win.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        TapHandler { onTapped: win.close() }
+        // only a click outside the card closes (taps on it reach this handler too)
+        TapHandler { onTapped: point => { if (!card.contains(card.mapFromItem(parent, point.position.x, point.position.y))) win.close() } }
     }
 
     Rectangle {
@@ -321,7 +322,7 @@ PanelWindow {
                         }
                     }
                     HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: { win.use(tile.index); keys.forceActiveFocus() } }
+                    TapHandler { onTapped: { keys.forceActiveFocus(); win.use(tile.index) } }
                 }
             }
 
