@@ -123,6 +123,7 @@ Singleton {
     property real usual: 0
     // `hotcoffee music demo`: made-up levels, to see the effects with nothing playing
     property bool demo: false
+    property string demoArt: ""                     // a cover for the demo (`qs ipc call music cover <file>`)
     readonly property bool live: playing || demo
     readonly property bool effectsWant: Settings.musicEffects && Settings.musicNeedsLevels && !Settings.musicPausedByMode
     readonly property bool wanted: viewers > 0 || effectsWant
@@ -210,6 +211,7 @@ Singleton {
         function on(): void  { Settings.set("music.effects", true) }
         function off(): void { Settings.set("music.effects", false) }
         function demo(): string { root.demo = !root.demo; return root.demo ? "demo on" : "demo off" }
+        function cover(file: string): void { root.demoArt = file === "" ? "" : "file://" + file }
         function status(): string {
             return (Settings.musicEffects ? "on" : "off") + (cava.running ? ", listening" : root.demo ? ", demo" : ", resting")
                    + (root.hasCava ? "" : ", no cava")

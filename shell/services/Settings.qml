@@ -38,6 +38,7 @@ Singleton {
     readonly property string musicCard: pick(music.card, ["top-right", "bottom-right", "bottom-left", "top-left", "off"], "bottom-right")
     // a record player on the desktop, with the cover as the label: a corner or off
     readonly property string musicRecord: pick(music.record, ["bottom-left", "bottom-right", "top-left", "top-right", "off"], "bottom-left")
+    readonly property string musicRecordStyle: pick(music.record_style, ["picture", "sleeve"], "picture")   // picture disc, or out of its sleeve
     readonly property int musicRecordSize: Math.max(120, Math.min(420, music.record_size ?? 220))
     readonly property string musicColour: pick(music.colour, ["theme", "cover", "fills"], "theme")
     readonly property int musicFps: pick(music.fps, [15, 24, 30, 60], 24)   // 24: smooth enough, light on the laptop
