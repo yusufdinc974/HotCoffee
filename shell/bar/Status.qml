@@ -12,9 +12,9 @@ import qs.services
 Grid {
     id: root
     property bool vertical: BarLayout.vertical
-    property var parts: ["kbd", "sys", "weather", "upd", "vpn", "net", "vol", "bat", "clock"]
+    property var parts: ["priv", "kbd", "sys", "weather", "upd", "vpn", "net", "vol", "bat", "clock"]
     function has(part) { return parts.includes(part) }
-    readonly property bool shown: has("net") || has("vol") || has("clock") || upd.visible || vpn.visible || bat.visible || kbd.visible || sys.visible || weather.visible   // false: nothing to draw
+    readonly property bool shown: has("net") || has("vol") || has("clock") || priv.visible || upd.visible || vpn.visible || bat.visible || kbd.visible || sys.visible || weather.visible   // false: nothing to draw
 
     columns: vertical ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
     spacing: vertical ? 10 : 14
@@ -92,6 +92,27 @@ Grid {
         Label { text: (Weather.now.temp ?? "") + (root.vertical ? "°" : (Weather.now.unit ?? "")) }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "quick", "toggle"]) }
+    }
+
+    // Privacy: a red sign while the microphone, camera or screen is in use; a click names the apps
+    Group {
+        id: priv
+        visible: root.has("priv") && Privacy.shown && Privacy.any
+        Rectangle {
+            implicitWidth: privRow.implicitWidth + 10; implicitHeight: 18
+            color: Theme.needs
+            border.width: Theme.line; border.color: Theme.barInk
+            Row {
+                id: privRow
+                anchors.centerIn: parent
+                spacing: 5
+                Text { visible: Privacy.mic; text: "\uf130"; font.family: Theme.iconFont; font.pixelSize: 11; color: Theme.paper }
+                Text { visible: Privacy.camera; text: "\uf03d"; font.family: Theme.iconFont; font.pixelSize: 11; color: Theme.paper }
+                Text { visible: Privacy.screen; text: "\uf108"; font.family: Theme.iconFont; font.pixelSize: 11; color: Theme.paper }
+            }
+        }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "quick", "open"]) }
     }
 
     // Updates: a box with a count while there are updates (bar.updates); a click shows them

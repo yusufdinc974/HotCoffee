@@ -296,6 +296,21 @@ PanelWindow {
             width: parent.width
             spacing: 12
 
+            // who is using the microphone, the camera or the screen
+            Box {
+                visible: Privacy.any
+                width: parent.width; height: visible ? privText.implicitHeight + 16 : 0
+                fill: Theme.needs; drop: 2
+                Text {
+                    id: privText
+                    x: 10; y: 8; width: parent.width - 20
+                    wrapMode: Text.WordWrap
+                    text: "\uf06e  " + Privacy.line()
+                    font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
+                    color: Theme.paper
+                }
+            }
+
             Grid {
                 id: grid
                 width: parent.width

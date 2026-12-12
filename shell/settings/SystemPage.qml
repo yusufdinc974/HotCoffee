@@ -11,7 +11,7 @@ Page {
     blurb: "When the screen dims and sleeps, warnings, night light, pop-ups, wallpapers and weather."
     keys: ["idle.dim", "idle.off", "idle.suspend", "idle.suspendOnAC", 
            "night.temperature", "notifications.timeout", "wallpaper.shuffle_minutes", "weather.city",
-           "media.artColours", "games.gameMode", "vpn.provider", "bar.vpn", "updates.hours", "updates.notify", "bar.updates", "updates.flatpak", "updates.self"]
+           "media.artColours", "games.gameMode", "vpn.provider", "bar.vpn", "updates.hours", "updates.notify", "bar.updates", "updates.flatpak", "updates.self", "privacy.indicator", "privacy.notify"]
 
     // idle times are kept in seconds, shown in minutes
     readonly property int dimMin: Math.round(Prefs.get("idle.dim", 240) / 60)
@@ -24,6 +24,8 @@ Page {
     readonly property string city: Prefs.get("weather.city", "")
     readonly property bool artColours: Prefs.get("media.artColours", true)
     readonly property bool gameMode: Prefs.get("games.gameMode", true)
+    readonly property bool privShown: Prefs.get("privacy.indicator", true)
+    readonly property bool privNotify: Prefs.get("privacy.notify", true)
     readonly property int updHours: Prefs.get("updates.hours", 6)
     readonly property bool updNotify: Prefs.get("updates.notify", true)
     readonly property bool updBar: Prefs.get("bar.updates", true)
@@ -136,6 +138,19 @@ Page {
             hint: "Looks at the HotCoffee repository for new changes."
             line: false
             Toggle { on: page.updSelf; onToggled: v => Prefs.set("updates.self", v) }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Microphone and camera sign"
+            hint: "A red sign in the bar while an app listens, films or shares the screen. Quick settings names the app."
+            Toggle { on: page.privShown; onToggled: v => Prefs.set("privacy.indicator", v) }
+        }
+        SettingRow {
+            title: "A notice when they switch on"
+            line: false
+            Toggle { on: page.privNotify; onToggled: v => Prefs.set("privacy.notify", v) }
         }
     }
 }
