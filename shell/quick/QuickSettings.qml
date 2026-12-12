@@ -23,6 +23,7 @@ PanelWindow {
     WlrLayershell.namespace: Theme.riceId + "-quick-settings"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    HoldFocus { when: shown }
 
     property bool shown: false
     property string page: ""          // "" the tiles; wifi | bt | out | in: a list

@@ -16,6 +16,7 @@ PanelWindow {
     WlrLayershell.namespace: Theme.riceId + "-notification-centre"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    HoldFocus { when: shown }
 
     readonly property bool shown: Notifs.centreOpen
 

@@ -58,7 +58,7 @@ DEFAULT_SETTINGS = {
     "look": {"gaps_in": 0, "gaps_out": 0, "border": 2, "rounding": 0, "blur": False, "animations": True,
              "opacity": 100, "opacity_inactive": 100, "shadow": True,
              "terminal_opacity": 100, "terminal_padding": 12, "terminal_font_size": 12,
-             "focus_follows_mouse": False,   # off: the keyboard stays where you clicked (pop-ups keep it)
+             "focus_follows_mouse": True,   # shell pop-ups keep the keyboard either way
              # how much of the theme's colour shows, in percent: 100 full, 0 grey
              "tint_terminal": 100, "tint_shell": 100, "tint_apps": 100,
              "scale": "fit", "background": "wallpaper", "app_colours": True},

@@ -21,6 +21,7 @@ PanelWindow {
     WlrLayershell.namespace: Theme.riceId + "-launchpad"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    HoldFocus { when: shown }
 
     property bool shown: false
     property string agent: ""

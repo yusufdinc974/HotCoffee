@@ -21,6 +21,7 @@ PanelWindow {
     WlrLayershell.namespace: Theme.riceId + "-wallpapers"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    HoldFocus { when: shown }
 
     property bool shown: false
     property var head: ({})          // about the theme: name, folder, how many are still to download

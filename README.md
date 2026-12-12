@@ -576,7 +576,7 @@ hotcoffee settings windows             # open it on a page
 | `look.opacity`, `look.opacity_inactive` (percent), `look.shadow` | how solid the focused and other windows are, the hard shadow |
 | `look.terminal_opacity` (percent), `look.terminal_padding` | the terminal's background and the space around its text |
 | `look.terminal_font_size` (points) | the terminal's text size; its colours are always kept readable against its background, and a see-through terminal gets blur behind it |
-| `look.focus_follows_mouse` | off by default: the keys stay with the window you clicked, so a pop-up keeps them while the mouse rests elsewhere |
+| `look.focus_follows_mouse` | on by default; off keeps the keys with the window you clicked. Either way a shell pop-up (Settings, the launcher, menus) and a floating dialog keep the keys while the mouse rests elsewhere |
 | `look.tint_terminal`, `look.tint_shell`, `look.tint_apps` (percent) | how strong the theme's colours are in the terminal, the desktop and GTK/Qt apps: 100 as made, 0 grey |
 | `idle.dim`, `idle.off`, `idle.suspend` (seconds, 0 never), `idle.suspendOnAC` | when the screen dims, turns off and the laptop sleeps |
 | `power.batteryLow`, `power.batteryCritical`, `night.temperature`, `notifications.timeout` | warnings, night light warmth, pop-up seconds |

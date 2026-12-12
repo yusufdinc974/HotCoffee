@@ -17,6 +17,7 @@ PanelWindow {
     WlrLayershell.namespace: Theme.riceId + "-settings"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    HoldFocus { when: shown }
 
     property bool shown: false
     property string page: "theme"

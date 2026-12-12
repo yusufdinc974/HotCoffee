@@ -19,6 +19,7 @@ PanelWindow {
     WlrLayershell.namespace: Theme.riceId + "-overview"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    HoldFocus { when: shown }
 
     property bool shown: false
     property int sel: 1                       // the workspace the keys point at

@@ -3,10 +3,12 @@ hl.config({
     input = {
         kb_layout  = RICE.keyboard.layout,
         kb_variant = RICE.keyboard.variant or "",
-        -- 2: the keyboard stays with the window you clicked (a pop-up keeps it while the
-        -- mouse wanders); 1: focus follows the mouse. Settings > Windows.
-        follow_mouse = RICE.look.focus_follows_mouse and 1 or 2,
-        float_switch_override_focus = RICE.look.focus_follows_mouse and 1 or 0,
+        -- 1: focus follows the mouse; 2: it stays with the window you clicked
+        -- (Settings > Windows). Either way the shell's pop-ups hold it while open
+        -- (shell/services/FocusHold), and moving between a floating dialog and a
+        -- tiled window never steals it (float_switch_override_focus 0).
+        follow_mouse = RICE.look.focus_follows_mouse == false and 2 or 1,
+        float_switch_override_focus = 0,
         sensitivity  = 0,
         touchpad = {
             natural_scroll       = true,

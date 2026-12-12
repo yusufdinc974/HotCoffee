@@ -1,4 +1,5 @@
 import QtQuick
+import qs.retro
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -16,6 +17,7 @@ PanelWindow {
     WlrLayershell.namespace: Theme.riceId + "-modes"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    HoldFocus { when: shown }
 
     property bool shown: false
     property int index: 0

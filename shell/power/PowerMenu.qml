@@ -1,4 +1,5 @@
 import QtQuick
+import qs.retro
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -14,6 +15,7 @@ PanelWindow {
     WlrLayershell.namespace: Theme.riceId + "-power"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    HoldFocus { when: shown }
 
     signal lock()
 

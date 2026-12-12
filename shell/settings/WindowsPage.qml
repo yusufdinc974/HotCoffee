@@ -19,7 +19,7 @@ Page {
     readonly property int termOpacity: Prefs.get("look.terminal_opacity", 100)
     readonly property int termPadding: Prefs.get("look.terminal_padding", 12)
     readonly property int termFont: Prefs.get("look.terminal_font_size", 12)
-    readonly property bool followMouse: Prefs.get("look.focus_follows_mouse", false)
+    readonly property bool followMouse: Prefs.get("look.focus_follows_mouse", true)
     readonly property int border: Prefs.get("look.border", 2)
     readonly property int rounding: Prefs.get("look.rounding", 0)
     readonly property bool blur: Prefs.get("look.blur", false)
@@ -112,7 +112,7 @@ Page {
         }
         SettingRow {
             title: "Focus follows the mouse"
-            hint: "Off: the keys stay with the window you clicked, so a pop-up keeps them while the mouse is elsewhere."
+            hint: "Off: the keys stay with the window you clicked. Pop-ups such as this window keep the keys either way."
             Toggle { on: page.followMouse; onToggled: v => Prefs.set("look.focus_follows_mouse", v) }
         }
         SettingRow {
