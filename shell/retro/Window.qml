@@ -71,10 +71,13 @@ Box {
         if (dir === "up" && tabs.length > 0) { tabRow.forceActiveFocus(); return true }
         return false
     }
-    Keys.onUpPressed: event => { if (!arrow("up")) event.accepted = false }
-    Keys.onDownPressed: event => { if (!arrow("down")) event.accepted = false }
-    Keys.onLeftPressed: event => { if (!arrow("left")) event.accepted = false }
-    Keys.onRightPressed: event => { if (!arrow("right")) event.accepted = false }
+    // A window that moves with the arrows itself (Settings) sets this false. Its own
+    // Keys.on...Pressed handlers would otherwise run as well as these: two steps a press.
+    property bool arrowKeys: true
+    Keys.onUpPressed: event => { if (arrowKeys && !arrow("up")) event.accepted = false }
+    Keys.onDownPressed: event => { if (arrowKeys && !arrow("down")) event.accepted = false }
+    Keys.onLeftPressed: event => { if (arrowKeys && !arrow("left")) event.accepted = false }
+    Keys.onRightPressed: event => { if (arrowKeys && !arrow("right")) event.accepted = false }
 
     Keys.onPressed: event => {
         const ctrl = event.modifiers & Qt.ControlModifier

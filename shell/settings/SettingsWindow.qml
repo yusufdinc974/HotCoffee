@@ -127,6 +127,7 @@ PanelWindow {
 
         focus: true
         Keys.onEscapePressed: win.shown = false
+        arrowKeys: false   // the page list and pages move with arrows here (see spatial)
         Keys.onUpPressed: event => { if (card.activeFocus) { win.step(-1); win.focusNav() } else if (!win.spatial("up")) event.accepted = false }
         Keys.onDownPressed: event => { if (card.activeFocus) { win.step(1); win.focusNav() } else if (!win.spatial("down")) event.accepted = false }
         Keys.onRightPressed: event => { if (!win.spatial("right")) event.accepted = false }
