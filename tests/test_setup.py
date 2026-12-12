@@ -267,3 +267,25 @@ class LookTest(Sandbox):
         text = (self.rice.STATE_DIR / "kitty.conf").read_text()
         self.assertIn("background_opacity 0.8", text)
         self.assertIn("window_padding_width 4", text)
+
+
+class TintTest(Sandbox):
+    """Settings > Theme: the colour strength sliders."""
+
+    def test_full_strength_changes_nothing(self):
+        theme = self.rice.load_theme("lavender")
+        self.assertEqual(self.rice.soften(theme, 100), theme)
+
+    def test_zero_is_grey_and_keeps_lightness(self):
+        self.assertEqual(self.rice.soften("#ff0000", 0), "#808080")
+        self.assertEqual(self.rice.soften("#ff000080", 0), "#80808080")
+        self.assertEqual(self.rice.soften({"a": ["#00ff00", "name"], "n": 3}, 0), {"a": ["#808080", "name"], "n": 3})
+
+    def test_half_is_between(self):
+        out = self.rice.soften("#ff0000", 50)
+        self.assertTrue(out.startswith("#") and out != "#ff0000" and out != "#808080")
+
+    def test_tint_reads_settings(self):
+        self.assertEqual(self.rice.tint({"look": {"tint_terminal": 40}}, "terminal"), 40)
+        self.assertEqual(self.rice.tint({"look": {}}, "apps"), 100)
+        self.assertEqual(self.rice.tint({"look": {"tint_shell": "x"}}, "shell"), 100)

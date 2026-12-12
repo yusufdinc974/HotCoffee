@@ -58,6 +58,8 @@ DEFAULT_SETTINGS = {
     "look": {"gaps_in": 0, "gaps_out": 0, "border": 2, "rounding": 0, "blur": False, "animations": True,
              "opacity": 100, "opacity_inactive": 100, "shadow": True,
              "terminal_opacity": 100, "terminal_padding": 12,
+             # how much of the theme's colour shows, in percent: 100 full, 0 grey
+             "tint_terminal": 100, "tint_shell": 100, "tint_apps": 100,
              "scale": "fit", "background": "wallpaper", "app_colours": True},
     "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
     # the game layer: XP, levels with titles, a streak and badges. Off: plain names, no XP.
@@ -121,6 +123,36 @@ def load_theme(theme_id):
     if theme.get("auto"):
         theme.update(auto_palette())
     return theme
+
+
+HEX = re.compile(r"^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$")
+
+
+def soften(value, strength):
+    """The theme's colours at `strength` percent of their colour: 100 as made, 0 plain grey
+    of the same lightness. Works through dicts and lists; anything not a colour stays."""
+    if isinstance(value, dict):
+        return {k: soften(v, strength) for k, v in value.items()}
+    if isinstance(value, list):
+        return [soften(v, strength) for v in value]
+    if not isinstance(value, str) or strength >= 100:
+        return value
+    m = HEX.match(value)
+    if not m:
+        return value
+    import colorsys
+    r, g, b = (int(m.group(1)[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, sat = colorsys.rgb_to_hls(r, g, b)
+    r, g, b = colorsys.hls_to_rgb(h, l, sat * max(0, strength) / 100)
+    return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b)) + (m.group(2) or "")
+
+
+def tint(settings, part):
+    """How much of the theme's colour `part` (terminal, shell, apps) shows, in percent."""
+    try:
+        return max(0, min(100, int(settings["look"].get("tint_" + part, 100))))
+    except (TypeError, ValueError):
+        return 100
 
 
 def auto_palette():
@@ -482,6 +514,7 @@ def bar_tone(settings, theme_id):
 def write_theme_state(settings, theme):
     """theme.json, read by the shell: the theme plus the wallpaper in use ("" when none is downloaded)."""
     wallpaper = current_wallpaper(settings, theme["id"])
+    theme = soften(theme, tint(settings, "shell"))      # Settings > Theme: colour strength
     state = dict(theme, wallpaper=str(wallpaper) if wallpaper else "", bar_tone=bar_tone(settings, theme["id"]),
                  pattern=theme_pattern(settings, theme))
     STATE_DIR.mkdir(parents=True, exist_ok=True)
@@ -492,13 +525,14 @@ def apply(reload=True, first=False):
     settings = load_settings()
     theme = load_theme(settings["theme"])
     STATE_DIR.mkdir(parents=True, exist_ok=True)
-    write_hypr(settings, theme)
-    write_kitty(theme, settings["look"])
+    shell = soften(theme, tint(settings, "shell"))    # Settings > Theme: how strong the colours are
+    write_hypr(settings, shell)
+    write_kitty(soften(theme, tint(settings, "terminal")), settings["look"])
     write_theme_state(settings, theme)
     if settings["look"].get("app_colours", True):   # GTK and Qt apps, and light or dark
         from hub import apptheme
         try:
-            apptheme.apply(dict(theme, id=settings["theme"]), CONFIG_DIR.parent, desktop=in_hyprland())
+            apptheme.apply(dict(soften(theme, tint(settings, "apps")), id=settings["theme"]), CONFIG_DIR.parent, desktop=in_hyprland())
         except OSError:
             pass
     if reload:

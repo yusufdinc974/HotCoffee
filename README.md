@@ -575,6 +575,7 @@ hotcoffee settings windows             # open it on a page
 | `look.scale` (`fit`, `auto` or a number such as `1.25`), `look.gaps_in`, `look.gaps_out`, `look.border`, `look.rounding`, `look.blur`, `look.animations` | windows |
 | `look.opacity`, `look.opacity_inactive` (percent), `look.shadow` | how solid the focused and other windows are, the hard shadow |
 | `look.terminal_opacity` (percent), `look.terminal_padding` | the terminal's background and the space around its text |
+| `look.tint_terminal`, `look.tint_shell`, `look.tint_apps` (percent) | how strong the theme's colours are in the terminal, the desktop and GTK/Qt apps: 100 as made, 0 grey |
 | `idle.dim`, `idle.off`, `idle.suspend` (seconds, 0 never), `idle.suspendOnAC` | when the screen dims, turns off and the laptop sleeps |
 | `power.batteryLow`, `power.batteryCritical`, `night.temperature`, `notifications.timeout` | warnings, night light warmth, pop-up seconds |
 | `wallpaper.shuffle_minutes`, `weather.city`, `bar.tray`, `bar.system`, `media.artColours`, `games.gameMode` | everything else on the System and Bar pages |
