@@ -869,6 +869,29 @@ def cmd_awake(args):
 def start_shell():
     if shutil.which("qs") and (SHELL_DIR / "shell.qml").exists():
         spawn(["qs", "--no-duplicate", "-p", str(SHELL_DIR)])
+    take_notifications()
+
+
+OTHER_NOTIFIERS = ("dunst", "mako", "swaync", "xfce4-notifyd", "notify-osd", "fnott")
+
+
+def take_notifications():
+    """Pop-ups and the notification centre are the shell's own. Another daemon that D-Bus
+    started first (dunst is started by the first notice of the session when it is
+    installed) holds the name, and every notice goes there instead. In Hyprland we stop
+    it; the shell is waiting for the name and takes it at once. GNOME is never touched."""
+    if not in_hyprland() or not shutil.which("busctl"):
+        return
+    found = subprocess.run(["busctl", "--user", "status", "org.freedesktop.Notifications"],
+                           capture_output=True, text=True).stdout
+    owner = next((line.split("=", 1)[1].strip() for line in found.splitlines() if line.startswith("Comm=")), "")
+    if owner not in OTHER_NOTIFIERS:
+        return
+    unit = f"{owner}.service"
+    if subprocess.run(["systemctl", "--user", "is-active", "--quiet", unit]).returncode == 0:
+        subprocess.run(["systemctl", "--user", "stop", unit], capture_output=True)
+    else:
+        subprocess.run(["pkill", "-x", owner], capture_output=True)
 
 
 def cmd_shell(args):
