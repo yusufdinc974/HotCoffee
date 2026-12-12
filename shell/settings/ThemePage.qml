@@ -58,13 +58,13 @@ Page {
         SettingRow {
             title: "Colour in the desktop"
             hint: "The bar, these windows, borders and pop-ups."
-            Slider { from: 0; to: 100; step: 5; suffix: " %"; value: Prefs.get("look.tint_shell", 100); onMoved: v => Prefs.set("look.tint_shell", v) }
+            Slider { from: 0; to: 100; step: 5; suffix: " %"; value: Prefs.get("look.tint_shell", 85); onMoved: v => Prefs.set("look.tint_shell", v) }
         }
         SettingRow {
             title: "Colour in other apps"
             hint: "GTK and Qt apps such as Files. They pick it up when they next open."
             line: false
-            Slider { from: 0; to: 100; step: 5; suffix: " %"; value: Prefs.get("look.tint_apps", 100); onMoved: v => Prefs.set("look.tint_apps", v) }
+            Slider { from: 0; to: 100; step: 5; suffix: " %"; value: Prefs.get("look.tint_apps", 85); onMoved: v => Prefs.set("look.tint_apps", v) }
         }
     }
 }

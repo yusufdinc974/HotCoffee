@@ -106,7 +106,7 @@ class DefaultsTest(Sandbox):
         self.assertEqual(answers["bar.position"], "right")
         self.assertEqual(answers["bar.shape"], "strip")
         self.assertEqual(answers["apps.browser"], "zen-browser")
-        self.assertEqual(answers["theme"], "lavender")
+        self.assertEqual(answers["theme"], "mint")
 
     def test_detection_fills_a_fresh_install(self):
         answers = self.wizard.default_answers({}, dict(self.rice.DEFAULT_SETTINGS), detected=("tr", "f"),

@@ -244,7 +244,7 @@ def default_answers(user, effective, detected=("", ""), which=shutil.which):
     answers["keyboard.layout"], answers["keyboard.variant"] = layout, variant
     answers["look.scale"] = clean_scale(get_path(user, "look.scale", "fit"))
     answers["bar.clock24h"] = bool(get_path(user, "bar.clock24h", True))
-    answers["theme"] = effective.get("theme", "lavender")
+    answers["theme"] = effective.get("theme", "mint")
     answers["bar.position"] = get_path(user, "bar.position", "top")
     answers["bar.shape"] = get_path(user, "bar.shape", "strip")
     answers["game.enabled"] = bool(get_path(user, "game.enabled", True))

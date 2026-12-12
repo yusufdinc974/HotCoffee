@@ -51,17 +51,17 @@ SETTINGS = CONFIG_DIR / "settings.json"
 THEME_DIRS = [CONFIG_DIR / "themes", REPO / "themes"]  # user themes win
 
 DEFAULT_SETTINGS = {
-    "theme": "lavender",
+    "theme": "mint",
     "keyboard": {"layout": "us", "variant": ""},
     # background: "wallpaper" shows the theme's picture once it is downloaded, "pattern" the drawn one
     # gaps 0: windows use the whole screen. opacity in percent, for the focused window and the others.
     "look": {"gaps_in": 0, "gaps_out": 0, "border": 2, "rounding": 0, "blur": False, "animations": True,
-             "opacity": 100, "opacity_inactive": 100, "shadow": True,
-             "terminal_opacity": 100, "terminal_padding": 12, "terminal_font_size": 12,
-             "blur_strength": 30, "backdrop_dim": 30,
+             "opacity": 100, "opacity_inactive": 90, "shadow": True,
+             "terminal_opacity": 20, "terminal_padding": 12, "terminal_font_size": 11,
+             "blur_strength": 10, "backdrop_dim": 75,
              "focus_follows_mouse": True,   # shell pop-ups keep the keyboard either way
              # how much of the theme's colour shows, in percent: 100 full, 0 grey
-             "tint_terminal": 100, "tint_shell": 100, "tint_apps": 100,
+             "tint_terminal": 100, "tint_shell": 85, "tint_apps": 85,
              "scale": "fit", "background": "wallpaper", "app_colours": True},
     "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
     # the game layer: XP, levels with titles, a streak and badges. Off: plain names, no XP.
@@ -240,7 +240,7 @@ def behind_terminal(theme, look):
     except (TypeError, ValueError):
         opacity = 1.0
     dark = luminance(back) < 0.4
-    dim = strength(look, "backdrop_dim", 30)
+    dim = strength(look, "backdrop_dim", 75)
     brightness = round(1 - 0.7 * dim if dark else 1 + 0.6 * dim, 2)
     desk = theme.get("desk", theme["bg"])
     shown = mix(desk, "#000000" if dark else "#ffffff", 0.7 * dim)
@@ -1019,7 +1019,7 @@ def wants_blur(look):
 
 def blur_size(look):
     """Blur strength 0 to 100 as Hyprland's blur radius (0 is no blur, 100 is 12)."""
-    return round(strength(look, "blur_strength", 30) * 12)
+    return round(strength(look, "blur_strength", 10) * 12)
 
 
 def mode_look(mode, look):
