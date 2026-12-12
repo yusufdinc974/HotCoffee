@@ -61,6 +61,10 @@ hl.bind(mod .. " + N",         run(cli .. " notify toggle"),  { desc = "Notifica
 hl.bind(mod .. " + V",         run(cli .. " pip"),            { desc = "Cinema PiP: small pinned window in a corner" })
 hl.bind(mod .. " + P",         run(cli .. " media playing"),  { desc = "Media: what is playing" })
 hl.bind(mod .. " + SHIFT + G", run(cli .. " media games"),    { desc = "Games shelf" })
+hl.bind(mod .. " + SHIFT + P", run(cli .. " show projects"), { desc = "Projects" })
+hl.bind(mod .. " + SHIFT + C", run(cli .. " show school"),   { desc = "School" })
+hl.bind(mod .. " + R",         run(cli .. " show read"),     { desc = "Read" })
+hl.bind(mod .. " + SHIFT + N", run(cli .. " show note"),     { desc = "Quick note" })
 hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config(),     { desc = "Reload config" })
 
 -- Modes: F1 is normal; pressing a mode's key again also returns to normal

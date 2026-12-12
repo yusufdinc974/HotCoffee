@@ -35,7 +35,7 @@ Singleton {
     property color screen:  tokens.screen  ?? "#1d1730"
     property color screenText: tokens.screen_text ?? "#c8ffe0"
     readonly property var fills: tokens.fills ?? ["#eafff4", "#fff1c9", "#ffd9e8", "#d9ccff", "#c9f5e0"]
-    function fill(i) { return fills[((i % fills.length) + fills.length) % fills.length] }
+    function fill(i) { return Qt.tint(fills[((i % fills.length) + fills.length) % fills.length], "transparent") }   // a color, so mix() can take it
     readonly property var pattern: tokens.pattern ?? ({ kind: "grid", color: "#ffffff", alpha: 0.4, size: 24 })
     readonly property string wallpaper: tokens.wallpaper ?? ""
     readonly property int line: 1           // outline width

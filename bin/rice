@@ -1418,12 +1418,86 @@ def cmd_projects(args):
             "subject": subject,
             "commit_time": int(when) if when.isdigit() else 0,
             "activity": int(active),
+            "godot": spaces.godot_info(repo),
         }
 
+    from hub import spaces
     from concurrent.futures import ThreadPoolExecutor
     newest = sorted(((repo, activity(repo)) for repo in found.values()), key=lambda item: -item[1])[:12]
     with ThreadPoolExecutor(max_workers=6) as pool:
         print(json.dumps(list(pool.map(describe, newest)), indent=1))
+
+
+# ---------- places to work: layouts, Godot, reading, notes, and their windows ----------
+
+WINDOWS = ("projects", "school", "read", "note")
+
+
+def ipc(target, action):
+    subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", target, action], capture_output=True)
+
+
+def cmd_show(args):
+    """Open, close or toggle one of the windows."""
+    ipc(args.window, args.action)
+
+
+def cmd_layout(args):
+    from hub import spaces
+    folder = Path(args.folder or os.getcwd()).expanduser().resolve()
+    if not folder.is_dir():
+        sys.exit(f"No folder {folder}.")
+    if not spaces.dry() and not in_hyprland():
+        sys.exit("Layouts need Hyprland.")
+    spaces.open_layout(args.kind, folder, load_settings(), terminal_command, spawn)
+
+
+def cmd_godot(args):
+    from hub import spaces
+    folder = Path(args.folder or os.getcwd()).expanduser().resolve()
+    info = spaces.godot_info(folder)
+    if args.action == "info":
+        print(json.dumps(info, indent=1))
+        return
+    if not info:
+        sys.exit(f"{folder} has no project.godot.")
+    binary = spaces.godot_binary()
+    if not binary:
+        sys.exit("Godot is not installed: sudo pacman -S godot")
+    command = [binary, "--path", str(folder)] + (["--editor"] if args.action == "edit" else [])
+    if spaces.dry():
+        print("dry run, would start: " + " ".join(command))
+    else:
+        spawn(command)
+
+
+def cmd_read(args):
+    from hub import spaces
+    settings = load_settings()
+    if args.action in ("toggle", "open", "close"):
+        ipc("read", args.action)
+    elif args.action == "list":
+        print(json.dumps(spaces.shelf(settings), indent=1))
+    else:  # start
+        if not args.path or not Path(args.path).is_file():
+            sys.exit("Give the file to read.")
+        command = spaces.reader_for(args.path, settings) + [args.path]
+        if spaces.dry():
+            print("dry run, would start: " + " ".join(command))
+        else:
+            spawn(command)
+
+
+def cmd_note(args):
+    from hub import spaces
+    settings = load_settings()
+    if args.action in ("toggle", "open", "close"):
+        ipc("note", args.action)
+    elif args.action == "list":
+        print(json.dumps({"folder": str(spaces.notes_folder(settings)), "notes": spaces.recent_notes(settings)}, indent=1))
+    else:  # add
+        text = " ".join(args.words) if args.words else sys.stdin.read()
+        print(spaces.add_note(text, settings))
 
 
 # ---------- toolkit ----------
@@ -1692,6 +1766,27 @@ def main():
     media.add_argument("target", nargs="?", help="queue: a player's bus name; launch: an app id or youtube-music")
     media.set_defaults(func=cmd_media)
     sub.add_parser("pip", help="Cinema PiP: the focused window becomes a small pinned window in a corner, or goes back").set_defaults(func=cmd_pip)
+
+    show = sub.add_parser("show", help="open, close or toggle a window: projects, school, read, note")
+    show.add_argument("window", choices=WINDOWS)
+    show.add_argument("action", nargs="?", choices=["toggle", "open", "close"], default="toggle")
+    show.set_defaults(func=cmd_show)
+    lay = sub.add_parser("layout", help="open a project as a layout on an empty workspace: code, web or godot")
+    lay.add_argument("kind", choices=["code", "web", "godot"])
+    lay.add_argument("folder", nargs="?", help="the project folder (default: here)")
+    lay.set_defaults(func=cmd_layout)
+    gd = sub.add_parser("godot", help="a Godot project: info, run (the main scene) or edit")
+    gd.add_argument("action", choices=["info", "run", "edit"])
+    gd.add_argument("folder", nargs="?")
+    gd.set_defaults(func=cmd_godot)
+    rd = sub.add_parser("read", help="the reading shelf: list, start <file>, or the window")
+    rd.add_argument("action", choices=["list", "start", "toggle", "open", "close"], nargs="?", default="toggle")
+    rd.add_argument("path", nargs="?")
+    rd.set_defaults(func=cmd_read)
+    nt = sub.add_parser("note", help="quick notes into Inbox.md: add <text>, list, or the window")
+    nt.add_argument("action", choices=["add", "list", "toggle", "open", "close"], nargs="?", default="toggle")
+    nt.add_argument("words", nargs="*")
+    nt.set_defaults(func=cmd_note)
 
     COMMANDS.update(sub.choices)
     if sys.argv[1:2] == ["setup"]:  # its options belong to the wizard, not to this parser

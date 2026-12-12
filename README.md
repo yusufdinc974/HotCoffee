@@ -332,6 +332,10 @@ desktop back. The backups, the repo folder and the packages are never removed.
 | Super + C | Calendar |
 | Super + P | Media: what is playing |
 | Super + Shift + G | Games shelf |
+| Super + Shift + P | Projects |
+| Super + Shift + C | School |
+| Super + R | Read |
+| Super + Shift + N | Quick note |
 | Super + V | Cinema PiP: the window becomes small and pinned in a corner, or goes back |
 | Super + , | Settings |
 | Super + N | Notification centre |
@@ -363,6 +367,41 @@ a chip per launcher and a search. A click starts the game through its own
 launcher, and switches to Gaming mode first (`hotcoffee set games.gameMode
 false` to skip that). From a terminal: `hotcoffee games` and
 `hotcoffee games launch steam:620`.
+
+## Projects, layouts and Godot
+
+Super + Shift + P shows a card per git repository, the last one you touched
+first: branch, last commit, uncommitted changes. From a card:
+
+- **Code** opens the project on an empty workspace: your editor on the big
+  side (`apps.editor`, else VS Code, Codium or Zed, else `$EDITOR` in a
+  terminal) and two terminals in the folder beside it.
+- **Web** opens your browser with a terminal at its side.
+- **+ Agent** opens the launch pad for that folder; **Toolkit** opens its
+  Toolkit.
+
+Folders with a `project.godot` get a Godot card: the game's name and icon, the
+Godot version (and C#), the main scene, **Run** (plays the main scene) and
+**Godot** (the editor large, a terminal beside it). The Toolkit's "Godot game"
+preset adds the Godot MCP server. From a terminal: `hotcoffee layout code`,
+`hotcoffee layout godot ~/games/mygame`, `hotcoffee godot run`.
+
+## School, Read and Quick note
+
+**School** (Super + Shift + C): today's classes as a timetable and the week
+ahead, from your calendar, with Teams (teams-for-linux, else the web app),
+your notes, Meeting mode and the Calendar one click away.
+
+**Read** (Super + R): the PDFs, EPUBs and comics in `~/Books`, `~/Documents`
+and `~/Downloads`, newest first. A click opens one in Sioyek or Zathura (PDF),
+Foliate (EPUB) or whatever reader is installed. Change the folders with
+`hotcoffee set read.folders '["~/Books","~/School"]'` and the reader with
+`read.app`.
+
+**Quick note** (Super + Shift + N): a small ruled sheet over anything. Ctrl +
+Enter saves it under a time stamp in `Inbox.md` in your notes folder
+(`~/Notes`; point `notes.folder` at your Obsidian vault and the notes show up
+there). From a terminal: `hotcoffee note add "ask about the deadline"`.
 
 ## Settings
 

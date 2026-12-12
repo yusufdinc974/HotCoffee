@@ -74,7 +74,7 @@ Singleton {
     }
 
     IpcHandler {
-        target: "projects"
+        target: "projectlist"
         function refresh(): void { root.refresh() }
         function count(): int { return root.list.length }
         function terminal(index: int): void { if (root.list[index]) root.openTerminal(root.list[index]) }
