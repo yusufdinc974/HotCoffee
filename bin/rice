@@ -1062,6 +1062,13 @@ def cmd_ipc(args):  # lock, power: thin wrappers around the shell's own function
     subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", args.target, args.action], capture_output=True)
 
 
+def cmd_music(args):
+    """Music effects: on | off | toggle | status | demo (made-up levels, to see them with nothing playing)."""
+    done = subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "music", args.action], capture_output=True, text=True)
+    if done.stdout.strip():
+        print(done.stdout.strip())
+
+
 def cmd_notify(args):
     """Drive the notification centre: toggle | open | close | clear | dnd on|off."""
     call = [args.action] + ([args.state or "on"] if args.action == "dnd" else [])
@@ -2297,7 +2304,7 @@ def main():
     sub.add_parser("setup", help="ask the setup questions again (keyboard, theme, bar, agents, apps); --help for options")
 
     window = sub.add_parser("settings", help="open the settings window")
-    window.add_argument("action", nargs="?", help="toggle | open | close | a page: theme, bar, agents, windows, keyboard, about")
+    window.add_argument("action", nargs="?", help="toggle | open | close | a page: theme, bar, agents, windows, music, system, keyboard, about")
     window.set_defaults(func=cmd_settings)
 
     sub.add_parser("version", help="name and version").set_defaults(func=cmd_version)
@@ -2370,6 +2377,9 @@ def main():
     switch = sub.add_parser("switch", help="the Alt + Tab window switcher: next, prev, done, cancel")
     switch.add_argument("action", choices=["next", "prev", "done", "cancel"], nargs="?", default="next")
     switch.set_defaults(func=cmd_ipc, target="switcher")
+    music = sub.add_parser("music", help="effects while music plays: on, off, toggle, status, demo")
+    music.add_argument("action", choices=["on", "off", "toggle", "status", "demo"], nargs="?", default="toggle")
+    music.set_defaults(func=cmd_music)
     quick = sub.add_parser("quick", help="open or close quick settings (Wi-Fi, Bluetooth, sound, night light...)")
     quick.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")
     quick.set_defaults(func=cmd_ipc, target="quick")

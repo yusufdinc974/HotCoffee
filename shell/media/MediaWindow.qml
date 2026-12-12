@@ -245,7 +245,8 @@ FloatingWindow {
                             id: vis
                             Layout.fillWidth: true; Layout.fillHeight: true
                             Layout.maximumHeight: 200
-                            readonly property bool real: Media.levels.length > 0
+                            // hidden, it must not even look at the levels: they change 30 times a second
+                            readonly property bool real: win.visible && Media.levels.length > 0
                             property real phase: 0
                             NumberAnimation on phase {
                                 from: 0; to: 2 * Math.PI; duration: 9000; loops: Animation.Infinite
@@ -268,7 +269,7 @@ FloatingWindow {
                                     Column {
                                         id: bar
                                         required property int index
-                                        readonly property int lit: Math.round(Math.max(0, Math.min(1, vis.level(index))) * vis.energy * vis.rows)
+                                        readonly property int lit: win.visible ? Math.round(Math.max(0, Math.min(1, vis.level(index))) * vis.energy * vis.rows) : 0
                                         anchors.bottom: parent.bottom
                                         spacing: 3
                                         Repeater {

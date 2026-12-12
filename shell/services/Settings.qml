@@ -24,6 +24,23 @@ Singleton {
     // Media (what is playing) and Games (your library) are windows
     readonly property var media: all.media ?? ({})
     readonly property bool mediaArtColours: media.artColours ?? true   // tint the window with the album cover
+    // Music effects: what moves while a song plays (see shell/music). All of them
+    // read the same cava levels, which only run while music plays.
+    readonly property var music: all.music ?? ({})
+    readonly property bool musicEffects: music.effects ?? true                          // the master switch
+    function pick(value, choices, fallback) { return choices.includes(value) ? value : fallback }
+    readonly property string musicMeter: pick(music.meter, ["island", "bar", "off"], "island")     // small level meter
+    readonly property string musicDesktop: pick(music.desktop, ["bottom", "top", "off"], "bottom") // big one behind the windows
+    readonly property string musicStyle: pick(music.style, ["blocks", "bars", "peaks"], "blocks")
+    readonly property int musicHeight: Math.max(5, Math.min(60, music.height ?? 22))   // desktop visualiser, % of the screen
+    readonly property real musicIntensity: Math.max(10, Math.min(100, music.intensity ?? 60)) / 100
+    readonly property bool musicPulse: music.pulse ?? true                              // outlines and shadows kick on the beat
+    readonly property string musicCard: pick(music.card, ["top-right", "bottom-right", "bottom-left", "top-left", "off"], "bottom-right")
+    readonly property string musicColour: pick(music.colour, ["theme", "cover", "fills"], "theme")
+    readonly property int musicFps: pick(music.fps, [15, 24, 30, 60], 24)   // 24: smooth enough, light on the laptop
+    readonly property bool musicNeedsLevels: musicMeter !== "off" || musicDesktop !== "off" || musicPulse
+    // game and cinema modes want every frame for themselves
+    readonly property bool musicPausedByMode: mode === "game" || mode === "cinema"
     readonly property var games: all.games ?? ({})
     readonly property bool gamesGameMode: games.gameMode ?? true    // switch to game mode before a game starts
     readonly property string barShape: ["island", "strip", "segmented", "pill", "capsule", "line"].includes(bar.shape) ? bar.shape : "strip"

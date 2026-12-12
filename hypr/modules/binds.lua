@@ -71,6 +71,7 @@ hl.bind(mod .. " + V",         run(cli .. " pip"),            { desc = "Cinema P
 hl.bind(mod .. " + SHIFT + V", run(cli .. " launcher clip"), { desc = "Clipboard history" })
 hl.bind(mod .. " + P",         run(cli .. " media playing"),  { desc = "Media: what is playing" })
 hl.bind(mod .. " + SHIFT + G", run(cli .. " media games"),    { desc = "Games shelf" })
+hl.bind(mod .. " + SHIFT + M", run(cli .. " music toggle"),   { desc = "Music effects on / off" })
 hl.bind(mod .. " + SHIFT + P", run(cli .. " show projects"), { desc = "Projects" })
 hl.bind(mod .. " + SHIFT + C", run(cli .. " show school"),   { desc = "School" })
 hl.bind(mod .. " + R",         run(cli .. " show read"),     { desc = "Read" })

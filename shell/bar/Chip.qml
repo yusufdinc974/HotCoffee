@@ -17,7 +17,7 @@ Box {
     fill: bare ? "transparent" : Theme.barPaper
     outline: bare ? 0 : Theme.line
     outlineColor: Theme.barInk
-    drop: bare ? 0 : 3
+    drop: bare ? 0 : 3 + Math.round(Media.kick * 3)   // the beat pushes the shadow out (Settings > Music)
 
     Grid {
         id: row

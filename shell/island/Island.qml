@@ -9,6 +9,7 @@ import qs.services
 import qs.bar
 import qs.agents
 import qs.retro
+import qs.music
 
 // The island: a pill in the middle of the bar's edge that grows when there is
 // something to show: an agent that needs you, the agents at work, what is
@@ -35,6 +36,9 @@ PanelWindow {
         return all.find(p => p.isPlaying) ?? all[0] ?? null
     }
     readonly property bool hasMedia: player !== null && (player.trackTitle ?? "") !== ""
+    // the small level meter lives here unless Settings put it in the bar
+    readonly property int kick: Math.round(Media.kick * 4)   // the beat pushes the shadow out
+    readonly property bool meter: Media.effectsOn && Settings.musicMeter === "island" && Media.levels.length > 0
     property bool pinned: false          // held open from a keybind
     property bool alert: false           // an agent just asked for you
     // With the Party window open, its "Your call" already shows who is asking
@@ -84,7 +88,7 @@ PanelWindow {
 
     Rectangle {   // the hard shadow
         visible: !win.hidden
-        x: pill.x + (win.open ? Theme.drop : 3); y: pill.y + (win.open ? Theme.drop : 3)
+        x: pill.x + (win.open ? Theme.drop : 3) + win.kick; y: pill.y + (win.open ? Theme.drop : 3) + win.kick
         width: pill.width; height: pill.height
         color: Theme.shadow
     }
@@ -131,9 +135,21 @@ PanelWindow {
             Rectangle {
                 width: 8; height: 8
                 border.width: Theme.line; border.color: Theme.ink
-                visible: Agents.count === 0
+                visible: Agents.count === 0 && !win.meter
                 anchors.verticalCenter: parent.verticalCenter
                 color: win.hasMedia && win.player.isPlaying ? Theme.accent : Theme.muted
+            }
+            // while music plays: a tiny level meter in front of the title
+            Levels {
+                visible: win.meter
+                anchors.verticalCenter: parent.verticalCenter
+                width: 34; height: Math.max(10, win.restThick - 8)
+                count: 7; cell: 2; gap: 1; spacing: 2
+                style: "bars"
+                outlined: false
+                colours: "theme"
+                tint: Theme.ink
+                gain: 0.5 + 0.8 * Settings.musicIntensity
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -174,8 +190,18 @@ PanelWindow {
             Rectangle {
                 width: 8; height: 8
                 border.width: Theme.line; border.color: Theme.ink
-                visible: Agents.count === 0
+                visible: Agents.count === 0 && !win.meter
                 color: win.hasMedia && win.player.isPlaying ? Theme.accent : Theme.muted
+            }
+            Levels {
+                visible: win.meter
+                width: Math.max(10, win.restThick - 8); height: 26
+                count: 4; cell: 2; gap: 1; spacing: 2
+                style: "bars"
+                outlined: false
+                colours: "theme"
+                tint: Theme.ink
+                gain: 0.5 + 0.8 * Settings.musicIntensity
             }
         }
 

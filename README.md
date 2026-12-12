@@ -415,6 +415,7 @@ prints it in a terminal.
 | Super + Shift + V | Clipboard history |
 | Super + P | Media: what is playing |
 | Super + Shift + G | Games shelf |
+| Super + Shift + M | Music effects on / off |
 | Super + Shift + P | Projects |
 | Super + Shift + C | School |
 | Super + R | Read |
@@ -507,6 +508,25 @@ video apps to start, YouTube Music in your browser among them. The window
 takes the colour of the album cover; `hotcoffee set media.artColours false`
 keeps the theme's.
 
+### Music effects
+
+While a song plays, the desktop moves with it (Settings > Music, or
+`hotcoffee music on|off|toggle`, Super + Shift + M):
+
+- a band of sound levels along the bottom (or top) of the screen, behind
+  your windows: stacked hi-fi blocks, plain bars, or thin stems with falling
+  peaks, in the theme's colour, its pastel fills, or the album cover's colour;
+- a small level meter in the island in front of the song, or as a chip in
+  the bar;
+- the beat: the bar's and the island's hard shadows jump on each kick;
+- a "Now playing" card that slides in from a corner when the song changes
+  (a click opens Media).
+
+The levels come from `cava`, and only while something plays and an effect
+shows them; with nothing playing nothing runs. Game and cinema modes pause
+the effects. `hotcoffee music demo` plays made-up levels so you can see the
+effects with the music off.
+
 The Games tab (Super + Shift + G) is one shelf for Steam, Heroic, Lutris,
 Prism Launcher and apps in the Game category: covers, newest played first,
 a chip per launcher and a search. A click starts the game through its own
@@ -585,6 +605,7 @@ hotcoffee settings windows             # open it on a page
 | `idle.dim`, `idle.off`, `idle.suspend` (seconds, 0 never), `idle.suspendOnAC` | when the screen dims, turns off and the laptop sleeps |
 | `power.batteryLow`, `power.batteryCritical`, `night.temperature`, `notifications.timeout` | warnings, night light warmth, pop-up seconds |
 | `wallpaper.shuffle_minutes`, `weather.city`, `bar.tray`, `bar.system`, `media.artColours`, `games.gameMode` | everything else on the System and Bar pages |
+| `music.effects`, `music.desktop` (`bottom`, `top`, `off`), `music.style` (`blocks`, `bars`, `peaks`), `music.height` (percent), `music.intensity` (percent), `music.colour` (`theme`, `fills`, `cover`), `music.meter` (`island`, `bar`, `off`), `music.pulse`, `music.card` (a corner or `off`), `music.fps` (15, 24 by default, 30, 60) | the music effects (Settings > Music) |
 | `keyboard.layout`, `keyboard.variant` | the keyboard |
 
 ### Bar layouts

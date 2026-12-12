@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.music
 
 // The bar: workspaces at one end, status and clock at the other, and room in
 // the middle for the island (its own window). It can sit on any edge and take
@@ -42,7 +43,8 @@ PanelWindow {
     // The plate's hard shadow (not for the edge-to-edge strip)
     Rectangle {
         visible: plate.visible && bar.shape !== "strip"
-        x: plate.x + 3; y: plate.y + 3; width: plate.width; height: plate.height
+        readonly property int kick: Math.round(Media.kick * 3)   // the beat pushes the shadow out
+        x: plate.x + 3 + kick; y: plate.y + 3 + kick; width: plate.width; height: plate.height
         color: Theme.shadow
     }
     // Strip, capsule and pill: one plate under all the pieces
@@ -101,6 +103,20 @@ PanelWindow {
         columns: bar.v ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
         spacing: 6
 
+        // while music plays: a small level meter (Settings > Music puts it here or in the island)
+        Chip {
+            visible: Media.effectsOn && Settings.musicMeter === "bar" && Media.levels.length > 0
+            bare: BarLayout.plated
+            Levels {
+                width: bar.v ? 14 : 44; height: bar.v ? 40 : Settings.barHeight - 12
+                count: bar.v ? 4 : 9; cell: 2; gap: 1; spacing: 2
+                style: "bars"
+                outlined: false
+                colours: "theme"
+                tint: Theme.barInk
+                gain: 0.5 + 0.8 * Settings.musicIntensity
+            }
+        }
         Chip {
             visible: tray.shown
             bare: BarLayout.plated

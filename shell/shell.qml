@@ -19,6 +19,7 @@ import qs.media
 import qs.places
 import qs.quick
 import qs.overview
+import qs.music
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
@@ -51,6 +52,7 @@ ShellRoot {
             id: perScreen
             required property var modelData
             Backdrop { screen: perScreen.modelData }   // first: the pages are drawn over it
+            Visualiser { screen: perScreen.modelData } // music levels behind the windows, while a song plays
             Bar    { screen: perScreen.modelData }
             Island { screen: perScreen.modelData; onOpenBoard: key => party.show(key); onDeck: party.visible }
             ModeLayer { screen: perScreen.modelData }   // focus line, zen glow, meeting chip
@@ -58,4 +60,5 @@ ShellRoot {
     }
     Notifications {}   // pop-ups and the centre, on the screen you are looking at
     Osd {}             // volume and brightness pill
+    NowCard {}         // a small card in a corner when the song changes
 }

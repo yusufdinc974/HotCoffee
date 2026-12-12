@@ -111,9 +111,38 @@ Singleton {
     }
 
     // ---------- sound levels from cava, if it is installed ----------
-    readonly property int bars: 36
+    // One cava for everyone: the Media window and the music effects (bar meter,
+    // desktop visualiser, pulse) all read these. It runs only while something
+    // plays AND someone shows the levels, so a quiet desktop costs nothing.
+    readonly property int bars: 36                  // the Media window's own count (it resamples)
+    readonly property int cavaBars: 48
     property bool hasCava: false
     property var levels: []                         // 0..1 for each bar; empty without cava
+    property real bass: 0                           // the low end, 0..1, for pulses
+    property real punch: 0                          // how far the bass jumped above its usual level: a beat
+    property real usual: 0
+    // `hotcoffee music demo`: made-up levels, to see the effects with nothing playing
+    property bool demo: false
+    readonly property bool live: playing || demo
+    readonly property bool effectsWant: Settings.musicEffects && Settings.musicNeedsLevels && !Settings.musicPausedByMode
+    readonly property bool wanted: viewers > 0 || effectsWant
+    readonly property bool effectsOn: effectsWant && live && (hasCava || demo)
+    // the beat, ready for an outline or a shadow to jump with
+    readonly property real kick: effectsOn && Settings.musicPulse ? punch * Settings.musicIntensity : 0
+    readonly property int fps: Settings.musicFps
+
+    function take(values) {
+        root.levels = values
+        const low = Math.max(1, Math.round(values.length / 8))
+        let sum = 0
+        for (let i = 0; i < low; i++) sum += values[i]
+        const b = sum / low
+        root.bass = b
+        root.usual = root.usual * 0.92 + b * 0.08
+        root.punch = Math.max(Math.min(1, Math.max(0, b - root.usual) * 3.2), root.punch * 0.72)
+    }
+    function quiet() { root.levels = []; root.bass = 0; root.punch = 0; root.usual = 0 }
+
     Process {
         running: true
         command: ["sh", "-c", "command -v cava"]
@@ -121,17 +150,37 @@ Singleton {
     }
     Process {
         id: cava
-        running: root.hasCava && root.viewers > 0 && root.playing
+        running: root.hasCava && root.wanted && root.playing && !root.demo
         // cava wants its settings in a file; stdin gives it one without writing to disk
-        command: ["sh", "-c", "printf '[general]\\nbars = " + root.bars + "\\nframerate = 30\\n[output]\\nmethod = raw\\n"
+        command: ["sh", "-c", "printf '[general]\\nbars = " + root.cavaBars + "\\nframerate = " + root.fps + "\\n[output]\\nmethod = raw\\n"
                               + "raw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\n' | exec cava -p /dev/stdin"]
         stdout: SplitParser {
             onRead: line => {
                 const values = line.split(";").filter(v => v !== "").map(v => Math.min(1, Number(v) / 100))
-                if (values.length > 0 && values.every(v => !isNaN(v))) root.levels = values
+                if (values.length > 0 && values.every(v => !isNaN(v))) root.take(values)
             }
         }
-        onRunningChanged: if (!running) root.levels = []
+        onRunningChanged: if (!running) root.quiet()
+    }
+    // The demo: a slow wandering melody with a kick on every beat
+    Timer {
+        id: fake
+        interval: Math.round(1000 / root.fps); repeat: true
+        running: root.demo && root.wanted
+        property real t: 0
+        onTriggered: {
+            t += interval / 1000
+            const kick = Math.pow(Math.max(0, Math.cos(t * Math.PI * 2 * 2)), 12)
+            const out = []
+            for (let i = 0; i < root.cavaBars; i++) {
+                const x = i / root.cavaBars
+                const v = (0.75 - 0.5 * x) * (0.55 + 0.25 * Math.sin(t * 2.1 + i * 0.45) + 0.2 * Math.sin(t * 5.3 - i * 0.8))
+                        + kick * Math.max(0, 0.6 - x * 3)
+                out.push(Math.max(0, Math.min(1, v)))
+            }
+            root.take(out)
+        }
+        onRunningChanged: if (!running) root.quiet()
     }
 
     IpcHandler {
@@ -153,5 +202,17 @@ Singleton {
         function colour(): string { return root.artTinted ? String(root.artTint) : "theme" }
         function queued(): int { return root.queue.length }
         function cava(): string { return root.hasCava ? "cava, " + root.levels.length + " bars" : "no cava" }
+    }
+    // The music effects: `hotcoffee music on|off|toggle|demo`
+    IpcHandler {
+        target: "music"
+        function toggle(): string { Settings.set("music.effects", !Settings.musicEffects); return Settings.musicEffects ? "off" : "on" }
+        function on(): void  { Settings.set("music.effects", true) }
+        function off(): void { Settings.set("music.effects", false) }
+        function demo(): string { root.demo = !root.demo; return root.demo ? "demo on" : "demo off" }
+        function status(): string {
+            return (Settings.musicEffects ? "on" : "off") + (cava.running ? ", listening" : root.demo ? ", demo" : ", resting")
+                   + (root.hasCava ? "" : ", no cava")
+        }
     }
 }
