@@ -14,6 +14,7 @@ import qs.osd
 import qs.retro
 import qs.game
 import qs.wallpapers
+import qs.modes
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
@@ -25,6 +26,7 @@ ShellRoot {
     CalendarWindow {}     // the calendar, over khal
     Lock { id: lock }
     PowerMenu { onLock: lock.lock() }
+    ModeMenu {}   // Super + M: normal, focus, zen, meeting, cinema, game
     Variants {
         model: Quickshell.screens
         Scope {
@@ -33,6 +35,7 @@ ShellRoot {
             Backdrop { screen: perScreen.modelData }   // first: the pages are drawn over it
             Bar    { screen: perScreen.modelData }
             Island { screen: perScreen.modelData; onOpenBoard: key => party.show(key); onDeck: party.visible }
+            ModeLayer { screen: perScreen.modelData }   // focus line, zen glow, meeting chip
         }
     }
     Notifications {}   // pop-ups and the centre, on the screen you are looking at

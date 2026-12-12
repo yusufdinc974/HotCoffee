@@ -102,4 +102,18 @@ Page {
             Toggle { on: page.animations; onToggled: v => Prefs.set("look.animations", v) }
         }
     }
+
+    // A mode changes gaps, dimming, the bar and notifications together (Super + M, Super + F1...F6)
+    Section {
+        SettingRow {
+            title: "Mode"
+            hint: Modes.current.hint
+            line: false
+            Segmented {
+                model: Modes.list.map(m => ({ value: m.id, label: m.label }))
+                value: Prefs.get("mode", "normal")
+                onPicked: v => Prefs.set("mode", v)
+            }
+        }
+    }
 }

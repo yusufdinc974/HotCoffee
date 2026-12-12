@@ -22,6 +22,25 @@ Singleton {
         function onNotifDndChanged() { root.dnd = Settings.notifDnd }
     }
 
+    // A desktop mode (focus, meeting, ...) holds pop-ups too, without touching
+    // your own choice above: when the mode ends, `dnd` is what you left it at.
+    readonly property bool quiet: dnd || Modes.holdsNotifs
+    property var held: []        // what a mode kept back, newest first
+    Connections {
+        target: Modes
+        function onLeft(previous, timed) {
+            if (Modes.holdsNotifs) return          // straight into another quiet mode
+            const waiting = root.held.filter(e => root.list.includes(e))
+            root.held = []
+            if (timed)
+                root.fake(Modes.label(previous), Modes.label(previous) + " time is over",
+                          waiting.length ? "Back to normal. " + waiting.length + (waiting.length === 1 ? " notification" : " notifications") + " waited for you."
+                                         : "Back to normal.", "normal", "")
+            // the newest few pop up now; the rest are in the centre
+            if (!root.dnd && !root.centreOpen) root.popups = root.popups.concat(waiting.slice(0, 3))
+        }
+    }
+
     // One notification. Real ones follow the app's own object (`src`), so an
     // app that updates its notification updates the card; test ones use `fake`.
     component Entry: QtObject {
@@ -77,7 +96,8 @@ Singleton {
     function add(entry) {
         list = [entry].concat(list)
         // Do not disturb keeps it for later; urgent things still come through.
-        if ((!dnd || entry.critical) && !centreOpen) popups = [entry].concat(popups)
+        if ((!quiet || entry.critical) && !centreOpen) popups = [entry].concat(popups)
+        else if (!dnd && !entry.critical && !centreOpen) held = [entry].concat(held)
     }
 
     // The pop-up has been seen (or timed out): it stays in the centre.
@@ -139,7 +159,7 @@ Singleton {
             if (old) {
                 old.elapsed = 0; old.time = new Date()
                 root.list = [old].concat(root.list.filter(e => e !== old))
-                if ((!root.dnd || old.critical) && !root.centreOpen)
+                if ((!root.quiet || old.critical) && !root.centreOpen)
                     root.popups = [old].concat(root.popups.filter(e => e !== old))
                 return
             }
@@ -169,6 +189,7 @@ Singleton {
         }
         function status(): string {
             return (root.centreOpen ? "open" : "closed") + ", dnd " + (root.dnd ? "on" : "off")
+                + (Modes.holdsNotifs ? ", held by " + Modes.mode + " mode (" + root.held.length + ")" : "")
                 + ", " + root.count + " kept, " + root.popups.length + " popping up"
         }
         // A made-up notification, for trying the look without an app.

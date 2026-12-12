@@ -82,6 +82,25 @@ what.
 to-do list with no XP. From a terminal: `hotcoffee quest add water the plants`,
 `hotcoffee quest done 3`, `hotcoffee quest list`, `hotcoffee game`.
 
+### Modes
+
+A mode is one keypress and changes gaps, animations, notifications and the
+shell together. Super + M opens the mode menu (arrows or 1 to 6, Enter);
+Super + F1 is Normal, and Super + F2…F6 switch a mode on, or back to Normal
+when it is already on.
+
+| Mode | Key | What changes | An agent needs you |
+| --- | --- | --- | --- |
+| Normal | Super + F1 | Everything on. | The island opens |
+| Focus | Super + F2 | The bar becomes a thin line along the top, other windows dim, notifications wait. Optional timer. | A small mark on the line |
+| Zen | Super + F3 | The window in front fills the screen; nothing else is drawn. | A soft glow around the edge |
+| Meeting | Super + F4 | Notifications are silent, an "In a meeting" chip shows the microphone and camera, a floating call window stays on top. Nothing is recorded. | Shown when the meeting ends |
+| Cinema | Super + F5 | No bar, no gaps, every window but the one in front dims. | A small toast |
+| Gaming | Super + F6 | Blur, shadows and animations off, nothing pops up. Starts Feral GameMode only if it is installed. | Shown when you leave the mode |
+
+`hotcoffee mode focus 25` runs Focus for 25 minutes; `hotcoffee mode` says
+which one is on. A new session always starts in Normal.
+
 ### Wallpapers and the Auto theme
 
 Super + W opens the wallpaper picker: the theme's pictures as a strip along
@@ -220,6 +239,7 @@ screen.
 | Super + C | Calendar |
 | Super + , | Settings |
 | Super + N | Notification centre |
+| Super + M | Mode menu (Super + F1…F6) |
 | Print | Screenshot a region |
 | Super + L | Lock the screen |
 | Super + Shift + E | Power menu |

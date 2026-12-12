@@ -24,6 +24,7 @@ PanelWindow {
     implicitHeight: 560
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
+    visible: Modes.islandShown   // focus, zen and cinema put the island away (shell/modes draws their alerts)
     WlrLayershell.namespace: Theme.riceId + "-island"
     WlrLayershell.layer: WlrLayer.Top
 
@@ -41,7 +42,7 @@ PanelWindow {
     property bool open: hover.hovered || pinned || (alert && !onDeck)
     signal openBoard(string key)
 
-    readonly property var asking: Agents.attention
+    readonly property var asking: Modes.holdsAlerts ? null : Agents.attention   // meeting, game: asked again when the mode ends
     readonly property string askingKey: asking ? asking.key + ":" + asking.since : ""
     onAskingKeyChanged: {
         alert = askingKey !== ""
@@ -51,7 +52,7 @@ PanelWindow {
     // ...and briefly when one finishes, so you notice without watching
     readonly property string doneKey: Agents.lastDone ? Agents.lastDone.key + ":" + Agents.lastDone.since : ""
     onDoneKeyChanged: {
-        if (doneKey !== "" && Agents.loaded && (Settings.agentsShowDone && !Notifs.dnd) && !alert) { alert = true; calm.interval = 5000; calm.restart() }
+        if (doneKey !== "" && Agents.loaded && (Settings.agentsShowDone && !Notifs.quiet) && !alert) { alert = true; calm.interval = 5000; calm.restart() }
     }
 
     IpcHandler {

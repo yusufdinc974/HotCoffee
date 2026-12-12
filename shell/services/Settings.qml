@@ -53,6 +53,8 @@ Singleton {
     readonly property bool notifDnd: notifications.dnd ?? false        // do not disturb
     readonly property int notifTimeout: notifications.timeout ?? 6     // seconds a pop-up stays
     readonly property string osdBacklight: (all.osd ?? ({})).backlight ?? ""   // "" = first one in /sys/class/backlight
+    readonly property string mode: all.mode ?? "normal"   // normal | focus | zen | meeting | cinema | game (see Modes)
+    readonly property var modes: all.modes ?? ({})         // until, minutes: a mode that ends by itself
 
     readonly property int wallpaperShuffleMinutes: (all.wallpaper ?? ({})).shuffle_minutes ?? 0   // 0 = never change by itself
 

@@ -22,6 +22,7 @@ PanelWindow {
     implicitWidth: BarLayout.zone      // counts on a left or right edge
     exclusiveZone: BarLayout.zone
     color: "transparent"
+    visible: Modes.barShown      // focus, zen and cinema put the bar away (shell/modes draws what replaces it)
     WlrLayershell.namespace: Theme.riceId + "-bar"
 
     Region {

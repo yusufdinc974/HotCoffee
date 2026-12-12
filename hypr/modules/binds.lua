@@ -60,6 +60,13 @@ hl.bind(mod .. " + comma",     run(cli .. " settings"),       { desc = "Settings
 hl.bind(mod .. " + N",         run(cli .. " notify toggle"),  { desc = "Notification centre" })
 hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config(),     { desc = "Reload config" })
 
+-- Modes: F1 is normal; pressing a mode's key again also returns to normal
+hl.bind(mod .. " + M",  run(cli .. " mode menu"),   { desc = "Mode menu" })
+hl.bind(mod .. " + F1", run(cli .. " mode normal"), { desc = "Normal mode" })
+for i, name in ipairs({ "focus", "zen", "meeting", "cinema", "game" }) do
+    hl.bind(mod .. " + F" .. (i + 1), run(cli .. " mode toggle " .. name), { desc = name:gsub("^%l", string.upper) .. " mode" })
+end
+
 -- Screenshots: region, and whole screen
 hl.bind("Print",         run(cli .. " shot region"))
 hl.bind("SHIFT + Print", run(cli .. " shot screen"))

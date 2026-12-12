@@ -430,6 +430,7 @@ def apply(reload=True, first=False):
         if in_hyprland() and shutil.which("hyprctl"):
             subprocess.run(["hyprctl", "reload"], capture_output=True)
         subprocess.run(["pkill", "-USR1", "-x", "kitty"], capture_output=True)  # kitty re-reads its config
+        sync_mode(restyle_only=True)  # a reload brings the normal look back; a mode keeps its own
         wallpaper = current_wallpaper(settings, theme["id"])
         set_wallpaper(wallpaper, first=first)
         if not wallpaper and (theme.get("wallpapers") or theme.get("auto")) and in_hyprland() and not os.environ.get("HOTCOFFEE_FETCHING"):
@@ -531,9 +532,13 @@ def cmd_set(args):
                 node[part] = {}
             node = node[part]
         node[leaf] = value
+    if "mode" in keys:  # e.g. from the settings window: a timer belongs to the mode it was started with
+        user.pop("modes", None)
     save_settings(user)
     if needs_apply(keys):
         apply()
+    if "mode" in keys:
+        sync_mode()
 
 
 def cmd_unset(args):
@@ -591,6 +596,12 @@ def cmd_session_start(args):
             if subprocess.run(["awww", "query"], capture_output=True).returncode == 0:
                 break
             time.sleep(0.1)
+    user = read_user_settings()
+    if "mode" in user or "modes" in user:  # a new session always starts in the normal mode
+        user.pop("mode", None)
+        user.pop("modes", None)
+        save_settings(user)
+    MODE_STATE.unlink(missing_ok=True)
     apply(reload=True, first=True)
     start_shell()
 
@@ -624,6 +635,145 @@ def cmd_notify(args):
     """Drive the notification centre: toggle | open | close | clear | dnd on|off."""
     call = [args.action] + ([args.state or "on"] if args.action == "dnd" else [])
     subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "notifications", *call], capture_output=True)
+
+
+# ---------- modes ----------
+# One word changes gaps, dimming, blur and motion together. The shell reads the
+# same `mode` setting for its own half (bar, island, notifications, alerts).
+
+MODES = ("normal", "focus", "zen", "meeting", "cinema", "game")
+MODE_STATE = STATE_DIR / "mode.json"   # what the current mode changed, so leaving can undo exactly that
+
+
+def mode_look(mode, look):
+    """Every Hyprland value a mode may touch, for `mode`. "normal" gives back
+    exactly what hypr/modules/look.lua builds from the settings."""
+    general = {"gaps_in": look["gaps_in"], "gaps_out": look["gaps_out"], "border_size": look["border"]}
+    decoration = {"rounding": look["rounding"], "dim_inactive": False, "dim_strength": 0.5,
+                  "blur": {"enabled": bool(look["blur"])}, "shadow": {"enabled": True}}
+    animations = {"enabled": look.get("animations") is not False}
+    if mode == "focus":      # the window you work in stays bright, the others step back
+        decoration.update(dim_inactive=True, dim_strength=0.35)
+    elif mode == "zen":      # one window, edge to edge
+        general.update(gaps_in=0, gaps_out=0, border_size=0)
+        decoration.update(rounding=0, shadow={"enabled": False})
+    elif mode == "cinema":   # no gaps, and the room goes dark around the film
+        general.update(gaps_in=0, gaps_out=0)
+        decoration.update(rounding=0, dim_inactive=True, dim_strength=0.6)
+    elif mode == "game":     # nothing that costs frames
+        decoration.update(blur={"enabled": False}, shadow={"enabled": False})
+        animations["enabled"] = False
+    return {"general": general, "decoration": decoration, "animations": animations}
+
+
+def hypr_window(address=None):
+    """One window as Hyprland describes it: the active one, or the one at `address`."""
+    try:
+        if address is None:
+            return json.loads(subprocess.run(["hyprctl", "activewindow", "-j"], capture_output=True, text=True, timeout=2).stdout)
+        clients = json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, timeout=2).stdout)
+        return next((c for c in clients if c.get("address") == address), {})
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+
+
+def read_mode_state():
+    try:
+        return json.loads(MODE_STATE.read_text())
+    except (OSError, ValueError):
+        return {"mode": "normal"}
+
+
+def sync_mode(restyle_only=False):
+    """Make Hyprland match the `mode` setting. Safe to call at any time: it
+    undoes what the previous mode did to a window before the new one starts."""
+    settings = load_settings()
+    mode = settings.get("mode", "normal")
+    mode = mode if mode in MODES else "normal"
+    before = read_mode_state()
+    if not in_hyprland() or not shutil.which("hyprctl"):
+        return
+
+    def restyle():
+        subprocess.run(["hyprctl", "eval", "hl.config(" + lua_value(mode_look(mode, settings["look"])) + ")"], capture_output=True)
+
+    def dispatch(what, address, options=""):
+        subprocess.run(["hyprctl", "dispatch", f'hl.dsp.window.{what}({{ {options}window = "address:{address}" }})'],
+                       capture_output=True)
+
+    if restyle_only:         # after a config reload: the values are back to normal, the windows are not
+        if mode != "normal":
+            restyle()
+        return
+    if before.get("mode", "normal") == mode:
+        return
+    # leave: put back only what we changed ourselves
+    address = before.get("window")
+    if before.get("maximized") and hypr_window(address).get("fullscreen") == 1:
+        dispatch("fullscreen_state", address, "internal = 0, client = 0, ")
+    if before.get("pinned") and hypr_window(address).get("pinned"):
+        dispatch("pin", address)
+    if before.get("helper"):
+        try:
+            os.kill(before["helper"], signal.SIGTERM)
+        except OSError:
+            pass
+    restyle()
+    # enter
+    state = {"mode": mode}
+    window = hypr_window() if mode in ("zen", "meeting") else {}
+    if window.get("address"):
+        state["window"] = window["address"]
+        if mode == "zen" and window.get("fullscreen") == 0:      # the window in front fills the screen
+            dispatch("fullscreen_state", window["address"], "internal = 1, client = 0, ")
+            state["maximized"] = True
+        if mode == "meeting" and window.get("floating") and not window.get("pinned"):   # the call stays on top
+            dispatch("pin", window["address"])
+            state["pinned"] = True
+    if mode == "game" and shutil.which("gamemoded"):   # Feral GameMode, only if you have it
+        helper = subprocess.Popen(["gamemoded", "-r"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL, start_new_session=True)
+        state["helper"] = helper.pid
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    MODE_STATE.write_text(json.dumps(state) + "\n")
+
+
+def cmd_mode(args):
+    """mode [name [minutes] | next | toggle <name> | menu]"""
+    user = read_user_settings()
+    current = user.get("mode", "normal")
+    current = current if current in MODES else "normal"
+    action = args.action
+    if action is None:
+        print(current)
+        return
+    if action == "menu":
+        subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "modes", "toggle"], capture_output=True)
+        return
+    minutes = 0
+    if action == "next":
+        target = MODES[(MODES.index(current) + 1) % len(MODES)]
+    elif action == "toggle":
+        if args.name not in MODES:
+            sys.exit(f"Usage: mode toggle <{' | '.join(MODES[1:])}>")
+        target = "normal" if current == args.name else args.name
+    elif action in MODES:
+        target = action
+        try:
+            minutes = max(0, float(args.name or 0))
+        except ValueError:
+            sys.exit("Usage: mode <name> [minutes]")
+    else:
+        sys.exit(f"Unknown mode '{action}'. Modes: {', '.join(MODES)}")
+    user.pop("mode", None)
+    user.pop("modes", None)
+    if target != "normal":
+        user["mode"] = target
+        if minutes:          # the shell counts down and comes back to normal by itself
+            user["modes"] = {"until": int(time.time() + minutes * 60), "minutes": minutes}
+    save_settings(user)
+    sync_mode()
+    print(target)
 
 
 def cmd_wallpaper(args):
@@ -1165,6 +1315,11 @@ def main():
     notify.add_argument("action", choices=["toggle", "open", "close", "clear", "dnd"])
     notify.add_argument("state", nargs="?", choices=["on", "off"], help="for dnd")
     notify.set_defaults(func=cmd_notify)
+
+    mode = sub.add_parser("mode", help="desktop mode: normal, focus, zen, meeting, cinema, game")
+    mode.add_argument("action", nargs="?", help="<name> [minutes] | next | toggle <name> | menu")
+    mode.add_argument("name", nargs="?", help="toggle: the mode; <name>: minutes until it ends by itself")
+    mode.set_defaults(func=cmd_mode)
 
     agent = sub.add_parser("agent", help="agent sessions: report, list, wire up hooks")
     agent.add_argument("action", choices=["emit", "ask", "answer", "watch", "history", "list", "prune", "clear", "focus", "install", "uninstall", "board"])

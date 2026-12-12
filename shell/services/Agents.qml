@@ -253,9 +253,23 @@ Singleton {
     property string heard: ""
     onAlarmKeyChanged: {
         const fresh = alarmKey.split(",").filter(k => k !== "" && !heard.split(",").includes(k))
-        if (fresh.length > 0 && Settings.agentsSound && loaded && !Notifs.dnd)
-            Quickshell.execDetached(["pw-play", "--volume", "0.6", "/usr/share/sounds/freedesktop/stereo/message.oga"])
+        if (fresh.length > 0 && loaded) {
+            if (Modes.chime) chime()
+            else if (Modes.holdsAlerts) missed = true     // meeting, game: it rings once when the mode ends
+        }
         heard = alarmKey
+    }
+    function chime() {
+        if (Settings.agentsSound && !Notifs.dnd)
+            Quickshell.execDetached(["pw-play", "--volume", "0.6", "/usr/share/sounds/freedesktop/stereo/message.oga"])
+    }
+    property bool missed: false
+    Connections {
+        target: Modes
+        function onLeft(previous, timed) {
+            if (root.missed && Modes.chime && root.alarmKey !== "") root.chime()
+            if (Modes.chime) root.missed = false
+        }
     }
     property bool loaded: false     // no chime for what was already there when the desktop started
 
