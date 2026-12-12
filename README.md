@@ -707,7 +707,14 @@ Settings > Theme > Apps (`look.tint_apps`):
 | btop | `btop` | from its next start |
 | cava | `cava` | live |
 | LibreOffice, OBS Studio | `libreoffice-fresh`, `obs-studio` | through the GTK and Qt colours above |
+| Chess.com | a web app on your Firefox (below) | the site's own look |
 | Steam | `steam` (needs multilib) | not themed: Steam draws its own look |
+
+Any site can become an app the same way: `hotcoffee webapp add "Name" https://site`
+puts it in the launcher with the site's icon. It opens in its own window with
+no tabs or address bar, as its own Firefox profile, so its sign-in stays
+apart from your browser (`webapp list`, `webapp remove <id>`). Inside: Alt +
+Left / Right for back and forward, F5 to reload.
 
 `hotcoffee apps theme` recolours them by hand. Files of yours that have to
 change (VS Code's `settings.json`, `zathurarc`, `mpv.conf`, cava's config,

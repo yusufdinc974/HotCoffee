@@ -100,6 +100,22 @@ class AppsTest(unittest.TestCase):
                 self.assertNotIn("None", text)
             self.assertEqual(len(apps.vscode_colours(p)), len(set(apps.vscode_colours(p))))
 
+    def test_webapp_add_and_remove(self):
+        from hub import webapps
+        old = webapps.fetch_icon
+        webapps.fetch_icon = lambda url, dest: False   # no network in tests
+        try:
+            app_id = webapps.add("Chess.com", "www.chess.com", self.places, say=lambda _: None)
+        finally:
+            webapps.fetch_icon = old
+        self.assertEqual(app_id, "chess-com")
+        desktop = self.places.data / "applications" / "hotcoffee-webapp-chess-com.desktop"
+        self.assertIn("--class hotcoffee-chess-com", desktop.read_text())
+        self.assertIn("https://www.chess.com", desktop.read_text())
+        self.assertEqual([a["id"] for a in webapps.listing(self.places)], ["chess-com"])
+        webapps.remove(app_id, self.places, say=lambda _: None)
+        self.assertFalse(desktop.exists())
+
     def test_catalogue_ids_are_unique_and_known(self):
         ids = [a["id"] for a in apps.CATALOGUE]
         self.assertEqual(len(ids), len(set(ids)))

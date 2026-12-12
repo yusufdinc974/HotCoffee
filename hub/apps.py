@@ -53,6 +53,9 @@ CATALOGUE = [
      "commands": ["libreoffice", "soffice"], "themed": "through the GTK colours"},
     {"id": "obs", "name": "OBS Studio", "what": "recording and streaming", "packages": ["obs-studio"],
      "commands": ["obs"], "themed": "through the Qt colours"},
+    {"id": "chess", "name": "Chess.com", "what": "chess.com in its own window, no browser around it",
+     "packages": ["firefox"], "webapp": ("Chess.com", "https://www.chess.com/home"), "commands": [],
+     "themed": "the site's own look"},
     {"id": "steam", "name": "Steam", "what": "games", "packages": ["steam"], "multilib": True,
      "commands": ["steam"], "themed": "not themed: Steam draws its own look"},
 ]
@@ -91,7 +94,15 @@ def which(command, places):
 
 
 def installed(app, places):
+    if app.get("webapp"):
+        from hub import webapps
+        return (folders_of(places)[1] / webapps.desktop_name(app["id"])).exists()
     return any(which(c, places) for c in app["commands"])
+
+
+def folders_of(places):
+    from hub import webapps
+    return webapps.folders(places)
 
 
 def package_installed(package):
@@ -223,6 +234,11 @@ def install(ids, places=None, say=print, dry=False):
         if not dry and subprocess.run(command).returncode != 0:
             say("  pacman did not finish; nothing else was changed for those packages")
             ok = False
+    for i in ids:
+        if BY_ID[i].get("webapp") and not dry:
+            from hub import webapps
+            name, url = BY_ID[i]["webapp"]
+            webapps.add(name, url, places, app_id=i, say=say)
     for i in ids:
         kind = BY_ID[i].get("download")
         if not kind or which(kind, places):

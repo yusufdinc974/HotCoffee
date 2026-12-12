@@ -754,6 +754,25 @@ def cmd_apps(args):
         print(f"  {app_id:<10} {', '.join(done) or 'nothing to do'}")
 
 
+
+def cmd_webapp(args):
+    """A site in its own window: add, remove, list, open."""
+    from hub import apps, webapps
+    places = apps.Places(config=CONFIG_DIR.parent, data=DATA_DIR.parent)
+    if args.action == "add":
+        if len(args.rest) < 2:
+            sys.exit('Usage: webapp add "Name" https://site')
+        webapps.add(args.rest[0], args.rest[1], places)
+    elif args.action == "remove":
+        for app_id in args.rest:
+            webapps.remove(app_id, places)
+    elif args.action == "open":
+        webapps.open_app(args.rest[0], places)
+    else:
+        for app in webapps.listing(places):
+            print(f"  {app['id']:<16} {app['name']}  {app['url']}")
+
+
 def cmd_set(args):
     """Change settings, e.g. `set agents.style studio`. The shell picks it up at once.
 
@@ -2273,6 +2292,10 @@ def main():
     app.add_argument("--json", action="store_true")
     app.add_argument("--dry-run", action="store_true")
     app.set_defaults(func=cmd_apps)
+    web = sub.add_parser("webapp", help='a site as a desktop app: add "Name" <url>, remove <id>, list, open <id>')
+    web.add_argument("action", choices=["add", "remove", "list", "open"])
+    web.add_argument("rest", nargs="*")
+    web.set_defaults(func=cmd_webapp)
     sub.add_parser("session-start", help="run once when the session starts").set_defaults(func=cmd_session_start)
 
     shot = sub.add_parser("shot", help="take a screenshot")
