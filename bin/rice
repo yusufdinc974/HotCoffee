@@ -776,7 +776,7 @@ def cmd_webapp(args):
             sys.exit("Usage: webapp tint <id> on|off")
         webapps.set_tint(args.rest[0], args.rest[1] == "on", places)
         apply(reload=False)
-        print(f"{args.rest[0]}: tint {args.rest[1]} (from its next start)")
+        print(f"{args.rest[0]}: tint {args.rest[1]}")
     else:
         for app in webapps.listing(places):
             print(f"  {app['id']:<16} {app['name']}  {app['url']}  tint {'on' if app.get('tint', True) else 'off'}")

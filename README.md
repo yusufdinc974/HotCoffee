@@ -720,9 +720,11 @@ no tabs or address bar, as its own Firefox profile, so its sign-in stays
 apart from your browser (`webapp list`, `webapp remove <id>`). Inside: Alt +
 Left / Right for back and forward, F5 to reload. Its pages wear the theme: a see-through
 layer gives every colour on the page the theme's hue (light and dark stay as
-the site made them; pictures are tinted too), with the theme's scroll bar and
-selection. It follows the theme from the app's next start;
-`hotcoffee webapp tint <id> off` shows the site as it is.
+the site made them; pictures are tinted too). Open web apps change colour the
+moment the theme changes: the layer's colour is one pixel streamed from a tiny
+HotCoffee server on 127.0.0.1 (`hub/tintserver.py`), so nothing runs inside
+the page and the browser is not remote-controlled. `hotcoffee webapp tint <id> off`
+shows the site as it is, also at once.
 
 `hotcoffee apps theme` recolours them by hand. Files of yours that have to
 change (VS Code's `settings.json`, `zathurarc`, `mpv.conf`, cava's config,

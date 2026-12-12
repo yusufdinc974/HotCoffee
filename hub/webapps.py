@@ -16,6 +16,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -48,18 +49,30 @@ USER_CHROME = """/* HotCoffee web app: only the page, no tabs or address bar */
 """
 
 
-def tint_css(p, strength=0.35):
+def tint_css(app_id):
     """The page in the theme's colours: a see-through layer that lends every colour on the page the
-    theme's accent hue (CSS `mix-blend-mode: color`), keeping light and dark as the site made them.
-    Text, links, the scroll bar and selections take the theme's colours outright."""
-    return f"""/* HotCoffee web app tint: made from the theme. Changing the theme rewrites it; the app reads it when it starts. */
+    theme's hue (CSS `mix-blend-mode: color`), keeping light and dark as the site made them. Its colour
+    comes live from hub/tintserver.py, so a theme change recolours open pages at once."""
+    from hub import tintserver
+    return f"""/* HotCoffee web app tint. The colour comes live from HotCoffee (127.0.0.1); nothing runs in the page. */
 html::after {{
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647;
-    background: {p['accent']}; mix-blend-mode: color; opacity: {strength:.2f};
+    background: url("{tintserver.URL}?app={app_id}") 0 0 / 100% 100% no-repeat; mix-blend-mode: color;
 }}
-:root {{ scrollbar-color: {p['accent']} transparent; accent-color: {p['accent']}; }}
-::selection {{ background: {p['accent']}; color: {p['accent_fg']}; }}
 """
+
+
+def state_file(places):
+    return places.state / "hotcoffee" / "webapp-tint.json"
+
+
+def start_server(places):
+    """The colour server, if it is not running yet (it outlives this command)."""
+    from hub import tintserver
+    if tintserver.listening():
+        return
+    subprocess.Popen([sys.executable, "-I", str(Path(tintserver.__file__).resolve()), str(state_file(places))],
+                     start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def slug(name):
@@ -169,18 +182,20 @@ def set_tint(app_id, on, places):
     (root / app_id / "app.json").write_text(json.dumps(data, indent=2) + "\n")
 
 
-def theme_all(p, places, strength=0.35):
-    """Every web app with its tint on gets the theme's colours in its pages (from its next start)."""
+def theme_all(p, places, strength=0.35, serve=True):
+    """Every web app: its tint layer, and the colour the server sends (open pages change at once)."""
     root, _ = folders(places)
-    done = []
-    for app in listing(places):
+    apps = listing(places)
+    off = [a["id"] for a in apps if not a.get("tint", True)]
+    for app in apps:
         css = root / app["id"] / "profile" / "chrome" / "userContent.css"
-        if app.get("tint", True):
-            css.write_text(tint_css(p, strength))
-            done.append(app["id"])
-        elif css.exists():
-            css.unlink()
-    return done
+        css.write_text(tint_css(app["id"]))
+    path = state_file(places)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"color": p["accent"], "alpha": strength, "off": off}) + "\n")
+    if apps and serve:
+        start_server(places)
+    return [a["id"] + (" (off)" if a["id"] in off else " (live)") for a in apps]
 
 
 def remove(app_id, places, say=print):

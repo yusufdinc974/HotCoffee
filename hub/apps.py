@@ -938,7 +938,7 @@ def apply(theme, places=None, only=None):
     if not only or "webapps" in only:
         from hub import webapps
         try:
-            out["webapps"] = webapps.theme_all(p, places)
+            out["webapps"] = webapps.theme_all(p, places, serve=places.config == Path.home() / ".config")
         except OSError as error:
             out["webapps"] = [f"failed: {error}"]
     return out
