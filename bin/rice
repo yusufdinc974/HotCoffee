@@ -673,6 +673,30 @@ def cmd_idle(args):
             helpers.start_idle(load_settings(), STATE_DIR, RICE_ID, restart=True)
 
 
+def cmd_night(args):
+    """Night light: a warmer screen in the evening (hyprsunset)."""
+    from hub import helpers
+    settings = load_settings()
+    action = args.action
+    if action not in ("on", "off", "toggle", "status") and not action.isdigit():
+        sys.exit("Usage: night [on|off|toggle|status|<kelvin, e.g. 3500>]")
+    if action.isdigit():   # a temperature: remember it, and switch on with it
+        user = read_user_settings()
+        user.setdefault("night", {})["temperature"] = int(action)
+        save_settings(user)
+        settings = load_settings()
+        action = "on"
+    temp = helpers.night_temperature(settings)
+    now = helpers.night_state(STATE_DIR)
+    want = {"on": True, "off": False, "toggle": not now["on"]}.get(action)
+    if want is not None:
+        try:
+            now = helpers.set_night(STATE_DIR, want, temp)
+        except RuntimeError as e:
+            sys.exit(str(e))
+    print(("on %dK" % temp) if now["on"] else "off")
+
+
 def cmd_awake(args):
     """Keep awake: no dimming, no screen off, no sleep, until switched off again."""
     from hub import helpers
@@ -1788,6 +1812,12 @@ def main():
     awake = sub.add_parser("awake", help="keep awake: on, off, toggle or status")
     awake.add_argument("action", choices=["on", "off", "toggle", "status"], nargs="?", default="status")
     awake.set_defaults(func=cmd_awake)
+    night = sub.add_parser("night", help="night light: on, off, toggle, status, or a temperature such as 3500")
+    night.add_argument("action", nargs="?", default="status")
+    night.set_defaults(func=cmd_night)
+    quick = sub.add_parser("quick", help="open or close quick settings (Wi-Fi, Bluetooth, sound, night light...)")
+    quick.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")
+    quick.set_defaults(func=cmd_ipc, target="quick")
     sub.add_parser("lock", help="lock the screen").set_defaults(func=cmd_ipc, target="lock", action="lock")
     power = sub.add_parser("power", help="open or close the power menu")
     power.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")

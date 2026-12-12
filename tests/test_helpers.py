@@ -73,5 +73,17 @@ class SuspendTest(unittest.TestCase):
             self.assertFalse((self.dir / "dim.json").exists())
 
 
+class NightTest(unittest.TestCase):
+    def test_temperature_is_kept_in_range(self):
+        self.assertEqual(helpers.night_temperature({}), 4000)
+        self.assertEqual(helpers.night_temperature({"night": {"temperature": 200}}), 1000)
+        self.assertEqual(helpers.night_temperature({"night": {"temperature": "warm"}}), 4000)
+
+    def test_off_with_nothing_running(self):
+        d = Path(tempfile.mkdtemp())
+        self.assertFalse(helpers.set_night(d, False, 4000)["on"])
+        self.assertFalse(helpers.night_state(d)["on"])
+
+
 if __name__ == "__main__":
     unittest.main()

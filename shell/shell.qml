@@ -17,6 +17,7 @@ import qs.wallpapers
 import qs.modes
 import qs.media
 import qs.places
+import qs.quick
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
@@ -34,6 +35,7 @@ ShellRoot {
     SchoolWindow {}
     ReadWindow {}
     NoteWindow {}
+    QuickSettings {}      // Wi-Fi, Bluetooth, sound, night light: Super + I
     KeysWindow {}         // the key sheet, Super + /
     CalendarWindow {}     // the calendar, over khal
     Lock { id: lock }

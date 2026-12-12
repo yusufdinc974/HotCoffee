@@ -23,6 +23,26 @@ Singleton {
         onLoadFailed: root.awake = false
     }
 
+    // ---------- night light (hyprsunset, through `hotcoffee night`) ----------
+    property bool night: false
+    property int nightTemperature: 4000
+    function toggleNight() { Quickshell.execDetached([Theme.riceId, "night", "toggle"]) }
+    FileView {
+        id: nightFile
+        path: Theme.stateDir + "/night.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const d = JSON.parse(nightFile.text())
+                root.night = d.on === true
+                if (d.temperature) root.nightTemperature = d.temperature
+            } catch (e) { }
+        }
+        onLoadFailed: root.night = false
+    }
+
     // ---------- battery ----------
     readonly property var battery: UPower.displayDevice
     readonly property bool hasBattery: battery?.isLaptopBattery ?? false

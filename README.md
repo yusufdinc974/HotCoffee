@@ -371,6 +371,7 @@ prints it in a terminal.
 | Super + O | Quest log |
 | Super + , | Settings |
 | Super + N | Notification centre |
+| Super + I | Quick settings: Wi-Fi, Bluetooth, sound, night light |
 | Super + V | Cinema PiP: small pinned window in a corner |
 | Super + Shift + V | Clipboard history |
 | Super + P | Media: what is playing |
@@ -578,6 +579,29 @@ in a row lock the account for ten minutes on a stock Arch install).
 For trying things without consequences, start the shell with
 `HOTCOFFEE_DRY_RUN=1`: the power menu then only logs its command, and
 `qs -p <repo>/shell ipc call lock unlock` releases the lock.
+
+### Quick settings
+
+Super + I, or a click on the network or battery in the bar, opens a panel
+under the bar: tiles for **Wi-Fi**, **Bluetooth**, **Do not disturb**, **Night
+light**, **Keep awake** and the **Microphone**, the **power profile** (Saver,
+Balanced, Performance; needs `power-profiles-daemon`), and block sliders for
+the speaker, the microphone and the screen brightness. Click or drag along the
+blocks, or scroll on them.
+
+The arrow on the Wi-Fi tile lists the networks around you: click one to join
+it (a new one with a lock asks for its password right there), click the one
+you are on to leave it. The Bluetooth arrow lists your devices and looks for
+new ones: click a new one to pair it (it connects once paired), a paired one
+to connect, a connected one to disconnect. The device name under a slider
+lists the speakers or microphones; click one and the sound goes there.
+
+**Night light** warms the screen with `hyprsunset`: `hotcoffee night toggle`,
+or `hotcoffee night 3500` for a warmer one (it remembers the number, and comes
+back on with the next session if it was on).
+
+**Keyboard layouts:** with more than one (`hotcoffee set keyboard.layout us,tr`)
+the bar shows the one in use; a click switches to the next.
 
 ### Idle, keep awake and the everyday helpers
 

@@ -105,6 +105,8 @@ DEPS = [
     ("cliphist", "clipboard history (Super + Shift + V)", False, {"commands": ["cliphist"]}),
     ("wl-clip-persist", "copied text outlives the app it came from", False, {"commands": ["wl-clip-persist"]}),
     ("udiskie", "USB drives mount with a notice", False, {"commands": ["udiskie"]}),
+    ("hyprsunset", "night light", False, {"commands": ["hyprsunset"]}),
+    ("power-profiles-daemon", "power profiles in quick settings", False, {"commands": ["powerprofilesctl"]}),
 ]
 
 

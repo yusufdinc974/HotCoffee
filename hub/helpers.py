@@ -174,6 +174,15 @@ def start_all(settings, state_dir, cli):
     start_idle(settings, state_dir, cli)
     start_clipboard()
     start_udiskie()
+    # A new session: Keep awake starts off; the night light comes back if it was on
+    if (state_dir / "awake.json").exists() and not awake_state(state_dir)["on"]:
+        (state_dir / "awake.json").write_text(json.dumps({"on": False, "pid": 0}) + "\n")
+    try:
+        was = json.loads((state_dir / "night.json").read_text())
+    except (OSError, ValueError):
+        was = {}
+    if was.get("on") and not night_state(state_dir)["on"] and shutil.which("hyprsunset"):
+        set_night(state_dir, True, night_temperature(settings))
 
 
 def status(settings, state_dir):
@@ -283,3 +292,43 @@ def set_awake(state_dir, on):
                 pass
         (state_dir / "awake.json").write_text(json.dumps({"on": False, "pid": 0}) + "\n")
     return awake_state(state_dir)
+
+
+# ---------- night light (hyprsunset) ----------
+
+NIGHT_DEFAULT = 4000  # kelvin: warm, still easy to read
+
+
+def night_temperature(settings):
+    try:
+        return max(1000, min(6500, int((settings.get("night") or {}).get("temperature", NIGHT_DEFAULT))))
+    except (TypeError, ValueError):
+        return NIGHT_DEFAULT
+
+
+def night_state(state_dir):
+    try:
+        data = json.loads((state_dir / "night.json").read_text())
+    except (OSError, ValueError):
+        return {"on": False}
+    pid = data.get("pid") or 0
+    alive = pid and any(b"hyprsunset" in a for a in cmdline(pid))
+    return {"on": bool(alive), "pid": pid if alive else 0, "temperature": data.get("temperature", 0)}
+
+
+def set_night(state_dir, on, temperature):
+    """Warm the screen with hyprsunset, or give the colours back."""
+    state_dir.mkdir(parents=True, exist_ok=True)
+    now = night_state(state_dir)
+    if now["on"] and (not on or now.get("temperature") != temperature):
+        stop_pid(now["pid"], "hyprsunset")
+    if on and not (now["on"] and now.get("temperature") == temperature):
+        if not shutil.which("hyprsunset"):
+            raise RuntimeError("hyprsunset is missing: sudo pacman -S hyprsunset")
+        pid = spawn(["hyprsunset", "-t", str(temperature)])
+        (state_dir / "night.json").write_text(json.dumps({"on": True, "pid": pid, "temperature": temperature}) + "\n")
+        return {"on": True, "pid": pid, "temperature": temperature}
+    if not on:
+        (state_dir / "night.json").write_text(json.dumps({"on": False, "pid": 0, "temperature": temperature}) + "\n")
+        return {"on": False, "pid": 0, "temperature": temperature}
+    return now

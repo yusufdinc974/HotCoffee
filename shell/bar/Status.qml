@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import Quickshell.Hyprland
 import qs.services
 
 // Network, volume, battery and the clock. `parts` picks which of them this
@@ -11,9 +12,9 @@ import qs.services
 Grid {
     id: root
     property bool vertical: BarLayout.vertical
-    property var parts: ["net", "vol", "bat", "clock"]
+    property var parts: ["kbd", "net", "vol", "bat", "clock"]
     function has(part) { return parts.includes(part) }
-    readonly property bool shown: has("net") || has("vol") || has("clock") || bat.visible   // false: nothing to draw
+    readonly property bool shown: has("net") || has("vol") || has("clock") || bat.visible || kbd.visible   // false: nothing to draw
 
     rows: vertical ? -1 : 1
     columns: vertical ? 1 : -1
@@ -40,6 +41,36 @@ Grid {
         color: Theme.text
     }
 
+    // Keyboard layout: only with more than one; a click switches to the next
+    Group {
+        id: kbd
+        visible: root.has("kbd") && Settings.kbLayouts.length > 1
+        property int index: 0
+        Glyph { text: "\uf11c" }
+        Label { text: (Settings.kbLayouts[kbd.index] ?? "").toUpperCase(); font.weight: Font.DemiBold }
+        Process {
+            id: kbdRead
+            running: kbd.visible
+            command: ["hyprctl", "devices", "-j"]
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    try {
+                        const boards = JSON.parse(text).keyboards ?? []
+                        const main = boards.find(b => b.main) ?? boards[0]
+                        if (main) kbd.index = main.active_layout_index ?? 0
+                    } catch (e) { }
+                }
+            }
+        }
+        Connections {
+            target: Hyprland
+            enabled: kbd.visible
+            function onRawEvent(event) { if (event.name === "activelayout") kbdRead.running = true }
+        }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) }
+    }
+
     // Network: asks NetworkManager every few seconds
     Group {
         id: net
@@ -61,6 +92,8 @@ Grid {
             }
         }
         Timer { interval: 8000; running: net.visible; repeat: true; onTriggered: nmcli.running = true }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "quick", "toggle"]) }
     }
 
     // Volume: scroll to change, click to mute
@@ -99,6 +132,8 @@ Grid {
             color: bat.charging ? Theme.done : bat.pct <= 0.12 ? Theme.needs : Theme.text
         }
         Label { text: Math.round(bat.pct * 100) + (root.vertical ? "" : "%") }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "quick", "toggle"]) }
     }
 
     Rectangle {

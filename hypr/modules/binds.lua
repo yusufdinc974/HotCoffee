@@ -58,6 +58,7 @@ hl.bind(mod .. " + C",         run(cli .. " cal toggle"),     { desc = "Calendar
 hl.bind(mod .. " + O",         run(cli .. " quest toggle"),   { desc = "Quest log" })
 hl.bind(mod .. " + comma",     run(cli .. " settings"),       { desc = "Settings" })
 hl.bind(mod .. " + N",         run(cli .. " notify toggle"),  { desc = "Notification centre" })
+hl.bind(mod .. " + I",         run(cli .. " quick toggle"),   { desc = "Quick settings: Wi-Fi, Bluetooth, sound, night light" })
 hl.bind(mod .. " + V",         run(cli .. " pip"),            { desc = "Cinema PiP: small pinned window in a corner" })
 hl.bind(mod .. " + SHIFT + V", run(cli .. " launcher clip"), { desc = "Clipboard history" })
 hl.bind(mod .. " + P",         run(cli .. " media playing"),  { desc = "Media: what is playing" })
