@@ -264,8 +264,8 @@ cd HotCoffee
 ```
 
 `./install.sh` is a short wizard. It first lists the packages the desktop uses
-and prints the one `pacman` command for whatever is missing (it never runs
-`sudo` or `pacman` itself), then asks, with an answer already picked for every
+and prints the one `pacman` command for whatever is missing (it does not
+install those itself), then asks, with an answer already picked for every
 question so Enter all the way works:
 
 | Step | What it sets |
@@ -276,7 +276,7 @@ question so Enter all the way works:
 | Theme | `theme`: the eight themes, light then dark, plus Auto from the wallpaper |
 | Bar | `bar.position`, `bar.shape`, with a small picture of each |
 | Agents | which of Claude Code and Codex to wire up (only those found on PATH), `game.enabled` (the game layer), `agents.approve`, `agents.sound` |
-| Apps | `apps.terminal`, `apps.files`, `apps.browser`, from what is installed |
+| Apps | `apps.terminal`, `apps.files`, `apps.browser`, from what is installed; then which extra apps to install (Spotify, VS Code, Discord...), see [Apps that wear the theme](#apps-that-wear-the-theme) |
 | Games | the launchers you use, kept under `setup.games` for now |
 | Wallpapers | download the theme's wallpapers now, or later with `hotcoffee wallpaper fetch` |
 
@@ -297,6 +297,7 @@ Without questions:
 ./install.sh --layout tr --variant f --theme sakura --bar-position left --bar-shape capsule
 ./install.sh --yes          # ask nothing: what is already set, else what this machine has
 ./install.sh --dry-run      # print what would be written and changed, touch nothing
+./install.sh --apps spotify,vscode,discord   # install these extra apps, ask nothing else
 hotcoffee setup --scale 1.25 --clock 12
 ```
 
@@ -316,6 +317,7 @@ file that is replaced or edited is first copied to
 | `~/.local/state/hotcoffee/` | generated files: `hypr.lua`, `kitty.conf`, `theme.json` |
 | `~/.local/share/hotcoffee/wallpapers/` | only if you choose to download wallpapers |
 | `~/.claude/settings.json`, `~/.codex/hooks.json` | only for the agents you tick: hooks are added and a `.bak-<date-time>` copy is kept beside the file |
+| the extra apps you tick | `sudo pacman -S --needed ...` runs in your terminal (pacman asks for your password); Vesktop goes to `~/.local/share/hotcoffee/apps/`, Spicetify to `~/.spicetify/` |
 
 `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_DATA_HOME` are respected.
 
@@ -685,6 +687,32 @@ Open apps pick up the colours when they start again. The files are
 `~/.config/qt6ct/`. A file of yours that was already there is kept next to
 it as `<name>.hotcoffee-backup`, and `uninstall.sh` puts it back.
 `hotcoffee set look.app_colours false` leaves your apps alone.
+
+### Apps that wear the theme
+
+The installer offers these as checkboxes (`hotcoffee apps list` shows them,
+`hotcoffee apps install spotify vscode` installs some later). Every one that
+is installed is recoloured whenever the theme changes, at the strength of
+Settings > Theme > Apps (`look.tint_apps`):
+
+| App | Installed from | How it follows the theme |
+| --- | --- | --- |
+| Spotify | `spotify-launcher`, plus Spicetify from its GitHub releases | live: a small Spicetify extension swaps the new colours in. Start Spotify once, then `hotcoffee apps setup spotify` |
+| VS Code | `code` (Code - OSS) | live: `workbench.colorCustomizations` in its `settings.json` |
+| Discord | Vesktop, from its GitHub releases (checked against GitHub's sha256) | live: `~/.config/vesktop/themes/hotcoffee.theme.css`, built on Midnight by refact0r |
+| Obsidian | `obsidian` | live: a CSS snippet in every vault, switched on for you |
+| Firefox | `firefox` | from its next start: `userChrome.css` in every profile |
+| Zathura (PDF) | `zathura`, `zathura-pdf-mupdf` | every new window; Ctrl + R recolours the page too |
+| mpv | `mpv` | every new window: OSD and controls |
+| btop | `btop` | from its next start |
+| cava | `cava` | live |
+| LibreOffice, OBS Studio | `libreoffice-fresh`, `obs-studio` | through the GTK and Qt colours above |
+| Steam | `steam` (needs multilib) | not themed: Steam draws its own look |
+
+`hotcoffee apps theme` recolours them by hand. Files of yours that have to
+change (VS Code's `settings.json`, `zathurarc`, `mpv.conf`, cava's config,
+`userChrome.css`) are copied once to `<name>.hotcoffee-backup`, only our keys
+or one include line are added, and `uninstall.sh` puts them back.
 
 ### Quick settings
 

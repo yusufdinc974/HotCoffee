@@ -606,6 +606,12 @@ def apply(reload=True, first=False):
             apptheme.apply(dict(soften(theme, tint(settings, "apps")), id=settings["theme"]), CONFIG_DIR.parent, desktop=in_hyprland())
         except OSError:
             pass
+        from hub import apps   # Spotify, VS Code, Discord, Obsidian, Firefox... whichever are installed
+        try:
+            apps.apply(dict(soften(theme, tint(settings, "apps")), id=settings["theme"]),
+                       apps.Places(config=CONFIG_DIR.parent, data=DATA_DIR.parent))
+        except OSError:
+            pass
     if reload:
         if in_hyprland() and shutil.which("hyprctl"):
             subprocess.run(["hyprctl", "reload"], capture_output=True)
@@ -711,6 +717,41 @@ def read_user_settings():
 def needs_apply(keys):
     """True when Hyprland or kitty has to re-read what was changed."""
     return any(key.split(".")[0] in ("look", "keyboard", "apps", "theme") for key in keys)
+
+
+
+def cmd_apps(args):
+    """The app catalogue: list, install, set up, recolour."""
+    from hub import apps
+    places = apps.Places(config=CONFIG_DIR.parent, data=DATA_DIR.parent)
+    ids = [i for i in (args.ids or []) if i]
+    unknown = [i for i in ids if i not in apps.BY_ID]
+    if unknown:
+        sys.exit(f"Unknown app: {', '.join(unknown)}. Known: {', '.join(apps.BY_ID)}")
+    if args.action == "list":
+        if args.json:
+            print(json.dumps([dict(a, installed=apps.installed(a, places)) for a in apps.CATALOGUE]))
+            return
+        for app in apps.CATALOGUE:
+            mark = "installed" if apps.installed(app, places) else "-"
+            print(f"  {app['id']:<12} {mark:<10} {app['name']}: {app['what']}  [{app['themed']}]")
+        return
+    if args.action == "install":
+        ok = apps.install(ids, places, dry=args.dry_run)
+        if "spotify" in ids and not args.dry_run:
+            apps.setup_spicetify(places)
+        if not args.dry_run:
+            apply(reload=False)
+        sys.exit(0 if ok else 1)
+    if args.action == "setup":     # one-time steps after an app's first start (Spicetify)
+        if not ids or "spotify" in ids:
+            apps.setup_spicetify(places)
+        apply(reload=False)
+        return
+    settings = load_settings()      # theme: recolour now
+    theme = soften(load_theme(settings["theme"]), tint(settings, "apps"))
+    for app_id, done in apps.apply(dict(theme, id=settings["theme"]), places, only=ids or None).items():
+        print(f"  {app_id:<10} {', '.join(done) or 'nothing to do'}")
 
 
 def cmd_set(args):
@@ -2226,6 +2267,12 @@ def main():
     sub.add_parser("version", help="name and version").set_defaults(func=cmd_version)
 
     sub.add_parser("apply", help="regenerate config from settings and reload").set_defaults(func=cmd_apply)
+    app = sub.add_parser("apps", help="common apps that wear the theme: list, install <ids>, setup spotify, theme")
+    app.add_argument("action", choices=["list", "install", "setup", "theme"])
+    app.add_argument("ids", nargs="*")
+    app.add_argument("--json", action="store_true")
+    app.add_argument("--dry-run", action="store_true")
+    app.set_defaults(func=cmd_apps)
     sub.add_parser("session-start", help="run once when the session starts").set_defaults(func=cmd_session_start)
 
     shot = sub.add_parser("shot", help="take a screenshot")

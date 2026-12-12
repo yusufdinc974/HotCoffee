@@ -7,7 +7,9 @@
     wizard.py deps                only the package check
 
 With no flags in a terminal it asks; with flags (or --yes) it asks nothing.
-Only the Python standard library is used, and nothing here ever runs sudo or pacman.
+Only the Python standard library is used. The only time it runs sudo pacman is
+for the extra apps you tick (Spotify, VS Code...), in your terminal, so pacman
+asks for your password itself.
 """
 import argparse
 import copy
@@ -651,6 +653,7 @@ class Wizard:
             else [a[0] for a in self.found_adapters]
         games = get_path(user, "setup.games")
         self.games = list(games) if isinstance(games, list) else [g[0] for g in GAMES if shutil.which(g[2])]
+        self.extras = []
         self.wallpapers = "later"
         self.deps = check_deps()
 
@@ -689,7 +692,8 @@ class Wizard:
         cup = [ui.fg(ui.accent, line) for line in CUP] if ui.arrows else []
         hello = "A few questions, each with a sensible answer already picked: Enter all the way works."
         if self.mode == "install":
-            hello2 = "Nothing system-wide is changed, no packages are installed, files you already have are backed up."
+            hello2 = ("Nothing system-wide is changed, files you already have are backed up; packages are installed "
+                      "only for the extra apps you tick.")
         else:
             hello2 = "Only what you answer here changes; everything else in your settings stays."
         body = cup + ([""] if cup else []) + [hello, hello2, ""] + self.deps_lines()
@@ -832,6 +836,19 @@ class Wizard:
         options = [Opt(n, n, "" if shutil.which(n) else "not installed") for n in names]
         self.a[key] = self.ui.choose(title, options, current, other="Other (type the command)")
 
+    def extra_apps(self):
+        self.at("Apps")
+        from hub import apps
+        places = apps.Places()
+        options = []
+        for app in apps.CATALOGUE:
+            have = apps.installed(app, places)
+            options.append(Opt(app["id"], app["name"], ("installed; " if have else "") + f"{app['what']}. Theme: {app['themed']}"))
+        self.extras = self.ui.choose("Which apps should be installed?", options, self.extras, multi=True,
+                                     subtitle="Each one wears the theme and changes with it. Packages come from pacman "
+                                              "(it asks for your password); Discord and Spicetify download to your home folder.",
+                                     eof_default=[])
+
     def game_launchers(self):
         self.at("Games")
         options = [Opt(g, label, "installed" if shutil.which(command) else "") for g, label, command in GAMES]
@@ -867,6 +884,7 @@ class Wizard:
             ("", f"game layer {on(a['game.enabled'])}, "
                  f"Allow/Deny {on(a['agents.approve'])}, chime {on(a['agents.sound'])}"),
             ("Apps", f"{a['apps.terminal']}, {a['apps.files']}, {a['apps.browser']}"),
+            ("", ("install " + ", ".join(self.extras)) if self.extras else "no extra apps"),
             ("Games", ", ".join(labels.get(g, g) for g in self.games) or "none"),
             ("Wallpapers", "download now" if self.wallpapers == "now" else "later"),
         ]
@@ -889,6 +907,7 @@ class Wizard:
                  lambda: self.app("apps.terminal", "Terminal"),
                  lambda: self.app("apps.files", "File manager"),
                  lambda: self.app("apps.browser", "Browser"),
+                 self.extra_apps,
                  self.game_launchers, self.wall, self.review]
         self.ui.sections = len(SECTIONS)
         i = 0
@@ -1083,10 +1102,14 @@ def cmd_install(args, rice, mode):
         flags.setdefault("keyboard.variant", "")
     if "theme" in flags and flags["theme"] not in rice.theme_ids():
         sys.exit(f"Unknown theme '{flags['theme']}'. Available: {', '.join(rice.theme_ids())}")
-    asking = not flags and not args.yes
+    asking = not flags and not args.yes and not args.apps
     detected = detect_layout() if ("keyboard.layout" not in flags) else ("", "")
     defaults = default_answers(user, rice.load_settings(), detected)
     records, adapters, wallpapers = {}, [], "later"
+    extras = [x.strip() for x in (args.apps or "").split(",") if x.strip()]
+    from hub import apps as catalogue
+    if any(x not in catalogue.BY_ID for x in extras):
+        sys.exit(f"Unknown app in --apps. Available: {', '.join(catalogue.BY_ID)}")
 
     if asking:
         wizard = Wizard(ui, rice, user, dict(defaults), mode)
@@ -1097,7 +1120,8 @@ def cmd_install(args, rice, mode):
             ui.say("Cancelled. Nothing was changed.")
             return 1
         answers, adapters, wallpapers = wizard.a, wizard.adapters, wizard.wallpapers
-        records = {"games": wizard.games, "adapters": adapters}
+        extras = wizard.extras
+        records = {"games": wizard.games, "adapters": adapters, "apps": extras}
     elif args.yes:
         answers = {**defaults, **flags}
     else:
@@ -1134,6 +1158,11 @@ def cmd_install(args, rice, mode):
     if wallpapers == "now":
         doer.run(cli + ["wallpaper", "fetch", answers["theme"]], "downloading wallpapers:",
                  f"would run: {RICE_ID} wallpaper fetch {answers['theme']}", quiet=False)
+    if extras:  # pacman asks for the password right here, in this terminal
+        doer.run(cli + ["apps", "install", *extras], "installing apps:",
+                 f"would run: {RICE_ID} apps install {' '.join(extras)}", quiet=False)
+        if dry:
+            subprocess.run(cli + ["apps", "install", *extras, "--dry-run"])
 
     if dry:
         say("Dry run: nothing was written or changed.")
@@ -1235,6 +1264,13 @@ def cmd_uninstall(args, rice):
             if not dry:
                 target.unlink()
 
+    # The app colours (VS Code, Discord, Obsidian, Spotify, Firefox, zathura, mpv, btop, cava)
+    from hub import apps as catalogue
+    if dry:
+        note("", "would take the app colours out and put backed-up app configs back")
+    else:
+        catalogue.undo(catalogue.Places(config=paths.config), say=lambda text: say(text))
+
     if args.purge:
         for target in (paths.settings, paths.manifest, paths.state, paths.data / "wallpapers"):
             if target.exists():
@@ -1292,6 +1328,7 @@ def main(argv=None):
         p.add_argument("--bar-shape", choices=[x[0] for x in SHAPES])
         p.add_argument("--scale", help="screen scale: fit, auto or a number such as 1.25")
         p.add_argument("--clock", choices=["24", "12"], help="24-hour or 12-hour clock")
+        p.add_argument("--apps", help="extra apps to install, e.g. spotify,vscode,discord (see: hotcoffee apps list)")
         p.add_argument("-y", "--yes", action="store_true", help="ask nothing; take what is already set or detected")
         p.add_argument("--dry-run", action="store_true", help="print what would be written and changed; touch nothing")
     p = sub.add_parser("uninstall", prog="./uninstall.sh", description=f"Remove what install.sh set up for {RICE_NAME}.")
