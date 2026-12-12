@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // One line of free text. Enter (or clicking elsewhere) saves it.
 Rectangle {
@@ -23,6 +24,7 @@ Rectangle {
         color: Theme.text
         selectionColor: Theme.ink; selectedTextColor: Theme.paper
         selectByMouse: true
+        activeFocusOnTab: true
         // Follows the file, except while you are typing.
         Binding on text { value: field.value; when: !input.activeFocus }
         onEditingFinished: if (text.trim() !== field.value) field.edited(text.trim())
@@ -37,4 +39,5 @@ Rectangle {
         color: Theme.muted
     }
     HoverHandler { cursorShape: Qt.IBeamCursor }
+    FocusRing { target: input; x: -gap - 16; width: field.width + gap * 2 }
 }

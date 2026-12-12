@@ -540,7 +540,10 @@ there). From a terminal: `hotcoffee note add "ask about the deadline"`.
 ## Settings
 
 Super + , opens the settings window: theme and wallpaper, the bar, the agents,
-windows (gaps, border, corners, blur, animations) and the keyboard layout.
+windows (gaps, border, corners, opacity, shadow, blur, animations, the terminal),
+the system (when the screen dims and sleeps, battery warnings, night light,
+pop-ups, wallpaper shuffle, weather) and the keyboard layout. Windows start with
+no gaps, so they use the whole screen.
 Each page has a "Reset this page" button that brings its defaults back.
 
 The window is only a friendly face for one file,
@@ -561,6 +564,11 @@ hotcoffee settings windows             # open it on a page
 | `bar.position`, `bar.shape` | where the bar sits and its shape (see Bar layouts) |
 | `bar.height`, `bar.margin`, `bar.radius`, `bar.workspaces`, `bar.clock24h` | the chips and the island |
 | `look.scale` (`fit`, `auto` or a number such as `1.25`), `look.gaps_in`, `look.gaps_out`, `look.border`, `look.rounding`, `look.blur`, `look.animations` | windows |
+| `look.opacity`, `look.opacity_inactive` (percent), `look.shadow` | how solid the focused and other windows are, the hard shadow |
+| `look.terminal_opacity` (percent), `look.terminal_padding` | the terminal's background and the space around its text |
+| `idle.dim`, `idle.off`, `idle.suspend` (seconds, 0 never), `idle.suspendOnAC` | when the screen dims, turns off and the laptop sleeps |
+| `power.batteryLow`, `power.batteryCritical`, `night.temperature`, `notifications.timeout` | warnings, night light warmth, pop-up seconds |
+| `wallpaper.shuffle_minutes`, `weather.city`, `bar.tray`, `bar.system`, `media.artColours`, `games.gameMode` | everything else on the System and Bar pages |
 | `keyboard.layout`, `keyboard.variant` | the keyboard |
 
 ### Bar layouts

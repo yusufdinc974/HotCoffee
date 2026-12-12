@@ -20,7 +20,7 @@ PanelWindow {
 
     property bool shown: false
     property string page: "theme"
-    readonly property var pages: [themePage, barPage, agentsPage, windowsPage, keyboardPage, aboutPage]
+    readonly property var pages: [themePage, barPage, agentsPage, windowsPage, systemPage, keyboardPage, aboutPage]
     readonly property var current: pages.find(p => p.name === page) ?? themePage
 
     function go(name) { if (pages.some(p => p.name === name)) page = name }
@@ -68,8 +68,8 @@ PanelWindow {
 
         focus: true
         Keys.onEscapePressed: win.shown = false
-        Keys.onUpPressed: event => { if (card.activeFocus) win.step(-1); else event.accepted = false }
-        Keys.onDownPressed: event => { if (card.activeFocus) win.step(1); else event.accepted = false }
+        Keys.onUpPressed: event => { if (card.activeFocus) { win.step(-1); navRep.itemAt(win.pages.indexOf(win.current)).forceActiveFocus() } else event.accepted = false }
+        Keys.onDownPressed: event => { if (card.activeFocus) { win.step(1); navRep.itemAt(win.pages.indexOf(win.current)).forceActiveFocus() } else event.accepted = false }
         onTabKey: by => win.step(by)
         // A click on the card must not close the window; it also leaves a text field.
         MouseArea { anchors.fill: parent; onPressed: card.forceActiveFocus() }
@@ -182,6 +182,7 @@ PanelWindow {
                 BarPage      { id: barPage;      active: win.current === barPage }
                 AgentsPage   { id: agentsPage;   active: win.current === agentsPage }
                 WindowsPage  { id: windowsPage;  active: win.current === windowsPage }
+                SystemPage   { id: systemPage;   active: win.current === systemPage }
                 KeyboardPage { id: keyboardPage; active: win.current === keyboardPage }
                 AboutPage    { id: aboutPage;    active: win.current === aboutPage }
             }

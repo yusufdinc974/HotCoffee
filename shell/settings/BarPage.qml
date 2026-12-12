@@ -8,13 +8,15 @@ Page {
     name: "bar"; icon: ""
     title: "Bar"
     blurb: "Where the bar sits, its shape, and the island in the middle of it."
-    keys: ["bar.position", "bar.shape", "bar.height", "bar.margin", "bar.radius", "bar.workspaces", "bar.clock24h"]
+    keys: ["bar.position", "bar.shape", "bar.height", "bar.margin", "bar.radius", "bar.workspaces", "bar.clock24h", "bar.tray", "bar.system"]
 
     readonly property int barHeight: Prefs.get("bar.height", 34)
     readonly property int barMargin: Prefs.get("bar.margin", 8)
     readonly property int barRadius: Prefs.get("bar.radius", 17)
     readonly property int dots: Prefs.get("bar.workspaces", 9)
     readonly property bool clock24h: Prefs.get("bar.clock24h", true)
+    readonly property bool tray: Prefs.get("bar.tray", true)
+    readonly property bool system: Prefs.get("bar.system", false)
     readonly property string position: Prefs.get("bar.position", "top")
     readonly property string shape: Prefs.get("bar.shape", "island")
     readonly property var shapeHints: ({
@@ -158,8 +160,18 @@ Page {
         SettingRow {
             title: "24-hour clock"
             hint: "16:05 instead of 4:05 PM."
-            line: false
             Toggle { on: page.clock24h; onToggled: v => Prefs.set("bar.clock24h", v) }
+        }
+        SettingRow {
+            title: "App icons"
+            hint: "Apps that sit in the tray, like Steam or Discord."
+            Toggle { on: page.tray; onToggled: v => Prefs.set("bar.tray", v) }
+        }
+        SettingRow {
+            title: "CPU, memory and temperature"
+            hint: "Small live numbers next to the clock."
+            line: false
+            Toggle { on: page.system; onToggled: v => Prefs.set("bar.system", v) }
         }
     }
 }

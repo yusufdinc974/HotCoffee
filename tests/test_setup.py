@@ -239,3 +239,31 @@ class InstallTest(Sandbox):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LookTest(Sandbox):
+    """Gaps, opacity and the terminal: what Settings > Windows writes reaches Hyprland and kitty."""
+
+    def test_no_gaps_by_default(self):
+        look = self.rice.load_settings()["look"]
+        self.assertEqual((look["gaps_in"], look["gaps_out"]), (0, 0))
+
+    def test_percent_is_clamped(self):
+        self.assertEqual(self.rice.percent(85), 0.85)
+        self.assertEqual(self.rice.percent(300), 1.0)
+        self.assertEqual(self.rice.percent(0), 0.1)
+        self.assertEqual(self.rice.percent("x"), 1.0)
+
+    def test_modes_keep_opacity_and_shadow(self):
+        look = dict(self.rice.load_settings()["look"], opacity=90, opacity_inactive=70, shadow=False)
+        normal = self.rice.mode_look("normal", look)["decoration"]
+        self.assertEqual((normal["active_opacity"], normal["inactive_opacity"]), (0.9, 0.7))
+        self.assertFalse(normal["shadow"]["enabled"])
+
+    def test_terminal_opacity_and_padding(self):
+        theme = self.rice.load_theme("lavender")
+        self.rice.STATE_DIR.mkdir(parents=True, exist_ok=True)
+        self.rice.write_kitty(theme, {"terminal_opacity": 80, "terminal_padding": 4})
+        text = (self.rice.STATE_DIR / "kitty.conf").read_text()
+        self.assertIn("background_opacity 0.8", text)
+        self.assertIn("window_padding_width 4", text)

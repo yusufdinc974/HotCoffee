@@ -7,10 +7,16 @@ Page {
     name: "windows"; icon: ""
     title: "Windows"
     blurb: "Space, borders and motion of your windows. The desktop reloads a moment after you let go."
-    keys: ["look.scale", "look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.blur", "look.animations"]
+    keys: ["look.scale", "look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.opacity", "look.opacity_inactive",
+           "look.shadow", "look.blur", "look.animations", "look.terminal_opacity", "look.terminal_padding"]
 
-    readonly property int gapsIn: Prefs.get("look.gaps_in", 5)
-    readonly property int gapsOut: Prefs.get("look.gaps_out", 12)
+    readonly property int gapsIn: Prefs.get("look.gaps_in", 0)
+    readonly property int gapsOut: Prefs.get("look.gaps_out", 0)
+    readonly property int winOpacity: Prefs.get("look.opacity", 100)
+    readonly property int opacityInactive: Prefs.get("look.opacity_inactive", 100)
+    readonly property bool shadow: Prefs.get("look.shadow", true)
+    readonly property int termOpacity: Prefs.get("look.terminal_opacity", 100)
+    readonly property int termPadding: Prefs.get("look.terminal_padding", 12)
     readonly property int border: Prefs.get("look.border", 2)
     readonly property int rounding: Prefs.get("look.rounding", 14)
     readonly property bool blur: Prefs.get("look.blur", true)
@@ -27,6 +33,7 @@ Page {
 
         component MiniWindow: Rectangle {
             property bool focused: false
+            opacity: (focused ? page.winOpacity : page.opacityInactive) / 100
             readonly property real inner: scene.width - 2 * page.gapsOut
             y: page.gapsOut
             height: scene.height - 2 * page.gapsOut
@@ -72,12 +79,12 @@ Page {
     Section {
         SettingRow {
             title: "Gap between windows"
-            hint: "Space left between two windows that sit side by side."
+            hint: "Space left between two windows that sit side by side. 0 uses all the screen."
             Slider { from: 0; to: 15; value: page.gapsIn; onMoved: v => Prefs.set("look.gaps_in", v) }
         }
         SettingRow {
             title: "Gap to the screen edge"
-            hint: "Space between the windows and the edge of the screen."
+            hint: "Space between the windows and the edge of the screen. 0 uses all the screen."
             Slider { from: 0; to: 40; value: page.gapsOut; onMoved: v => Prefs.set("look.gaps_out", v) }
         }
         SettingRow {
@@ -89,6 +96,21 @@ Page {
             title: "Corner roundness"
             hint: "0 gives square windows."
             Slider { from: 0; to: 30; value: page.rounding; onMoved: v => Prefs.set("look.rounding", v) }
+        }
+        SettingRow {
+            title: "Focused window opacity"
+            hint: "How solid the window you work in is. 100 is fully solid."
+            Slider { from: 30; to: 100; suffix: " %"; value: page.winOpacity; onMoved: v => Prefs.set("look.opacity", v) }
+        }
+        SettingRow {
+            title: "Other windows opacity"
+            hint: "The windows you are not using. Lower lets the wallpaper through."
+            Slider { from: 30; to: 100; suffix: " %"; value: page.opacityInactive; onMoved: v => Prefs.set("look.opacity_inactive", v) }
+        }
+        SettingRow {
+            title: "Hard shadow"
+            hint: "The ink shadow at the bottom right of each window."
+            Toggle { on: page.shadow; onToggled: v => Prefs.set("look.shadow", v) }
         }
         SettingRow {
             title: "Blur"
@@ -104,6 +126,20 @@ Page {
     }
 
     // A mode changes gaps, dimming, the bar and notifications together (Super + M, Super + F1...F6)
+    Section {
+        SettingRow {
+            title: "Terminal background opacity"
+            hint: "Only the terminal's background: the text stays solid."
+            Slider { from: 30; to: 100; suffix: " %"; value: page.termOpacity; onMoved: v => Prefs.set("look.terminal_opacity", v) }
+        }
+        SettingRow {
+            title: "Terminal padding"
+            hint: "Space between the terminal's text and its border."
+            line: false
+            Slider { from: 0; to: 30; value: page.termPadding; onMoved: v => Prefs.set("look.terminal_padding", v) }
+        }
+    }
+
     Section {
         SettingRow {
             title: "Mode"

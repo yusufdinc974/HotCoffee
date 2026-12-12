@@ -19,10 +19,10 @@ hl.config({
 
     decoration = {
         rounding       = look.rounding,
-        active_opacity   = 1.0,
-        inactive_opacity = 1.0,
+        active_opacity   = (look.opacity or 100) / 100,          -- Settings > Windows, in percent
+        inactive_opacity = (look.opacity_inactive or 100) / 100,
         shadow = {
-            enabled      = true,
+            enabled      = look.shadow ~= false,
             range        = 1,
             render_power = 1,
             sharp        = true,
