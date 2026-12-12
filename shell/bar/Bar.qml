@@ -98,8 +98,7 @@ PanelWindow {
         readonly property real along: BarLayout.plated ? plate.from + plate.len - bar.pad - len : bar.edge - len - bar.inset
         x: bar.v ? bar.across : along
         y: bar.v ? along : bar.across
-        rows: bar.v ? -1 : 1
-        columns: bar.v ? 1 : -1
+        columns: bar.v ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
         spacing: 6
 
         Chip {

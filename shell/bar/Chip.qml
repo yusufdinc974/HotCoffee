@@ -22,8 +22,7 @@ Box {
     Grid {
         id: row
         anchors.centerIn: parent
-        rows: chip.vertical ? -1 : 1
-        columns: chip.vertical ? 1 : -1
+        columns: chip.vertical ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
         spacing: 12
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter

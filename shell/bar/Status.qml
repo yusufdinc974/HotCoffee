@@ -16,15 +16,13 @@ Grid {
     function has(part) { return parts.includes(part) }
     readonly property bool shown: has("net") || has("vol") || has("clock") || bat.visible || kbd.visible || sys.visible || weather.visible   // false: nothing to draw
 
-    rows: vertical ? -1 : 1
-    columns: vertical ? 1 : -1
+    columns: vertical ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
     spacing: vertical ? 10 : 14
     horizontalItemAlignment: Grid.AlignHCenter
     verticalItemAlignment: Grid.AlignVCenter
 
     component Group: Grid {
-        rows: root.vertical ? -1 : 1
-        columns: root.vertical ? 1 : -1
+        columns: root.vertical ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
         spacing: root.vertical ? 0 : 6
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter

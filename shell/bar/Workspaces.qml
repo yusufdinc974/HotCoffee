@@ -7,8 +7,7 @@ import qs.services
 Grid {
     id: root
     property bool vertical: BarLayout.vertical
-    rows: vertical ? -1 : 1
-    columns: vertical ? 1 : -1
+    columns: vertical ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
     spacing: 2
 
     Repeater {

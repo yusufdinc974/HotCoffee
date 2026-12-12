@@ -7,8 +7,7 @@ import qs.services
 Grid {
     id: lv
     readonly property bool vertical: BarLayout.vertical
-    rows: vertical ? -1 : 1
-    columns: vertical ? 1 : -1
+    columns: vertical ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
     spacing: 7
     horizontalItemAlignment: Grid.AlignHCenter
     verticalItemAlignment: Grid.AlignVCenter
