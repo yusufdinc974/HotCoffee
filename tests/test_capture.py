@@ -38,6 +38,8 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(names["grinning face"], "\U0001F600")
         self.assertTrue(all(len(c) == 1 for c in names.values()))
         self.assertFalse(any("skin tone" in n for n in names))
+        coffee = [n for n in names if "coffee" in n]   # everyday words find what Unicode names miss
+        self.assertEqual(names[coffee[0]], "\u2615")
 
     def test_not_recording_without_a_file(self):
         self.assertFalse(capture.record_state(Path(tempfile.mkdtemp()))["on"])

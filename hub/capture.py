@@ -122,8 +122,29 @@ EMOJI_RANGES = [(0x1F300, 0x1F5FF), (0x1F600, 0x1F64F), (0x1F680, 0x1F6FF), (0x1
 SKIP_WORDS = ("TAG ", "VARIATION", "SKIN TONE", "REGIONAL INDICATOR", "COMBINING")
 
 
+# Everyday words Unicode names leave out: searching "coffee" should find the hot beverage.
+EMOJI_WORDS = {
+    "☕": "coffee tea", "🍵": "tea matcha", "🧋": "boba bubble tea", "😂": "lol laugh", "🤣": "lol laugh rofl",
+    "😊": "happy", "🙂": "happy ok", "😢": "sad cry", "😭": "sad cry sob", "😡": "angry mad", "🤔": "think hmm",
+    "😴": "sleep tired", "🥱": "tired bored", "😍": "love heart eyes", "🥰": "love", "😘": "kiss love",
+    "😎": "cool", "🤯": "mind blown", "😱": "scared scream", "🙄": "eye roll", "😅": "phew nervous",
+    "👍": "yes ok like good", "👎": "no dislike bad", "👏": "clap bravo", "🙏": "please thanks pray",
+    "💪": "strong muscle", "👋": "hi hello bye wave", "🎉": "party celebrate tada", "🥳": "party birthday",
+    "🔥": "fire lit hot", "✨": "sparkle magic shiny", "💯": "hundred perfect", "✅": "done check yes",
+    "❌": "no wrong cross", "⚠": "warning", "🐛": "bug", "🚀": "launch ship rocket", "💡": "idea",
+    "📌": "pin", "📝": "note memo write", "🔒": "lock secure", "🔑": "key password",
+    "📅": "calendar date", "🗓": "calendar", "💻": "laptop computer code", "🖥": "computer desktop",
+    "🐱": "cat", "🐈": "cat", "🐶": "dog", "🐕": "dog", "🍕": "pizza food", "🍔": "burger food",
+    "🍺": "beer drink", "🍷": "wine drink", "🎂": "cake birthday", "🌧": "rain weather", "☀": "sun weather",
+    "🌙": "moon night", "❤": "heart love red", "💔": "heartbreak sad", "💀": "dead lol",
+    "👀": "eyes look watching", "🤝": "deal handshake", "🫠": "melting", "🎮": "game controller gaming",
+    "🎵": "music note", "🎧": "music headphones", "📷": "camera photo", "✈": "plane travel flight",
+}
+
+
 def emoji_list():
-    """Every single-character emoji Python knows, with its name in small letters."""
+    """Every single-character emoji Python knows, with its name in small letters
+    (plus everyday words for the common ones)."""
     out = []
     for lo, hi in EMOJI_RANGES:
         for cp in range(lo, hi + 1):
@@ -131,7 +152,8 @@ def emoji_list():
             name = unicodedata.name(ch, "")
             if not name or unicodedata.category(ch) != "So" or any(w in name for w in SKIP_WORDS):
                 continue
-            out.append({"c": ch, "n": name.lower()})
+            extra = EMOJI_WORDS.get(ch)
+            out.append({"c": ch, "n": name.lower() + (f" ({', '.join(extra.split())})" if extra else "")})
     return out
 
 

@@ -1240,8 +1240,9 @@ def cmd_record(args):
 
 def cmd_emoji(args):
     from hub import capture
-    cache = STATE_DIR / "emoji.json"
+    cache = STATE_DIR / "emoji.v2.json"                   # v2: with everyday words
     if not cache.exists():
+        (STATE_DIR / "emoji.json").unlink(missing_ok=True)
         STATE_DIR.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(capture.emoji_list(), ensure_ascii=False))
     print(cache.read_text())
