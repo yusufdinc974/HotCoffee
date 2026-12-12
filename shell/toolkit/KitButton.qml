@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // A pill button with an optional little icon.
 Rectangle {
@@ -38,5 +39,8 @@ Rectangle {
         }
     }
     HoverHandler { id: hover; cursorShape: button.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
+    activeFocusOnTab: true
+    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { if (button.enabled) button.pressed(); event.accepted = true } }
+    FocusRing {}
     TapHandler { enabled: button.enabled; onTapped: button.pressed() }
 }

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // An on/off switch.
 Rectangle {
@@ -21,6 +22,16 @@ Rectangle {
         border.width: Theme.line; border.color: Theme.ink
         Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
     }
+    activeFocusOnTab: true
+    Keys.onPressed: event => {
+        const k = event.key
+        if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) toggle.toggled(!toggle.on)
+        else if (k === Qt.Key_Left && toggle.on) toggle.toggled(false)
+        else if (k === Qt.Key_Right && !toggle.on) toggle.toggled(true)
+        else return
+        event.accepted = true
+    }
+    FocusRing {}
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: toggle.toggled(!toggle.on) }
 }

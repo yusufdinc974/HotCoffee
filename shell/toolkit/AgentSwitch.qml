@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // "Claude [on]" / "Codex [off]": one agent's switch for one item. It is dimmed
 // when that agent has no such thing, or has no way to switch it.
@@ -41,5 +42,8 @@ Item {
         }
     }
     HoverHandler { cursorShape: sw.usable ? Qt.PointingHandCursor : Qt.ArrowCursor }
+    activeFocusOnTab: true
+    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { if (sw.usable) sw.flipped(!sw.side.on); event.accepted = true } }
+    FocusRing {}
     TapHandler { enabled: sw.usable; onTapped: sw.flipped(!sw.side.on) }
 }

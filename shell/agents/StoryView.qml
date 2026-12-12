@@ -202,6 +202,9 @@ Rectangle {
             font.family: Theme.uiFont; font.pixelSize: 13
             color: more.hovered ? Theme.text : Theme.muted
             HoverHandler { id: more; cursorShape: Qt.PointingHandCursor }
+            activeFocusOnTab: true
+            Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { root.everything = !root.everything; event.accepted = true } }
+            FocusRing {}
             TapHandler { onTapped: root.everything = !root.everything }
         }
     }

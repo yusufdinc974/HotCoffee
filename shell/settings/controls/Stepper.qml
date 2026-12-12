@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // A small number with minus and plus buttons.
 Rectangle {
@@ -12,6 +13,16 @@ Rectangle {
     implicitHeight: 34; implicitWidth: 116
     color: Theme.paper
     border.width: Theme.line; border.color: Theme.ink
+
+    activeFocusOnTab: true
+    Keys.onPressed: event => {
+        const k = event.key
+        if ((k === Qt.Key_Left || k === Qt.Key_Down || k === Qt.Key_Minus) && value > from) moved(value - 1)
+        else if ((k === Qt.Key_Right || k === Qt.Key_Up || k === Qt.Key_Plus || k === Qt.Key_Equal) && value < to) moved(value + 1)
+        else return
+        event.accepted = true
+    }
+    FocusRing {}
 
     component Knob: Rectangle {
         id: knob

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.retro
 
 // One quest: a box to tick, the words, what it is worth, and a way to drop it.
 // Agent quests have a coloured lamp instead of a box: they finish themselves.
@@ -24,6 +25,9 @@ RowLayout {
         border.width: Theme.line; border.color: Theme.ink
         Text { visible: row.done; anchors.centerIn: parent; text: "x"; font.family: Theme.monoFont; font.pixelSize: 10; color: Theme.paper }
         HoverHandler { id: tickHover; enabled: !row.agent && !row.done; cursorShape: Qt.PointingHandCursor }
+        activeFocusOnTab: true
+        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { if (!row.agent && !row.done) row.ticked(); event.accepted = true } }
+        FocusRing {}
         TapHandler { enabled: !row.agent && !row.done; onTapped: row.ticked() }
     }
     Text {
@@ -31,6 +35,9 @@ RowLayout {
         text: row.text
         font.underline: linkHover.hovered
         HoverHandler { id: linkHover; enabled: row.link !== ""; cursorShape: Qt.PointingHandCursor }
+        activeFocusOnTab: true
+        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { if (row.link !== "") Qt.openUrlExternally(row.link); event.accepted = true } }
+        FocusRing {}
         TapHandler { enabled: row.link !== ""; onTapped: Qt.openUrlExternally(row.link) }
         elide: Text.ElideRight
         font.family: Theme.uiFont; font.pixelSize: 12; font.strikeout: row.done
@@ -44,6 +51,9 @@ RowLayout {
         font.family: Theme.monoFont; font.pixelSize: 13
         color: dropHover.hovered ? Theme.needs : Theme.muted
         HoverHandler { id: dropHover; cursorShape: Qt.PointingHandCursor }
+        activeFocusOnTab: true
+        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { row.dropped(); event.accepted = true } }
+        FocusRing {}
         TapHandler { onTapped: row.dropped() }
     }
 }

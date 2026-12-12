@@ -377,6 +377,9 @@ FloatingWindow {
                                         }
                                     }
                                     HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
+                                    activeFocusOnTab: true
+                                    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Media.chosen = row.modelData.dbusName; event.accepted = true } }
+                                    FocusRing {}
                                     TapHandler { onTapped: Media.chosen = row.modelData.dbusName }
                                 }
                             }
@@ -556,6 +559,9 @@ FloatingWindow {
                                 }
                             }
                             HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
+                            activeFocusOnTab: true
+                            Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Games.launch(tile.game); event.accepted = true } }
+                            FocusRing {}
                             TapHandler { id: tileTap; onTapped: Games.launch(tile.game) }
                         }
                         Text {
@@ -664,6 +670,9 @@ FloatingWindow {
             color: chip.on ? Theme.paper : Theme.ink
         }
         HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
+        activeFocusOnTab: true
+        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Games.filter = chip.key; event.accepted = true } }
+        FocusRing {}
         TapHandler { onTapped: Games.filter = chip.key }
     }
 

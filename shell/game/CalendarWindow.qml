@@ -118,6 +118,9 @@ FloatingWindow {
                                         }
                                     }
                                     HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                    activeFocusOnTab: true
+                                    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { cal.picked = cell.modelData.iso; event.accepted = true } }
+                                    FocusRing {}
                                     TapHandler { onTapped: cal.picked = cell.modelData.iso }
                                 }
                             }
@@ -164,6 +167,9 @@ FloatingWindow {
                                 text: "×"; font.family: Theme.monoFont; font.pixelSize: 14
                                 color: delHover.hovered ? Theme.needs : Theme.ink
                                 HoverHandler { id: delHover; cursorShape: Qt.PointingHandCursor }
+                                activeFocusOnTab: true
+                                Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Calendar.remove(ev.modelData.uid); event.accepted = true } }
+                                FocusRing {}
                                 TapHandler { onTapped: Calendar.remove(ev.modelData.uid) }
                             }
                         }

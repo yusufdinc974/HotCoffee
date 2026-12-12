@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // A push button in the retro look: square, ink outline, a small hard shadow
 // that it sinks into when pressed. `primary` fills it with `tint`.
@@ -29,6 +30,11 @@ Item {
             color: button.primary && Theme.dark ? Theme.paper : Theme.ink
         }
     }
+    activeFocusOnTab: true
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { button.pressed(); event.accepted = true }
+    }
+    FocusRing {}
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     TapHandler { id: tap; onTapped: button.pressed() }
 }

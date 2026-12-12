@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.retro
 
 // One thing an agent can use: what kind, its name, a line about it, where it
 // counts, and a switch per agent.
@@ -17,6 +18,9 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: 160 } }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+    activeFocusOnTab: true
+    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Kit.selected = row.chosen ? "" : row.item.id; event.accepted = true } }
+    FocusRing {}
     TapHandler { onTapped: Kit.selected = row.chosen ? "" : row.item.id }
 
     RowLayout {

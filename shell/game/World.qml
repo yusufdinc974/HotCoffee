@@ -10,6 +10,9 @@ Box {
     property var repo
     implicitHeight: inner.implicitHeight + 20
     HoverHandler { cursorShape: Qt.PointingHandCursor }
+    activeFocusOnTab: true
+    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { GitHub.open(w.repo.url); event.accepted = true } }
+    FocusRing {}
     TapHandler { onTapped: GitHub.open(w.repo.url) }
 
     ColumnLayout {

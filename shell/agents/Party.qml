@@ -169,6 +169,9 @@ FloatingWindow {
                     font.family: Theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold; color: Theme.ink
                     font.underline: newHover.hovered
                     HoverHandler { id: newHover; cursorShape: Qt.PointingHandCursor }
+                    activeFocusOnTab: true
+                    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { party.newAgent(); event.accepted = true } }
+                    FocusRing {}
                     TapHandler { onTapped: party.newAgent() }
                 }
                 Text {

@@ -13,12 +13,33 @@ Box {
     property int tab: 0                   // the one that is picked
     property int padding: 10
     property bool closable: true
+    property bool escCloses: true          // false: the window handles Esc itself
     property bool framed: true            // false inside a real window: Hyprland draws its outline and shadow
     signal closed()
     signal tabPicked(int index)
+    signal tabKey(int by)                 // Ctrl + Tab in a window with its own pages (no tab row)
     signal titleDragged()                 // a press on the title bar: a real window starts moving
     default property alias content: body.data
     readonly property int titleHeight: 22
+
+    // Keys for every window: Ctrl + Tab (or Ctrl + PgDn) to the next tab, Ctrl + Shift + Tab
+    // (or Ctrl + PgUp) back, Esc closes. Tab moves between the controls inside.
+    focus: true
+    function pickTab(i) {
+        if (tabs.length === 0) return
+        tab = (i + tabs.length) % tabs.length
+        tabPicked(tab)
+    }
+    Keys.onPressed: event => {
+        const ctrl = event.modifiers & Qt.ControlModifier
+        const next = ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_PageDown)
+        const back = ctrl && (event.key === Qt.Key_Backtab || event.key === Qt.Key_PageUp)
+        if ((next || back) && tabs.length > 0) pickTab(tab + (next ? 1 : -1))
+        else if (next || back) tabKey(next ? 1 : -1)
+        else if (event.key === Qt.Key_Escape && closable && escCloses) closed()
+        else return
+        event.accepted = true
+    }
 
     fill: Theme.fill(0)
     outline: framed ? Theme.line : 0

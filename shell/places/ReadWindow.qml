@@ -91,6 +91,9 @@ FloatingWindow {
                                 font.family: Theme.uiFont; font.pixelSize: 12
                                 color: parent.on ? Theme.paper : Theme.ink
                             }
+                            activeFocusOnTab: true
+                            Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { win.kind = modelData; event.accepted = true } }
+                            FocusRing {}
                             TapHandler { onTapped: win.kind = parent.modelData }
                         }
                     }
@@ -149,6 +152,9 @@ FloatingWindow {
                                 Text { id: tagText; anchors.centerIn: parent; text: row.modelData.kind; font.family: Theme.uiFont; font.pixelSize: 10; color: Theme.ink }
                             }
                             HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                            activeFocusOnTab: true
+                            Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Quickshell.execDetached([Theme.riceId, "read", "start", row.modelData.path]); event.accepted = true } }
+                            FocusRing {}
                             TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "read", "start", row.modelData.path]) }
                         }
                     }

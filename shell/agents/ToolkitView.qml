@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.retro
 import qs.settings.controls
 import qs.toolkit
 
@@ -109,6 +110,9 @@ Rectangle {
                             }
                         }
                         HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
+                        activeFocusOnTab: true
+                        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Kit.pick(chip.modelData.path); event.accepted = true } }
+                        FocusRing {}
                         TapHandler { onTapped: Kit.pick(chip.modelData.path) }
                     }
                 }
@@ -177,6 +181,9 @@ Rectangle {
                                 }
                             }
                             HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
+                            activeFocusOnTab: true
+                            Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Kit.filter = pill.modelData.id; event.accepted = true } }
+                            FocusRing {}
                             TapHandler { onTapped: Kit.filter = pill.modelData.id }
                         }
                     }

@@ -14,6 +14,9 @@ Box {
     implicitHeight: inner.implicitHeight + 24
 
     HoverHandler { cursorShape: card.s.virtual ? Qt.ArrowCursor : Qt.PointingHandCursor }
+    activeFocusOnTab: true
+    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { if (!card.s.virtual) card.opened(card.s.key); event.accepted = true } }
+    FocusRing {}
     TapHandler { enabled: !card.s.virtual; onTapped: card.opened(card.s.key) }
 
     ColumnLayout {
@@ -86,6 +89,9 @@ Box {
                         state_: modelData.state
                         label: modelData.helper ? modelData.typeName : "thread " + (index + 1)
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        activeFocusOnTab: true
+                        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { card.opened(modelData.helper ? modelData.parentKey : modelData.key); event.accepted = true } }
+                        FocusRing {}
                         TapHandler { onTapped: card.opened(modelData.helper ? modelData.parentKey : modelData.key) }
                     }
                 }

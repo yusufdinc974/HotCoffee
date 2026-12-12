@@ -99,8 +99,8 @@ PanelWindow {
         Keys.onPressed: event => {
             const k = event.key
             if (k === Qt.Key_Escape) win.close()
-            else if (k === Qt.Key_Right || k === Qt.Key_Tab || k === Qt.Key_L) win.move(1)
-            else if (k === Qt.Key_Left || k === Qt.Key_Backtab || k === Qt.Key_H) win.move(-1)
+            else if (k === Qt.Key_Right || k === Qt.Key_L) win.move(1)
+            else if (k === Qt.Key_Left || k === Qt.Key_H) win.move(-1)
             else if (k === Qt.Key_Home) win.sel = 0
             else if (k === Qt.Key_End) win.sel = Math.max(0, win.items.length - 1)
             else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) win.use()
@@ -328,6 +328,11 @@ PanelWindow {
                                 color: parent.parent.on ? Theme.paper : Theme.ink
                             }
                         }
+                        activeFocusOnTab: true
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { win.setBar(modelData.tone); event.accepted = true }
+                        }
+                        FocusRing {}
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: { win.setBar(parent.modelData.tone); keys.forceActiveFocus() } }
                     }

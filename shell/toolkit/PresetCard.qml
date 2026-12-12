@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.retro
 
 // A named bundle: which servers, skills and instructions it brings.
 Rectangle {
@@ -19,6 +20,9 @@ Rectangle {
     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+    activeFocusOnTab: true
+    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Kit.presetOpen = card.open ? "" : card.preset.id; event.accepted = true } }
+    FocusRing {}
     TapHandler { onTapped: Kit.presetOpen = card.open ? "" : card.preset.id }
 
     ColumnLayout {

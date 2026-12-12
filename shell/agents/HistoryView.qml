@@ -93,6 +93,9 @@ Rectangle {
                     font.family: Theme.iconFont; font.pixelSize: 12
                     color: Theme.muted
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    activeFocusOnTab: true
+                    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Agents.historyQuery = ""; input.text = ""; event.accepted = true } }
+                    FocusRing {}
                     TapHandler { onTapped: { Agents.historyQuery = ""; input.text = "" } }
                 }
                 HoverHandler { cursorShape: Qt.IBeamCursor }
@@ -150,6 +153,9 @@ Rectangle {
                     id: head
                     width: parent.width; height: 64
                     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                    activeFocusOnTab: true
+                    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Agents.historyOpen = row.open ? 0 : row.modelData.t; event.accepted = true } }
+                    FocusRing {}
                     TapHandler { onTapped: Agents.historyOpen = row.open ? 0 : row.modelData.t }
                     RowLayout {
                         anchors.fill: parent

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // A theme you can pick: a tiny retro desktop drawn in the theme's own colours
 // (its desk and pattern, two windows, its fills). These colours come from the
@@ -121,5 +122,8 @@ Item {
     }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+    activeFocusOnTab: true
+    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { card.picked(); event.accepted = true } }
+    FocusRing {}
     TapHandler { onTapped: card.picked() }
 }

@@ -125,6 +125,9 @@ PanelWindow {
                         Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
                     }
                 }
+                activeFocusOnTab: true
+                Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Notifs.setDnd(!Notifs.dnd); event.accepted = true } }
+                FocusRing {}
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -177,6 +180,9 @@ PanelWindow {
                                 text: "Clear"
                                 font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
                                 color: clearArea.containsMouse ? Theme.accent : Theme.muted
+                                activeFocusOnTab: true
+                                Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Notifs.clear(group.modelData.app); event.accepted = true } }
+                                FocusRing {}
                                 MouseArea {
                                     id: clearArea
                                     anchors.fill: parent; anchors.margins: -6

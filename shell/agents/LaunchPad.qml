@@ -416,6 +416,9 @@ PanelWindow {
             }
         }
         HoverHandler { id: choiceHover; cursorShape: Qt.PointingHandCursor }
+        activeFocusOnTab: true
+        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { choice.pressed(); event.accepted = true } }
+        FocusRing {}
         TapHandler { onTapped: choice.pressed() }
     }
 }

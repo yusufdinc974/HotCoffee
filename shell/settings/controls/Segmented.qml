@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // A few choices side by side; the chosen one is filled with the accent.
 Rectangle {
@@ -11,6 +12,21 @@ Rectangle {
     implicitHeight: 34; implicitWidth: row.implicitWidth + 8
     color: Theme.paper
     border.width: Theme.line; border.color: Theme.ink
+
+    activeFocusOnTab: true
+    function step(by) {
+        const at = model.findIndex(o => o.value === value)
+        const next = model[Math.max(0, Math.min(model.length - 1, (at < 0 ? 0 : at) + by))]
+        if (next && next.value !== value) picked(next.value)
+    }
+    Keys.onPressed: event => {
+        if (!enabled) return
+        if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) step(-1)
+        else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) step(1)
+        else return
+        event.accepted = true
+    }
+    FocusRing {}
 
     Row {
         id: row

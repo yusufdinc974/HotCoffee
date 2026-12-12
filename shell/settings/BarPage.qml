@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 import qs.settings.controls
 
 Page {
@@ -121,6 +122,9 @@ Page {
                             color: card.on ? Theme.accent : Theme.text
                         }
                         HoverHandler { id: cardHover; cursorShape: Qt.PointingHandCursor }
+                        activeFocusOnTab: true
+                        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Prefs.set("bar.shape", card.modelData.value); event.accepted = true } }
+                        FocusRing {}
                         TapHandler { onTapped: Prefs.set("bar.shape", card.modelData.value) }
                     }
                 }

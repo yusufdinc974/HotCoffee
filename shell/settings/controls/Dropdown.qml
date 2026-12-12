@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // A list to pick one thing from. It opens in place and pushes what is below
 // it down, so nothing is ever hidden behind it.
@@ -20,6 +21,25 @@ Rectangle {
     border.color: Theme.ink
     clip: true
     Behavior on implicitHeight { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+    // Keys: Enter or Space opens and closes it, arrows pick the one before or after
+    activeFocusOnTab: true
+    onActiveFocusChanged: if (!activeFocus) open = false
+    function step(by) {
+        const at = model.findIndex(o => o.value === value)
+        const next = model[Math.max(0, Math.min(model.length - 1, (at < 0 ? 0 : at) + by))]
+        if (next && next.value !== value) picked(next.value)
+    }
+    Keys.onPressed: event => {
+        const k = event.key
+        if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) open = !open
+        else if (k === Qt.Key_Escape && open) open = false
+        else if (k === Qt.Key_Up || k === Qt.Key_Left) step(k === Qt.Key_Up ? -columns : -1)
+        else if (k === Qt.Key_Down || k === Qt.Key_Right) step(k === Qt.Key_Down ? columns : 1)
+        else return
+        event.accepted = true
+    }
+    FocusRing { height: 34 + gap * 2 }
 
     Item {
         width: parent.width; height: 34

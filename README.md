@@ -330,6 +330,17 @@ desktop back. The backups, the repo folder and the packages are never removed.
 
 ## Use
 
+### Without a mouse
+
+Everything works from the keyboard. Every window and panel takes the keys as it
+opens. Tab and Shift + Tab move between the buttons, switches and lists, and
+the one in focus wears a thick outline in the theme's accent. Enter or Space
+presses it. Arrows move in lists, filmstrips and sliders, and step a slider,
+stepper or segmented choice (Page Up and Page Down jump ten steps). Ctrl + Tab
+and Ctrl + Shift + Tab (or Ctrl + Page Down / Page Up) switch a window's tabs,
+or the pages of Settings. Esc closes or goes back one step. In quick settings
+the arrows change a level, Enter mutes it, Right opens a tile's list.
+
 Super + / opens the key sheet: every key below, with a search. It is read from
 `hypr/modules/binds.lua`, so it always matches what the keys do; `hotcoffee keys`
 prints it in a terminal.

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 
 // A slider with its value written next to it.
 Item {
@@ -17,6 +18,25 @@ Item {
     readonly property real ratio: Math.max(0, Math.min(1, (shown - from) / (to - from)))
 
     implicitWidth: 268; implicitHeight: 28
+
+    // Keys: Left / Right (or - / +) one step, PgDn / PgUp ten steps, Home / End the ends.
+    activeFocusOnTab: true
+    function nudge(to) {
+        const v = Math.max(from, Math.min(slider.to, Math.round(to / step) * step))
+        if (v !== value) moved(v)
+    }
+    Keys.onPressed: event => {
+        const k = event.key
+        if (k === Qt.Key_Left || k === Qt.Key_Down || k === Qt.Key_Minus) nudge(value - step)
+        else if (k === Qt.Key_Right || k === Qt.Key_Up || k === Qt.Key_Plus || k === Qt.Key_Equal) nudge(value + step)
+        else if (k === Qt.Key_PageDown) nudge(value - step * 10)
+        else if (k === Qt.Key_PageUp) nudge(value + step * 10)
+        else if (k === Qt.Key_Home) nudge(from)
+        else if (k === Qt.Key_End) nudge(to)
+        else return
+        event.accepted = true
+    }
+    FocusRing {}
 
     Item {
         id: track

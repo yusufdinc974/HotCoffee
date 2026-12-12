@@ -22,7 +22,7 @@ PanelWindow {
     visible: shown
     WlrLayershell.namespace: Theme.riceId + "-quick-settings"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     property bool shown: false
     property string page: ""          // "" the tiles; wifi | bt | out | in: a list
@@ -109,6 +109,16 @@ PanelWindow {
         signal opened()
         width: (grid.width - grid.spacing) / 2; height: 50
         opacity: enabled_ ? 1 : 0.45
+        // Keys: Enter or Space switches it, Right (or the menu key) opens its list
+        activeFocusOnTab: enabled_
+        Keys.onPressed: event => {
+            const k = event.key
+            if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) tile.toggled()
+            else if ((k === Qt.Key_Right || k === Qt.Key_Menu) && tile.more) tile.opened()
+            else return
+            event.accepted = true
+        }
+        FocusRing {}
         Box {
             anchors.fill: parent
             fill: tile.on ? Theme.accent : Theme.paper
@@ -186,6 +196,18 @@ PanelWindow {
         signal deviceClicked()
         width: parent.width
         spacing: 4
+        // Keys: Left and Right change it, Enter mutes, D picks the device
+        activeFocusOnTab: true
+        Keys.onPressed: event => {
+            const k = event.key
+            if (k === Qt.Key_Left || k === Qt.Key_Down) lvl.moved(Math.max(0, lvl.value - 0.05))
+            else if (k === Qt.Key_Right || k === Qt.Key_Up) lvl.moved(Math.min(1, lvl.value + 0.05))
+            else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space || k === Qt.Key_M) lvl.glyphClicked()
+            else if (k === Qt.Key_D && lvl.device !== "") lvl.deviceClicked()
+            else return
+            event.accepted = true
+        }
+        FocusRing {}
         Row {
             width: parent.width
             spacing: 8
@@ -222,6 +244,11 @@ PanelWindow {
         property bool picked: false
         signal chosen()
         width: parent ? parent.width : 0; height: 32
+        activeFocusOnTab: true
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { line.chosen(); event.accepted = true }
+        }
+        FocusRing { gap: -1 }
         color: picked ? Theme.ink : lineHover.hovered ? Theme.alpha(Theme.ink, 0.1) : "transparent"
         Glyph { x: 8; anchors.verticalCenter: parent.verticalCenter; text: line.glyph; font.pixelSize: 13; color: line.picked ? Theme.paper : Theme.ink }
         Words {
@@ -248,6 +275,7 @@ PanelWindow {
         height: titleHeight + padding * 2 + outline * 2 + (win.page === "" ? main.implicitHeight : pageCol.implicitHeight)
         padding: 12
         focus: true
+        escCloses: false
         Keys.onEscapePressed: {
             if (win.page !== "") { win.page = ""; win.askFor = null }
             else win.close()
@@ -346,6 +374,11 @@ PanelWindow {
                             Glyph { text: modelData.glyph; font.pixelSize: 11; color: parent.parent.on ? Theme.paper : Theme.ink }
                             Words { text: modelData.name; font.pixelSize: 11; color: parent.parent.on ? Theme.paper : Theme.ink }
                         }
+                        activeFocusOnTab: true
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { PowerProfiles.profile = modelData.p; event.accepted = true }
+                        }
+                        FocusRing {}
                         HoverHandler { id: profHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: PowerProfiles.profile = modelData.p }
                     }

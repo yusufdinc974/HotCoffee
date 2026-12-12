@@ -68,8 +68,9 @@ PanelWindow {
 
         focus: true
         Keys.onEscapePressed: win.shown = false
-        Keys.onUpPressed: win.step(-1)
-        Keys.onDownPressed: win.step(1)
+        Keys.onUpPressed: event => { if (card.activeFocus) win.step(-1); else event.accepted = false }
+        Keys.onDownPressed: event => { if (card.activeFocus) win.step(1); else event.accepted = false }
+        onTabKey: by => win.step(by)
         // A click on the card must not close the window; it also leaves a text field.
         MouseArea { anchors.fill: parent; onPressed: card.forceActiveFocus() }
 
@@ -92,6 +93,7 @@ PanelWindow {
                 width: parent.width - 20
                 spacing: 2
                 Repeater {
+                    id: navRep
                     model: win.pages
                     Rectangle {
                         id: item
@@ -116,6 +118,12 @@ PanelWindow {
                             color: item.on ? Theme.paper : Theme.ink
                         }
                         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                        activeFocusOnTab: true
+                        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { win.page = item.modelData.name; event.accepted = true }
+                            else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                                win.step(event.key === Qt.Key_Up ? -1 : 1)
+                                navRep.itemAt(win.pages.indexOf(win.current)).forceActiveFocus(); event.accepted = true } }
+                        FocusRing {}
                         TapHandler { onTapped: win.page = item.modelData.name }
                     }
                 }

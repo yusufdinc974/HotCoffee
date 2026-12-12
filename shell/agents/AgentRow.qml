@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.retro
 
 // One agent in a list: lamp, "Claude · project", what it is doing, how long.
 Rectangle {
@@ -55,5 +56,8 @@ Rectangle {
     }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+    activeFocusOnTab: true
+    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { row.pressed(); event.accepted = true } }
+    FocusRing {}
     TapHandler { onTapped: row.pressed() }
 }

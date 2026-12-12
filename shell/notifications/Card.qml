@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.retro
 import qs.agents
 
 // One notification. As a pop-up it shows the app and counts down; in the
@@ -29,6 +30,9 @@ Rectangle {
     }
 
     HoverHandler { id: hover }
+    activeFocusOnTab: true
+    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Notifs.activate(card.entry); event.accepted = true } }
+    FocusRing {}
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
@@ -88,6 +92,9 @@ Rectangle {
                         font.family: Theme.iconFont; font.pixelSize: 11
                         color: Theme.muted
                     }
+                    activeFocusOnTab: true
+                    Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Notifs.dismiss(card.entry); event.accepted = true } }
+                    FocusRing {}
                     MouseArea {
                         id: closeArea
                         anchors.fill: parent; anchors.margins: -4
