@@ -41,6 +41,7 @@ ShellRoot {
     Overview {}          // Super + Tab
     Switcher {}          // Alt + Tab
     QuickSettings {}      // Wi-Fi, Bluetooth, sound, night light: Super + I
+    NetworkWindow {}      // Wi-Fi and Bluetooth in full, and pairing codes: Super + Shift + I
     KeysWindow {}         // the key sheet, Super + K
     CalendarWindow {}     // the calendar, over khal
     Lock { id: lock }

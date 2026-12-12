@@ -1144,6 +1144,17 @@ def cmd_splash(args):
         print("\n".join(splash.steps(args.action)))
 
 
+def cmd_bt(args):
+    """Bluetooth: `agent` answers pairing questions through the shell (JSON lines on stdin/stdout)."""
+    if args.action == "agent":
+        from hub import btagent
+        try:
+            btagent.main()
+        except Exception as e:   # no bluetoothd, no system bus: say so once and stop
+            print(json.dumps({"id": 0, "kind": "error", "text": str(e).splitlines()[0][:200]}), flush=True)
+            sys.exit(1)
+
+
 def cmd_hold(args):
     """The lock screen's hold on sleep while agents work: off | sleep | sleep:idle | status."""
     from hub import helpers
@@ -2203,7 +2214,7 @@ def cmd_projects(args):
 
 # ---------- places to work: layouts, Godot, reading, notes, and their windows ----------
 
-WINDOWS = ("projects", "school", "read", "note")
+WINDOWS = ("projects", "school", "read", "note", "network")
 
 
 def ipc(target, action):
@@ -2540,6 +2551,9 @@ def main():
     sp.add_argument("action", choices=["build", "preview", "status", "install", "test", "enable", "disable", "update"], nargs="?", default="status")
     sp.add_argument("file", nargs="?", help="preview: where to write the picture")
     sp.set_defaults(func=cmd_splash)
+    bt = sub.add_parser("bt", help="Bluetooth: agent (the pairing helper the shell runs)")
+    bt.add_argument("action", choices=["agent"])
+    bt.set_defaults(func=cmd_bt)
     hold = sub.add_parser("hold", help="no sleep while agents work behind the lock: off, sleep, sleep:idle or status")
     hold.add_argument("what", choices=["off", "sleep", "sleep:idle", "status"], nargs="?", default="status")
     hold.set_defaults(func=cmd_hold)
@@ -2623,7 +2637,7 @@ def main():
     ks.add_argument("--json", action="store_true")
     ks.add_argument("--markdown", action="store_true", help="the README's key tables")
     ks.set_defaults(func=cmd_keys)
-    show = sub.add_parser("show", help="open, close or toggle a window: projects, school, read, note")
+    show = sub.add_parser("show", help="open, close or toggle a window: projects, school, read, note, network")
     show.add_argument("window", choices=WINDOWS)
     show.add_argument("action", nargs="?", choices=["toggle", "open", "close"], default="toggle")
     show.set_defaults(func=cmd_show)

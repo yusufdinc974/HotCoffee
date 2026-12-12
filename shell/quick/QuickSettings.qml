@@ -469,6 +469,11 @@ PanelWindow {
             Row {
                 spacing: 8
                 Button { text: "  Back"; onClicked: { win.page = ""; win.askFor = null } }
+                Button {
+                    visible: win.page === "wifi" || win.page === "bt"
+                    text: "More"
+                    onClicked: { const t = win.page; win.close(); Quickshell.execDetached(["qs", "-p", Quickshell.shellDir, "ipc", "call", "network", "tab", t]) }
+                }
                 Words {
                     anchors.verticalCenter: parent.verticalCenter
                     text: win.page === "wifi" ? (win.wifi?.scannerEnabled ? "Looking for networks…" : "")
