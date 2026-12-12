@@ -128,7 +128,7 @@ PanelWindow {
             Level {}
         }
         Repeater {
-            model: bar.shape === "segmented" ? [["kbd"], ["sys"], ["weather"], ["net"], ["vol"], ["bat"], ["clock"]] : [["kbd", "sys", "weather", "net", "vol", "bat", "clock"]]
+            model: bar.shape === "segmented" ? [["kbd"], ["sys"], ["weather"], ["vpn"], ["net"], ["vol"], ["bat"], ["clock"]] : [["kbd", "sys", "weather", "vpn", "net", "vol", "bat", "clock"]]
             Chip {
                 id: chip
                 required property var modelData

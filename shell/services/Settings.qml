@@ -82,6 +82,7 @@ Singleton {
     readonly property bool barSystem: (all.bar ?? ({})).system ?? false                 // CPU, memory, temperature in the bar
     readonly property int batteryLow: (all.power ?? ({})).batteryLow ?? 15              // percent: a notice
     readonly property int batteryCritical: (all.power ?? ({})).batteryCritical ?? 7     // percent: an urgent one
+    readonly property bool barVpn: (all.bar ?? ({})).vpn ?? true                         // a shield in the bar while a VPN is on
     readonly property bool trayShown: (all.bar ?? ({})).tray ?? true                    // app icons (Steam, Discord) in the bar
     // Desktop pages: Home and Projects each live on one workspace, like the Agents deck
     readonly property var projects: all.projects ?? ({})

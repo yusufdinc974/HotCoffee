@@ -270,7 +270,7 @@ PanelWindow {
     Window {
         id: panel
         title: win.page === "" ? "Quick settings"
-             : win.page === "wifi" ? "Wi-Fi" : win.page === "bt" ? "Bluetooth"
+             : win.page === "wifi" ? "Wi-Fi" : win.page === "bt" ? "Bluetooth" : win.page === "vpn" ? "VPN"
              : win.page === "out" ? "Sound out" : "Sound in"
         width: 392
         height: titleHeight + padding * 2 + outline * 2 + (win.page === "" ? main.implicitHeight : pageCol.implicitHeight)
@@ -341,6 +341,16 @@ PanelWindow {
                     sub: Power.awake ? "Screen stays on" : "Dims when idle"
                     on: Power.awake
                     onToggled: Power.toggleAwake()
+                }
+                Tile {
+                    glyph: Vpn.on ? String.fromCodePoint(0xf0582) : String.fromCodePoint(0xf099d)
+                    title: "VPN"
+                    sub: Vpn.busy ? "Switching…" : Vpn.error !== "" ? Vpn.error
+                       : Vpn.on ? Vpn.label : Vpn.hasAny ? "Off" : "None yet · add one"
+                    on: Vpn.on
+                    more: true
+                    onToggled: Vpn.hasAny ? Vpn.toggle() : (win.page = "vpn")
+                    onOpened: win.page = "vpn"
                 }
                 Tile {
                     readonly property bool micOff: win.source?.audio?.muted ?? true
@@ -463,6 +473,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: win.page === "wifi" ? (win.wifi?.scannerEnabled ? "Looking for networks…" : "")
                         : win.page === "bt" ? (win.adapter?.discovering ? "Looking for devices…  Put yours in pairing mode" : "")
+                        : win.page === "vpn" ? (Vpn.busy ? "Switching…" : Vpn.error !== "" ? Vpn.error : "Enter switches one on or off")
                         : "Pick one: sound goes there from now on"
                     font.pixelSize: 10; color: Theme.muted
                 }
@@ -558,6 +569,59 @@ PanelWindow {
                                     function onPairedChanged() { if (modelData.paired && !modelData.connected) modelData.connect() }
                                 }
                             }
+                        }
+
+                        // VPN: NetworkManager's connections, the provider's app, and a line to import a file
+                        Repeater {
+                            model: win.page !== "vpn" ? [] : Vpn.connections
+                            Line {
+                                required property var modelData
+                                glyph: modelData.active ? String.fromCodePoint(0xf0582) : String.fromCodePoint(0xf099d)
+                                title: modelData.name
+                                note: (modelData.kind === "wireguard" ? "WireGuard" : modelData.kind === "openvpn" ? "OpenVPN" : modelData.kind)
+                                      + (modelData.active ? " · on" : "")
+                                picked: modelData.active
+                                onChosen: modelData.active ? Vpn.down(modelData.uuid) : Vpn.up(modelData.uuid)
+                            }
+                        }
+                        Line {
+                            visible: win.page === "vpn" && Vpn.provider === "mullvad"
+                            height: visible ? 32 : 0
+                            glyph: String.fromCodePoint(0xf0582)
+                            title: "Mullvad"
+                            readonly property bool up_: Vpn.data.mullvad?.connected ?? false
+                            note: !(Vpn.data.mullvad?.installed ?? false) ? "not installed" : up_ ? (Vpn.data.mullvad.where || "on") : "off"
+                            picked: up_
+                            onChosen: up_ ? Vpn.down("mullvad") : Vpn.up("mullvad")
+                        }
+                        Line {
+                            visible: win.page === "vpn" && Vpn.provider !== "none"
+                            height: visible ? 32 : 0
+                            glyph: String.fromCodePoint(0xf08e)
+                            title: Vpn.provider === "proton" ? "Open Proton VPN" : "Open the Mullvad app"
+                            note: "pick a server there"
+                            onChosen: { Vpn.openApp(); win.close() }
+                        }
+                        Box {   // a WireGuard .conf or an OpenVPN .ovpn, by its path
+                            visible: win.page === "vpn"
+                            width: list.width; height: visible ? 32 : 0
+                            fill: Theme.screen; drop: 0
+                            TextInput {
+                                id: vpnFile
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                verticalAlignment: TextInput.AlignVCenter
+                                font.family: Theme.monoFont; font.pixelSize: 12
+                                color: Theme.screenText
+                                activeFocusOnTab: true
+                                Keys.onReturnPressed: if (text.trim() !== "") { Vpn.importFile(text.trim()); text = "" }
+                                Keys.onEscapePressed: { text = ""; panel.forceActiveFocus() }
+                                Words {
+                                    visible: vpnFile.text === ""
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Add: path to a .conf or .ovpn file, then Enter"; color: Theme.screenText; opacity: 0.6
+                                }
+                            }
+                            FocusRing { target: vpnFile; x: -gap; y: -gap; width: parent.width + gap * 2; height: parent.height + gap * 2 }
                         }
 
                         // Sound: real devices only, not the apps playing

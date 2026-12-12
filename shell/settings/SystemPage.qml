@@ -11,7 +11,7 @@ Page {
     blurb: "When the screen dims and sleeps, warnings, night light, pop-ups, wallpapers and weather."
     keys: ["idle.dim", "idle.off", "idle.suspend", "idle.suspendOnAC", "power.batteryLow", "power.batteryCritical",
            "night.temperature", "notifications.timeout", "wallpaper.shuffle_minutes", "weather.city",
-           "media.artColours", "games.gameMode"]
+           "media.artColours", "games.gameMode", "vpn.provider", "bar.vpn"]
 
     // idle times are kept in seconds, shown in minutes
     readonly property int dimMin: Math.round(Prefs.get("idle.dim", 240) / 60)
@@ -26,6 +26,8 @@ Page {
     readonly property string city: Prefs.get("weather.city", "")
     readonly property bool artColours: Prefs.get("media.artColours", true)
     readonly property bool gameMode: Prefs.get("games.gameMode", true)
+    readonly property string vpnProvider: Prefs.get("vpn.provider", "none")
+    readonly property bool barVpn: Prefs.get("bar.vpn", true)
 
     Section {
         SettingRow {
@@ -96,6 +98,24 @@ Page {
             hint: "Starting a game turns off blur, shadows and motion until it ends."
             line: false
             Toggle { on: page.gameMode; onToggled: v => Prefs.set("games.gameMode", v) }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "VPN app"
+            hint: "WireGuard and OpenVPN files work without one (quick settings > VPN). Mullvad runs its own service; Proton's app adds its servers to the list."
+            Segmented {
+                model: [{ value: "none", label: "None" }, { value: "mullvad", label: "Mullvad" }, { value: "proton", label: "Proton" }]
+                value: page.vpnProvider
+                onPicked: v => Prefs.set("vpn.provider", v)
+            }
+        }
+        SettingRow {
+            title: "VPN in the bar"
+            hint: "A shield next to the network while a VPN is on."
+            line: false
+            Toggle { on: page.barVpn; onToggled: v => Prefs.set("bar.vpn", v) }
         }
     }
 }

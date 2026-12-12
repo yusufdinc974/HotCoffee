@@ -1015,10 +1015,55 @@ def cmd_awake(args):
     print("on" if now["on"] else "off")
 
 
+def cmd_quick(args):
+    """Quick settings: toggle | open | close, or straight to a list: wifi | bt | vpn | out | in."""
+    call = [args.action] if args.action in ("toggle", "open", "close") else ["page", args.action]
+    subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "quick", *call], capture_output=True)
+
+
 def cmd_lock(args):
     """Lock the screen. watch: the agents board; plain: the clock; no word: lock.mode decides."""
     call = ["lockAs", args.view] if args.view else ["lock"]
     subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "lock", *call], capture_output=True)
+
+
+def cmd_vpn(args):
+    """VPN through NetworkManager (WireGuard, OpenVPN), with an optional Mullvad or Proton hook."""
+    from hub import vpn
+    settings = load_settings()
+    try:
+        if args.action == "up":
+            print("on: " + vpn.up(settings, STATE_DIR, args.name or ""))
+        elif args.action == "down":
+            stopped = vpn.down(settings, args.name or "")
+            print("off: " + (", ".join(stopped) or "nothing was on"))
+        elif args.action == "toggle":
+            now, names = vpn.toggle(settings, STATE_DIR)
+            print(now + ": " + (", ".join(names) or "nothing was on"))
+        elif args.action == "import":
+            if not args.name:
+                sys.exit("Usage: vpn import <file.conf or file.ovpn>")
+            print(vpn.import_file(args.name))
+        elif args.action == "app":
+            app = vpn.proton_app()
+            if vpn.provider(settings) == "mullvad" and shutil.which("mullvad-vpn"):
+                app = "mullvad-vpn"
+            if not app:
+                sys.exit("No VPN app found. Proton: sudo pacman -S proton-vpn-gtk-app; Mullvad: sudo pacman -S mullvad-vpn")
+            spawn([app])
+        else:
+            now = vpn.status(settings, STATE_DIR)
+            if args.json:
+                print(json.dumps(now, ensure_ascii=False))
+            elif args.action == "list":
+                for c in now["connections"]:
+                    print(("* " if c["active"] else "  ") + c["name"] + "  (" + c["kind"] + ")")
+                if not now["connections"]:
+                    print("No VPN connections. Add one: " + RICE_ID + " vpn import <file.conf or file.ovpn>")
+            else:
+                print(("on: " + now["label"]) if now["on"] else "off")
+    except RuntimeError as e:
+        sys.exit(str(e))
 
 
 def cmd_hold(args):
@@ -2400,11 +2445,16 @@ def main():
     music.add_argument("action", choices=["on", "off", "toggle", "status", "demo"], nargs="?", default="toggle")
     music.set_defaults(func=cmd_music)
     quick = sub.add_parser("quick", help="open or close quick settings (Wi-Fi, Bluetooth, sound, night light...)")
-    quick.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")
-    quick.set_defaults(func=cmd_ipc, target="quick")
+    quick.add_argument("action", choices=["toggle", "open", "close", "wifi", "bt", "vpn", "out", "in"], nargs="?", default="toggle")
+    quick.set_defaults(func=cmd_quick)
     lock = sub.add_parser("lock", help="lock the screen: watch shows the agents board, plain the clock")
     lock.add_argument("view", choices=["watch", "plain", "auto"], nargs="?")
     lock.set_defaults(func=cmd_lock)
+    vpn = sub.add_parser("vpn", help="VPN: status, list, up [name], down [name], toggle, import <file>, app")
+    vpn.add_argument("action", choices=["status", "list", "up", "down", "toggle", "import", "app"], nargs="?", default="status")
+    vpn.add_argument("name", nargs="?", help="a connection's name (or mullvad), or the file to import")
+    vpn.add_argument("--json", action="store_true")
+    vpn.set_defaults(func=cmd_vpn)
     hold = sub.add_parser("hold", help="no sleep while agents work behind the lock: off, sleep, sleep:idle or status")
     hold.add_argument("what", choices=["off", "sleep", "sleep:idle", "status"], nargs="?", default="status")
     hold.set_defaults(func=cmd_hold)
