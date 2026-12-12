@@ -1232,10 +1232,19 @@ def cmd_record(args):
     command = capture.record_command(target, monitor=focused_monitor(), region=region, audio=not args.no_audio)
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     with (STATE_DIR / "record.log").open("w") as log:
-        pid = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True).pid
+        proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
     (STATE_DIR / "record.json").write_text(json.dumps(
-        {"on": True, "pid": pid, "file": str(target), "started": int(time.time())}) + "\n")
-    print(target)
+        {"on": True, "pid": proc.pid, "file": str(target), "started": int(time.time())}) + "\n")
+    try:   # a recorder that stops at once (no such screen, no GPU access) must not fail silently
+        proc.wait(timeout=1.5)
+    except subprocess.TimeoutExpired:
+        print(target)
+        return
+    (STATE_DIR / "record.json").write_text(json.dumps({"on": False}) + "\n")
+    errors = [line for line in (STATE_DIR / "record.log").read_text(errors="ignore").splitlines() if "error" in line.lower()]
+    why = (errors[-1] if errors else "the recorder stopped at once").replace("gsr error: ", "")
+    notify("Recording did not start", why, urgency="critical")
+    sys.exit(f"Recording did not start: {why}")
 
 
 def cmd_emoji(args):
