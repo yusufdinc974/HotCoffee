@@ -9,18 +9,18 @@ Rectangle {
     property int value: 0
     signal moved(int value)
 
-    implicitHeight: 34; implicitWidth: 116; radius: 17
-    color: Theme.alpha(Theme.text, 0.06)
-    border.width: 1; border.color: Theme.outline
+    implicitHeight: 34; implicitWidth: 116
+    color: Theme.paper
+    border.width: Theme.line; border.color: Theme.ink
 
     component Knob: Rectangle {
         id: knob
         property string sign
         property bool can: true
         signal pressed()
-        width: 26; height: 26; radius: 13
+        width: 26; height: 26
         anchors.verticalCenter: parent.verticalCenter
-        color: !can ? "transparent" : (hover.hovered ? Theme.accent : Theme.faint)
+        color: !can ? "transparent" : (hover.hovered ? Theme.fill(2) : Theme.fill(4))
         opacity: can ? 1 : 0.35
         Behavior on color { ColorAnimation { duration: 120 } }
         Text {
@@ -28,7 +28,7 @@ Rectangle {
             anchors.verticalCenterOffset: -1
             text: knob.sign
             font.family: Theme.uiFont; font.pixelSize: 16; font.weight: Font.DemiBold
-            color: hover.hovered && knob.can ? Theme.bg : Theme.text
+            color: Theme.ink
         }
         HoverHandler { id: hover; cursorShape: knob.can ? Qt.PointingHandCursor : Qt.ArrowCursor }
         TapHandler { enabled: knob.can; onTapped: knob.pressed() }

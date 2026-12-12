@@ -8,10 +8,10 @@ Rectangle {
     property string placeholder
     signal edited(string value)
 
-    implicitWidth: 220; implicitHeight: 34; radius: 17
-    color: Theme.alpha(Theme.text, 0.06)
-    border.width: input.activeFocus ? 2 : 1
-    border.color: input.activeFocus ? Theme.accent : Theme.outline
+    implicitWidth: 220; implicitHeight: 34
+    color: Theme.paper
+    border.width: Theme.line
+    border.color: Theme.ink
 
     TextInput {
         id: input
@@ -21,7 +21,7 @@ Rectangle {
         clip: true
         font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold
         color: Theme.text
-        selectionColor: Theme.accent; selectedTextColor: Theme.bg
+        selectionColor: Theme.ink; selectedTextColor: Theme.paper
         selectByMouse: true
         // Follows the file, except while you are typing.
         Binding on text { value: field.value; when: !input.activeFocus }

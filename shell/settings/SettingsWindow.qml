@@ -160,7 +160,7 @@ PanelWindow {
                 id: reset
                 anchors.right: parent.right
                 y: 4
-                implicitHeight: 34; radius: 17
+                implicitHeight: 34
                 visible: win.current.keys.length > 0
                 text: "Reset this page"
                 onPressed: Prefs.reset(win.current.keys)

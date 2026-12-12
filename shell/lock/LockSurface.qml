@@ -60,14 +60,14 @@ Item {
         // The owner: a round badge with their initial, then the name.
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 68; height: 68; radius: 34
+            width: 64; height: 64
             color: Theme.accent
-            border.width: 3; border.color: Theme.bg
+            border.width: Theme.line; border.color: Theme.ink
             Text {
                 anchors.centerIn: parent
                 text: surface.userName.charAt(0).toUpperCase()
-                color: Theme.bg
-                font.family: Theme.uiFont; font.pixelSize: 30; font.weight: Font.Bold
+                color: Theme.ink
+                font.family: Theme.monoFont; font.pixelSize: 28; font.weight: Font.DemiBold
             }
         }
         Item { width: 1; height: 12 }
@@ -82,25 +82,25 @@ Item {
         Rectangle {
             id: field
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 340; height: 56; radius: 28
-            color: Theme.surface
-            border.width: 2
-            border.color: surface.bad ? Theme.needs : input.text.length > 0 ? Theme.accent : Theme.outline
+            width: 340; height: 46
+            color: Theme.screen
+            border.width: surface.bad ? 2 : Theme.line
+            border.color: surface.bad ? Theme.needs : Theme.ink
             Behavior on border.color { ColorAnimation { duration: 160 } }
             transform: Translate { id: shove }
 
             Text {
                 anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter }
                 text: ""
-                color: surface.bad ? Theme.needs : Theme.muted
+                color: surface.bad ? Theme.needs : Theme.screenText
                 font.family: Theme.iconFont; font.pixelSize: 17
             }
             Text {
                 anchors.centerIn: parent
                 visible: input.text.length === 0
                 text: surface.lockRoot.checking ? "Checking…" : "Password"
-                color: Theme.muted
-                font.family: Theme.uiFont; font.pixelSize: 15
+                color: Theme.screenText; opacity: 0.6
+                font.family: Theme.monoFont; font.pixelSize: 14
             }
             Row {
                 anchors.centerIn: parent
@@ -109,8 +109,8 @@ Item {
                 Repeater {
                     model: Math.min(input.text.length, 14)   // more would spill out of the pill
                     Rectangle {
-                        width: 10; height: 10; radius: 5
-                        color: Theme.text
+                        width: 9; height: 9
+                        color: Theme.screenText
                         NumberAnimation on scale { from: 0; to: 1; duration: 160; easing.type: Easing.OutBack }
                     }
                 }
@@ -167,9 +167,9 @@ Item {
     Rectangle {
         visible: Agents.count > 0
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 56 }
-        width: glance.implicitWidth + 36; height: 40; radius: 20
-        color: Theme.panel
-        border.width: 1; border.color: Theme.outline
+        width: glance.implicitWidth + 36; height: 36
+        color: Theme.paper
+        border.width: Theme.line; border.color: Theme.ink
         Row {
             id: glance
             anchors.centerIn: parent

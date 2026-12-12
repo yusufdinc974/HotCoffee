@@ -8,9 +8,8 @@ Rectangle {
 
     width: parent ? parent.width : 0
     implicitHeight: column.implicitHeight + 8
-    radius: 18
-    color: Theme.mix(Theme.surface, Theme.bg, 0.45)
-    border.width: 1; border.color: Theme.outline
+    color: Theme.paper
+    border.width: Theme.line; border.color: Theme.ink
 
     Column {
         id: column

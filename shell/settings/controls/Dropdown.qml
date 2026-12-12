@@ -15,10 +15,9 @@ Rectangle {
 
     implicitWidth: 220
     implicitHeight: 34 + (open ? list.implicitHeight + 8 : 0)
-    radius: 17
-    color: Theme.alpha(Theme.text, 0.06)
-    border.width: open ? 2 : 1
-    border.color: open ? Theme.accent : Theme.outline
+    color: Theme.paper
+    border.width: Theme.line
+    border.color: Theme.ink
     clip: true
     Behavior on implicitHeight { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
@@ -58,14 +57,14 @@ Rectangle {
                 id: option
                 required property var modelData
                 readonly property bool on: drop.value === modelData.value
-                width: list.width / drop.columns; height: 30; radius: 13
-                color: on ? Theme.accent : (hover.hovered ? Theme.faint : "transparent")
+                width: list.width / drop.columns; height: 30
+                color: on ? Theme.ink : (hover.hovered ? Theme.fill(4) : "transparent")
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     x: 12
                     text: option.modelData.label
                     font.family: Theme.uiFont; font.pixelSize: 13; font.weight: option.on ? Font.DemiBold : Font.Medium
-                    color: option.on ? Theme.bg : Theme.text
+                    color: option.on ? Theme.paper : Theme.text
                 }
                 HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: { drop.open = false; drop.picked(option.modelData.value) } }

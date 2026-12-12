@@ -6,16 +6,16 @@ Row {
     id: strip
     property var colors: []
     property int size: 18
-    property color rim: Theme.surface
+    property color rim: Theme.ink
     spacing: -5
 
     Repeater {
         model: strip.colors
         Rectangle {
             required property var modelData
-            width: strip.size; height: strip.size; radius: strip.size / 2
+            width: strip.size; height: strip.size
             color: modelData
-            border.width: 2; border.color: strip.rim
+            border.width: Theme.line; border.color: strip.rim
         }
     }
 }

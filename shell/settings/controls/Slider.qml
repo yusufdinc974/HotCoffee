@@ -23,19 +23,19 @@ Item {
         width: parent.width - 58; height: parent.height
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            x: 9; width: parent.width - 18; height: 6; radius: 3
-            color: Theme.alpha(Theme.text, 0.14)
+            x: 9; width: parent.width - 18; height: 6
+            color: Theme.paper
             Rectangle {
-                width: parent.width * slider.ratio; height: parent.height; radius: 3
-                color: Theme.accent
+                width: parent.width * slider.ratio; height: parent.height
+                color: Theme.ink
             }
         }
         Rectangle {
-            width: 18; height: 18; radius: 9
+            width: 18; height: 18
             anchors.verticalCenter: parent.verticalCenter
             x: (track.width - 18) * slider.ratio
-            color: Theme.accent
-            border.width: 3; border.color: Theme.surface
+            color: Theme.paper
+            border.width: Theme.line; border.color: Theme.ink
             scale: area.pressed ? 1.2 : (area.containsMouse ? 1.1 : 1)
             Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
         }
