@@ -1,0 +1,45 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+
+// One quest: a box to tick, the words, what it is worth, and a way to drop it.
+// Agent quests have a coloured lamp instead of a box: they finish themselves.
+RowLayout {
+    id: row
+    property string text
+    property bool done: false
+    property bool agent: false
+    property color tint: Theme.accent
+    property string status: ""
+    property string reward: ""
+    signal ticked()
+    signal dropped()
+    spacing: 10
+    implicitHeight: 24
+
+    Rectangle {
+        implicitWidth: 14; implicitHeight: 14
+        color: row.agent ? row.tint : row.done ? Theme.ink : (tickHover.hovered ? Theme.fill(2) : Theme.paper)
+        border.width: Theme.line; border.color: Theme.ink
+        Text { visible: row.done; anchors.centerIn: parent; text: "x"; font.family: Theme.monoFont; font.pixelSize: 10; color: Theme.paper }
+        HoverHandler { id: tickHover; enabled: !row.agent && !row.done; cursorShape: Qt.PointingHandCursor }
+        TapHandler { enabled: !row.agent && !row.done; onTapped: row.ticked() }
+    }
+    Text {
+        Layout.fillWidth: true
+        text: row.text
+        elide: Text.ElideRight
+        font.family: Theme.uiFont; font.pixelSize: 12; font.strikeout: row.done
+        color: Theme.ink; opacity: row.done ? 0.5 : 1
+    }
+    Text { visible: row.status !== ""; text: row.status; font.family: Theme.monoFont; font.pixelSize: 10; color: row.status === "needs you" ? Theme.needs : Theme.muted }
+    Text { visible: row.reward !== ""; text: row.reward; font.family: Theme.monoFont; font.pixelSize: 10; color: Theme.ink; opacity: 0.7 }
+    Text {
+        visible: !row.agent
+        text: "×"
+        font.family: Theme.monoFont; font.pixelSize: 13
+        color: dropHover.hovered ? Theme.needs : Theme.muted
+        HoverHandler { id: dropHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: row.dropped() }
+    }
+}

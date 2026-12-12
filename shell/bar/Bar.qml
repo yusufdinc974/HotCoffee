@@ -101,6 +101,11 @@ PanelWindow {
         columns: bar.v ? 1 : -1
         spacing: 6
 
+        Chip {
+            visible: Game.on
+            bare: BarLayout.plated
+            Level {}
+        }
         Repeater {
             model: bar.shape === "segmented" ? [["net"], ["vol"], ["bat"], ["clock"]] : [["net", "vol", "bat", "clock"]]
             Chip {

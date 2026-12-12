@@ -65,6 +65,23 @@ Agents report what they do through small adapters, and the desktop shows it:
   Party: press A to allow, D to deny or O to jump to its terminal
 - click a member to read its story; the tabs hold Today, Toolkit and Usage
 
+### Quests and the game layer
+
+Super + O opens the Quest log. Anything can be a quest: type your own, and
+whatever your agents are working on shows up as agent quests. On top sits
+you, the operator: a level, the title it earned, XP towards the next one and
+a streak of busy days. The bar shows the same in small.
+
+XP only comes from real things: an agent finished a request (+10), you
+answered its question (+5), you ticked off a quest (+20), a new busy day in a
+row (+5). Levels unlock nothing but titles, from "Unpaid Intern" upwards,
+and badges come from real milestones. Today and the Log tabs show what earned
+what.
+
+`hotcoffee game off` (or the switch in Settings, Agents) turns it into a plain
+to-do list with no XP. From a terminal: `hotcoffee quest add water the plants`,
+`hotcoffee quest done 3`, `hotcoffee quest list`, `hotcoffee game`.
+
 ### When an agent needs you, stops, or finishes
 
 - **Allow or Deny from the desktop.** When Claude Code or Codex asks for permission, the
@@ -184,6 +201,7 @@ screen.
 | Super + Space | App launcher |
 | Super + A | Open or close the island |
 | Super + Shift + A | Party (your agents) |
+| Super + O | Quest log |
 | Super + , | Settings |
 | Super + N | Notification centre |
 | Print | Screenshot a region |

@@ -13,12 +13,14 @@ import qs.desk
 import qs.notifications
 import qs.osd
 import qs.retro
+import qs.game
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
     Launcher {}   // one for all screens: it opens on the focused one
     SettingsWindow {}   // one for the whole desktop, on the default screen
     Party { id: party }   // the agents, in a real window you can move
+    QuestLog {}           // quests, XP, badges (or a plain to-do list with the game off)
     Lock { id: lock }
     PowerMenu { onLock: lock.lock() }
     Variants {

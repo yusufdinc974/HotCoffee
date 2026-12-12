@@ -1,0 +1,219 @@
+Unpaid Intern
+Person Who Opened a Terminal
+Tab Hoarder
+Professional Googler
+Copy-Paste Apprentice
+Semicolon Forgetter
+Certified Button Presser
+Allow Button Enthusiast
+README Skimmer
+Works On My Machine
+Accidental Sudo User
+Coffee Dependent Lifeform
+Stack Overflow Tourist
+Junior Vibe Coder
+Rubber Duck Whisperer
+Keyboard Warrior, Second Class
+Wi-Fi Password Asker
+Have You Tried Restarting
+Ctrl+Z Believer
+Git Add Dot Gambler
+Commit Message: "fix"
+Commit Message: "fix again"
+Commit Message: "ok now really fix"
+Merge Conflict Survivor
+Force Push Regretter
+Branch Naming Philosopher
+Deleter of Production (Allegedly)
+Tester in Production
+It Was Like That When I Got Here
+Blame Annotator
+Yak Shaver
+Bikeshed Painter
+Config File Archaeologist
+Dotfile Gardener
+Rice Farmer
+Ricer, Unemployed Tier
+Wallpaper Changer, Full Time
+Theme Switcher of Indecision
+Font Size Negotiator
+Pixel Pusher
+Border Radius Extremist
+Gaps Out, Gaps In
+Window Tiler, Reluctant
+Workspace 9 Explorer
+Lost in Workspace 4
+Alt-Tab Athlete
+Mouse Avoider
+Vim Exiter (Eventually)
+:wq Graduate
+Emacs Pinky Patient
+Nano Apologist
+Terminal Dweller
+Shell Script Necromancer
+Regex Roulette Player
+Pipe Dream Plumber
+Grep Detective
+Sed Gambler
+Awk-ward Individual
+Man Page Non-Reader
+Flag Guesser (--help)
+Arch User, By The Way
+Pacman -Syu and Pray
+AUR Trust Fall Champion
+Kernel Panic Connoisseur
+Dependency Hell Tour Guide
+Rolling Release, Rolling Eyes
+Reinstaller of Operating Systems
+Distro Hopper, Retired
+GRUB Rescuer
+Partition Table Gambler
+Driver Whisperer
+Wayland Refugee
+Screen Tearing Veteran
+Fan Curve Composer
+Thermal Paste Sommelier
+Laptop Lap Burner
+Battery Anxiety Sufferer
+Charger Borrower
+Agent Babysitter
+Prompt Poet
+Token Burner
+Context Window Shopper
+Yes-Man to Robots
+Delegator in Chief
+Manager of Imaginary Employees
+Supervisor of Seven Robots
+Human in the Loop (Barely)
+Rubber Stamp Operator
+Permission Slip Signer
+Deny Button Coward
+Reads the Diff Sometimes
+LGTM Dispenser
+Reviewer Who Scrolled
+Approved Without Reading
+Asked the Robot to Ask the Robot
+Robot Whisperer
+Hallucination Fact-Checker
+Vibe Architect
+Chief Vibes Officer
+Prompt Engineer (Self-Appointed)
+Ten Tabs of Documentation
+Twenty Tabs of Documentation
+Tab Bankruptcy Declarer
+Inbox Zero Mythologist
+Notification Dismisser
+Do Not Disturb, Permanent
+Meeting Survivor
+Could Have Been an Email
+Calendar Tetris Player
+Standup Sitter
+Mute Button Forgetter
+You're On Mute
+Camera Off Enthusiast
+Deadline Negotiator
+Scope Creep Enabler
+Feature Factory Worker
+Ticket Shuffler
+Backlog Hoarder
+TODO Comment Collector
+FIXME Procrastinator
+Later Means Never
+Technical Debt Collector
+Legacy Code Tourist
+Spaghetti Chef
+Lasagna Architect
+Refactorer of Working Code
+Premature Optimizer
+Bug Farmer
+Feature, Not a Bug
+Off-By-One Champion
+Null Pointer Magnet
+Undefined is Not a Function
+Race Condition Runner-Up
+Heisenbug Hunter
+Printf Debugger
+Console.log Poet
+Breakpoint Avoider
+Log File Novelist
+Stack Trace Fortune Teller
+Error Message Ignorer
+Warning Collector, 2 of 2
+Green Build Mirage Chaser
+Flaky Test Apologist
+Test Skipper
+Coverage Number Inflator
+CI Pipeline Starer
+Deploy on Friday Daredevil
+Rollback Artist
+Hotfix Hero, Tired
+On-Call Insomniac
+Uptime Braggart
+Five Nines Dreamer
+Localhost Landlord
+Port 3000 Squatter
+Docker Container Collector
+Kubernetes Tourist
+YAML Indentation Victim
+JSON Comma Casualty
+Environment Variable Loser
+Secret Committer (Rotated)
+Password123 Retiree
+Two-Factor Phone Seeker
+Backup Believer (Untested)
+Open Source Lurker
+Star Giver, Never Reader
+Issue Opener, Never Closer
+Pull Request Ghost
+Drive-By Contributor
+Typo Fix Philanthropist
+Maintainer of One Sad Repo
+Fork Collector
+License File Forgetter
+Semver Violator
+Changelog Fiction Writer
+Documentation Promiser
+Comment Out, Never Delete
+Dead Code Curator
+Abstraction Astronaut
+Design Pattern Name Dropper
+Framework Hopper
+Rewrite It In Rust Evangelist
+Game Dev, Engine Phase
+Godot Waiter
+Jam Game Abandoner
+Side Project Graveyard Keeper
+Domain Name Collector
+Idea Guy
+Shower Thought Architect
+Three AM Genius
+Morning Regretter
+Energy Drink Alchemist
+Espresso Machine Operator
+Decaf Denier
+Hot Coffee, Cold Code
+Keyboard Crumb Farmer
+Mechanical Switch Snob
+Monitor Count Flexer
+Cable Management Denier
+Chair Reviewer
+Standing Desk Sitter
+Touch Grass Postponer
+Sleep Schedule Vandal
+Streak Addict
+Achievement Goblin
+XP Farmer
+Quest Log Hoarder
+Side Quest Enjoyer
+Main Quest Avoider
+Final Boss of Procrastination
+Minor Deity of Localhost
+Wizard of Works-For-Now
+Archmage of Undo
+Elder of the Old Config
+Lord of the Pings
+Grand Vizier of Tabs
+Supreme Allower
+Emperor of Empty Commits
+Operator, Actually Competent
+Touched Grass (Unverified)

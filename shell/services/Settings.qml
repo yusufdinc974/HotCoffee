@@ -29,6 +29,9 @@ Singleton {
     // Behind the windows: the theme's wallpaper, or its drawn pattern (also while no wallpaper is downloaded)
     readonly property string background: (all.look ?? ({})).background === "pattern" ? "pattern" : "wallpaper"
 
+    // The game layer (XP, levels, titles, badges). Off: plain names and no XP.
+    readonly property bool game: (all.game ?? ({})).enabled ?? true
+
     readonly property var agents: all.agents ?? ({})
     readonly property string agentsStyle: agents.style ?? "cafe"      // cafe | studio
     readonly property int agentsWorkspace: agents.workspace ?? 2      // where the Agents deck lives

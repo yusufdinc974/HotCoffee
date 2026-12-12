@@ -51,6 +51,8 @@ DEFAULT_SETTINGS = {
     "look": {"gaps_in": 6, "gaps_out": 14, "border": 2, "rounding": 0, "blur": False, "animations": True,
              "scale": "fit", "background": "wallpaper"},
     "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
+    # the game layer: XP, levels with titles, a streak and badges. Off: plain names, no XP.
+    "game": {"enabled": True},
 }
 # Themes are shown in this order first (light, then dark); any others follow alphabetically.
 THEME_ORDER = ["lavender", "sakura", "mint", "peach", "classic", "night", "amber", "deep-sea"]
@@ -577,6 +579,65 @@ def agent_store():
     return Store(STATE_DIR)
 
 
+def game():
+    from hub.game import Game
+    return Game(STATE_DIR)
+
+
+def game_award(kind, text, extra=None):
+    """XP only from real events, and only while the game layer is on."""
+    if load_settings().get("game", {}).get("enabled", True):
+        try:
+            game().award(kind, text, extra)
+        except OSError:
+            pass
+
+
+def cmd_quest(args):
+    """Quests: your own to-dos (and later GitHub and calendar ones). Work with the game on or off."""
+    g = game()
+    if args.action == "add":
+        text = " ".join(args.text).strip()
+        if not text:
+            sys.exit("What is the quest? e.g. hotcoffee quest add water the plants")
+        print(g.add_quest(text)["id"])
+    elif args.action in ("done", "drop"):
+        try:
+            qid = int(args.text[0])
+        except (IndexError, ValueError):
+            sys.exit(f"Which quest? e.g. hotcoffee quest {args.action} 3")
+        if args.action == "drop":
+            g.drop_quest(qid)
+        elif load_settings().get("game", {}).get("enabled", True):
+            if not g.finish_quest(qid):
+                sys.exit("No open quest with that number.")
+        else:   # game off: tick it off without XP
+            with g.locked() as data:
+                for q in data["quests"]:
+                    if q["id"] == qid:
+                        q["done"] = time.time()
+    elif args.action == "list":
+        for q in g.read()["quests"]:
+            print(f"{q['id']:>3}  {'x' if q['done'] else ' '}  {q['text']}")
+    else:   # toggle | open | close the Quest log window
+        subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "quests", args.action], capture_output=True)
+
+
+def cmd_game(args):
+    if args.action in ("on", "off"):
+        user = read_user_settings()
+        user.setdefault("game", {})["enabled"] = args.action == "on"
+        save_settings(user)
+        return
+    g = game()
+    with g.locked() as data:
+        pass
+    v = data["view"]
+    print(f"Level {v['level']}: {v['title']}  ({data['xp']} XP, next level at {v['level_end']})")
+    print(f"Streak: {v['streak']} day(s)   Today: +{v['today']['xp']} XP")
+    print("Badges: " + (", ".join(b["name"] for b in v["badges"] if b["got"]) or "none yet"))
+
+
 def tint_window(address, state):
     """Colour a window's border by the state of the agent running in it."""
     if not address or not in_hyprland():
@@ -717,6 +778,10 @@ def cmd_agent(args):
         if not event.get("pid") and adapter.PROCESS_NAMES:
             event["pid"] = hub_store.find_agent_pid(adapter.PROCESS_NAMES)
         session, changed = store.apply(event)
+        if session and changed and session["state"] == "done" and not session.get("helper"):
+            working = sum(1 for s in store.read()["sessions"] if s["state"] == "working")
+            game_award("agent_done", f"{session['agent'].replace('-code', '').title()} finished in {session.get('project') or 'no project'}",
+                       {"working": working})
         if session and changed:
             window = session.get("window") or hub_store.find_window(session.get("pid"))
             if window and not session.get("window") and session["state"] != "ended":
@@ -735,6 +800,7 @@ def cmd_agent(args):
         folder = store.dir / "decisions"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{session['request']['id']}.json").write_text(json.dumps({"behavior": args.extra}))
+        game_award("call", f"{'Allowed' if args.extra == 'allow' else 'Denied'} {session.get('tool') or 'a step'} in {session.get('project') or 'no project'}")
         return
     if args.action == "watch":
         agent_watch(args.target, store)
@@ -908,6 +974,14 @@ def main():
     agent.add_argument("--tool")
     agent.add_argument("--cwd")
     agent.set_defaults(func=cmd_agent)
+
+    quest = sub.add_parser("quest", help="quests: add, done, drop, list, or open the Quest log")
+    quest.add_argument("action", choices=["add", "done", "drop", "list", "toggle", "open", "close"], nargs="?", default="toggle")
+    quest.add_argument("text", nargs="*")
+    quest.set_defaults(func=cmd_quest)
+    gm = sub.add_parser("game", help="the game layer: status, on, off")
+    gm.add_argument("action", choices=["status", "on", "off"], nargs="?", default="status")
+    gm.set_defaults(func=cmd_game)
 
     sub.add_parser("projects", help="list your git repositories as JSON (for the Projects page)").set_defaults(func=cmd_projects)
 
