@@ -205,17 +205,25 @@ FloatingWindow {
                                 Item { Layout.fillWidth: true }
                                 Button { text: "Add"; fill: Theme.fill(2); onClicked: addIt() }
                             }
-                            Text { text: "No time: all day."; font.family: Theme.uiFont; font.pixelSize: 10; color: Theme.muted }
+                            Text {
+                                text: cal.badTime ? "Times look like 09:30 (00:00 to 23:59)." : "No time: all day."
+                                font.family: Theme.uiFont; font.pixelSize: 10
+                                color: cal.badTime ? Theme.needs : Theme.muted
+                            }
                         }
                     }
                 }
             }
         }
     }
+    property bool badTime: false   // a typed time that is not one
     function addIt() {
         if (what.text.trim() === "") return
-        const ok = t => /^\d{1,2}:\d{2}$/.test(t)
-        Calendar.add(cal.picked, ok(from.text) ? from.text : "", ok(from.text) && ok(till.text) ? till.text : "", what.text)
+        const ok = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t.trim()); return !!m && +m[1] < 24 && +m[2] < 60 }
+        // a time that is typed but wrong keeps the form, instead of quietly making it all day
+        badTime = (from.text.trim() !== "" && !ok(from.text)) || (till.text.trim() !== "" && !ok(till.text))
+        if (badTime) return
+        Calendar.add(cal.picked, ok(from.text) ? from.text.trim() : "", ok(from.text) && ok(till.text) ? till.text.trim() : "", what.text)
         what.text = ""; from.text = ""; till.text = ""
     }
 

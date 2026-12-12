@@ -2,7 +2,7 @@ import QtQuick
 
 // A drawn background: grid, dots, checks, stripes, scan lines or a weave, in
 // the colour, strength and size the pattern says. Used behind the windows
-// (Backdrop) and as the pattern tiles of the wallpaper picker.
+// (Backdrop), as the pattern tiles of the wallpaper picker and in the theme picker.
 Canvas {
     id: canvas
     property var pattern: ({ kind: "grid", color: "#ffffff", alpha: 0.4, size: 24 })

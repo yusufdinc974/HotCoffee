@@ -6,10 +6,12 @@ called as `hotcoffee theme next` and so on. Only the Python standard library
 is used.
 """
 import argparse
+import datetime
 import hashlib
 import json
 import os
 import random
+import re
 import shutil
 import signal
 import subprocess
@@ -195,6 +197,24 @@ def screen_scale(wanted):
     return 2 if height >= 2000 else 1.5 if height >= 1700 else 1.25 if height >= 1440 else 1
 
 
+def safe_look(look):
+    """settings.json can be edited by hand: numbers Hyprland would refuse (a negative gap,
+    150 % opacity, a word) are brought into range, so one typo never breaks the whole config."""
+    out = dict(look)
+    ranges = {"gaps_in": (0, 200, 0), "gaps_out": (0, 200, 0), "border": (0, 20, 2), "rounding": (0, 60, 0),
+              "opacity": (10, 100, 100), "opacity_inactive": (10, 100, 100)}
+    for key, (low, high, fallback) in ranges.items():
+        if key in out:
+            try:
+                out[key] = int(max(low, min(high, float(out[key]))))
+            except (TypeError, ValueError):
+                out[key] = fallback
+    for key in ("blur", "shadow", "animations"):
+        if key in out and not isinstance(out[key], bool):
+            out[key] = str(out[key]).lower() not in ("false", "0", "off", "no", "")
+    return out
+
+
 def write_hypr(settings, theme):
     colours = {k: theme[k].lstrip("#") for k in ("bg", "surface", "text", "muted", "accent", "working", "needs", "done")}
     for k in ("ink", "paper", "shadow", "title"):          # the retro window frame
@@ -206,7 +226,7 @@ def write_hypr(settings, theme):
         "shell": str(SHELL_DIR),
         "theme": colours,
         "keyboard": settings["keyboard"],
-        "look": {**settings["look"], "scale": screen_scale(settings["look"].get("scale", "fit"))},
+        "look": {**safe_look(settings["look"]), "scale": screen_scale(settings["look"].get("scale", "fit"))},
         "apps": settings["apps"],
     }
     (STATE_DIR / "hypr.lua").write_text(
@@ -1319,9 +1339,19 @@ def cmd_cal(args):
     try:
         if args.action == "add":
             # add <date> [<start> [<end>]] <title...>   e.g. add 2026-12-14 15:00 16:00 Team sync
+            # Only a real date and real times count: "3-day retreat" or "25:00" stay in the title or are refused
             words = list(args.words)
             when = []
-            while words and len(when) < 3 and any(ch.isdigit() for ch in words[0]) and ("-" in words[0] or ":" in words[0]):
+            try:
+                if words and re.fullmatch(r"\d{4}-\d{2}-\d{2}", words[0]):
+                    datetime.date.fromisoformat(words[0])
+                    when.append(words.pop(0))
+            except ValueError:
+                sys.exit(f"Calendar: {words[0]} is not a date")
+            while when and words and len(when) < 3 and re.fullmatch(r"\d{1,2}:\d{2}", words[0]):
+                hour, minute = map(int, words[0].split(":"))
+                if hour > 23 or minute > 59:
+                    sys.exit(f"Calendar: {words[0]} is not a time of day")
                 when.append(words.pop(0))
             if not when or not words:
                 sys.exit("Usage: hotcoffee cal add 2026-12-14 [15:00 [16:00]] what it is")
