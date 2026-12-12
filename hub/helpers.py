@@ -255,43 +255,81 @@ def screen(on):
                    capture_output=True)
 
 
+def agents_busy(state_dir):
+    """True while an agent is working (or waiting on you): sleep would cut it off."""
+    try:
+        data = json.loads((state_dir / "agents.json").read_text())
+    except (OSError, ValueError):
+        return False
+    return any(s.get("state") in ("working", "needs") for s in data.get("sessions") or [])
+
+
 def should_suspend(settings, state_dir):
-    if awake_state(state_dir)["on"]:
+    if awake_state(state_dir)["on"] or hold_state(state_dir)["on"]:
+        return False
+    if (settings.get("power") or {}).get("agentsKeepAwake", True) and agents_busy(state_dir):
         return False
     return idle_settings(settings)["suspendOnAC"] or not on_ac()
 
 
-# ---------- keep awake ----------
+# ---------- keep awake, and the lock screen's hold ----------
+# Each one is a systemd-inhibit in its own process group, remembered in a small
+# json file: <name>.json = {"on": bool, "pid": int, "what": "idle"}.
 
-def awake_state(state_dir):
+def inhibit_state(state_dir, name):
     try:
-        data = json.loads((state_dir / "awake.json").read_text())
+        data = json.loads((state_dir / (name + ".json")).read_text())
     except (OSError, ValueError):
         return {"on": False}
     pid = data.get("pid") or 0
     alive = pid and any(b"systemd-inhibit" in a for a in cmdline(pid))
-    return {"on": bool(alive), "pid": pid if alive else 0}
+    return {"on": bool(alive), "pid": pid if alive else 0, "what": data.get("what", "idle") if alive else ""}
 
 
-def set_awake(state_dir, on):
+def set_inhibit(state_dir, name, on, what="idle", why="Keep awake is on"):
     state_dir.mkdir(parents=True, exist_ok=True)
-    now = awake_state(state_dir)
+    now = inhibit_state(state_dir, name)
+    if now["on"] and (not on or now["what"] != what):
+        try:  # the whole group: systemd-inhibit and its sleep
+            if any(b"systemd-inhibit" in a for a in cmdline(now["pid"])):
+                os.killpg(now["pid"], signal.SIGTERM)
+        except OSError:
+            pass
+        now = {"on": False}
     if on and not now["on"]:
         if not shutil.which("systemd-inhibit"):
             raise RuntimeError("systemd-inhibit is missing")
-        pid = spawn(["systemd-inhibit", "--what=idle", "--who=HotCoffee",
-                     "--why=Keep awake is on", "--mode=block", "sleep", "infinity"])
-        (state_dir / "awake.json").write_text(json.dumps({"on": True, "pid": pid}) + "\n")
-        return {"on": True, "pid": pid}   # /proc can lag a moment behind a fresh process
-    elif not on:
-        if now["on"]:
-            try:  # the whole group: systemd-inhibit and its sleep
-                if any(b"systemd-inhibit" in a for a in cmdline(now["pid"])):
-                    os.killpg(now["pid"], signal.SIGTERM)
-            except OSError:
-                pass
-        (state_dir / "awake.json").write_text(json.dumps({"on": False, "pid": 0}) + "\n")
-    return awake_state(state_dir)
+        pid = spawn(["systemd-inhibit", "--what=" + what, "--who=HotCoffee",
+                     "--why=" + why, "--mode=block", "sleep", "infinity"])
+        (state_dir / (name + ".json")).write_text(json.dumps({"on": True, "pid": pid, "what": what}) + "\n")
+        return {"on": True, "pid": pid, "what": what}   # /proc can lag a moment behind a fresh process
+    if not on:
+        (state_dir / (name + ".json")).write_text(json.dumps({"on": False, "pid": 0}) + "\n")
+    return inhibit_state(state_dir, name)
+
+
+def awake_state(state_dir):
+    return inhibit_state(state_dir, "awake")
+
+
+def set_awake(state_dir, on):
+    return set_inhibit(state_dir, "awake", on, "idle", "Keep awake is on")
+
+
+# While the screen is locked and agents work: no sleep (and, with the agents
+# board showing, no dimming or screen off either).
+HOLD_WHAT = ("sleep", "sleep:idle")
+
+
+def hold_state(state_dir):
+    return inhibit_state(state_dir, "hold")
+
+
+def set_hold(state_dir, what):
+    """what: "" lets go, "sleep" blocks sleep, "sleep:idle" also keeps the screen on."""
+    if what and what not in HOLD_WHAT:
+        raise RuntimeError("hold: one of " + ", ".join(HOLD_WHAT))
+    return set_inhibit(state_dir, "hold", bool(what), what or "sleep", "Agents are working while the screen is locked")
 
 
 # ---------- night light (hyprsunset) ----------

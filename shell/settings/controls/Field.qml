@@ -7,6 +7,7 @@ Rectangle {
     id: field
     property string value
     property string placeholder
+    property bool secret: false       // a password: shown as dots, sent on Enter, then emptied
     signal edited(string value)
 
     implicitWidth: 220; implicitHeight: 34
@@ -25,10 +26,14 @@ Rectangle {
         selectionColor: Theme.ink; selectedTextColor: Theme.paper
         selectByMouse: true
         activeFocusOnTab: true
+        echoMode: field.secret ? TextInput.Password : TextInput.Normal
         // Follows the file, except while you are typing.
-        Binding on text { value: field.value; when: !input.activeFocus }
-        onEditingFinished: if (text.trim() !== field.value) field.edited(text.trim())
-        onAccepted: focus = false
+        Binding on text { value: field.value; when: !input.activeFocus && !field.secret }
+        onEditingFinished: if (!field.secret && text.trim() !== field.value) field.edited(text.trim())
+        onAccepted: {
+            if (field.secret) { if (text !== "") field.edited(text); text = ""; return }
+            focus = false
+        }
     }
     Text {
         anchors.fill: input

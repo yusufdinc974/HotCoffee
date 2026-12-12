@@ -899,6 +899,7 @@ def cmd_session_start(args):
     if in_hyprland():
         from hub import helpers
         helpers.start_all(load_settings(), STATE_DIR, RICE_ID)
+        helpers.set_hold(STATE_DIR, "")   # a hold left over from a lock the last session never opened
 
 
 # ---------- helpers: polkit, idle, clipboard, USB; keep awake ----------
@@ -1012,6 +1013,24 @@ def cmd_awake(args):
             helpers.undim(STATE_DIR)
             helpers.screen(True)
     print("on" if now["on"] else "off")
+
+
+def cmd_lock(args):
+    """Lock the screen. watch: the agents board; plain: the clock; no word: lock.mode decides."""
+    call = ["lockAs", args.view] if args.view else ["lock"]
+    subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "lock", *call], capture_output=True)
+
+
+def cmd_hold(args):
+    """The lock screen's hold on sleep while agents work: off | sleep | sleep:idle | status."""
+    from hub import helpers
+    if args.what != "status":
+        try:
+            helpers.set_hold(STATE_DIR, "" if args.what == "off" else args.what)
+        except RuntimeError as e:
+            sys.exit(str(e))
+    now = helpers.hold_state(STATE_DIR)
+    print(now["what"] if now["on"] else "off")
 
 
 def start_shell():
@@ -2383,7 +2402,12 @@ def main():
     quick = sub.add_parser("quick", help="open or close quick settings (Wi-Fi, Bluetooth, sound, night light...)")
     quick.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")
     quick.set_defaults(func=cmd_ipc, target="quick")
-    sub.add_parser("lock", help="lock the screen").set_defaults(func=cmd_ipc, target="lock", action="lock")
+    lock = sub.add_parser("lock", help="lock the screen: watch shows the agents board, plain the clock")
+    lock.add_argument("view", choices=["watch", "plain", "auto"], nargs="?")
+    lock.set_defaults(func=cmd_lock)
+    hold = sub.add_parser("hold", help="no sleep while agents work behind the lock: off, sleep, sleep:idle or status")
+    hold.add_argument("what", choices=["off", "sleep", "sleep:idle", "status"], nargs="?", default="status")
+    hold.set_defaults(func=cmd_hold)
     power = sub.add_parser("power", help="open or close the power menu")
     power.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")
     power.set_defaults(func=cmd_ipc, target="power")

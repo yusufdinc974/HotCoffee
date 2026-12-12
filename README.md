@@ -453,6 +453,7 @@ prints it in a terminal.
 | --- | --- |
 | Super + Shift + E | Power menu |
 | Super + L | Lock the screen (once switched on in Settings) |
+| Super + Shift + L | Lock, showing the agents board |
 
 **Laptop keys**
 

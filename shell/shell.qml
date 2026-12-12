@@ -44,7 +44,7 @@ ShellRoot {
     KeysWindow {}         // the key sheet, Super + K
     CalendarWindow {}     // the calendar, over khal
     Lock { id: lock }
-    PowerMenu { onLock: lock.lock() }
+    PowerMenu { onLock: lock.lockAs("") }
     ModeMenu {}   // Super + M: normal, focus, zen, meeting, cinema, game
     Variants {
         model: Quickshell.screens

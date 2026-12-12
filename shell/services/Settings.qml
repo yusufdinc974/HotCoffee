@@ -70,6 +70,12 @@ Singleton {
     readonly property bool agentsShowDone: agents.show_done ?? true        // the island opens briefly when one finishes
     readonly property bool lockEnabled: (all.lock ?? ({})).enabled ?? false             // off until you have tried your password once
     readonly property string lockPamService: (all.lock ?? ({})).pamService ?? "login"   // a file in /etc/pam.d
+    readonly property var lockCfg: all.lock ?? ({})
+    readonly property string lockMode: pick(lockCfg.mode, ["auto", "watch", "plain"], "auto")      // auto: the agents board while any agent is busy
+    readonly property string lockBackdrop: pick(lockCfg.backdrop, ["wallpaper", "pattern"], "wallpaper")
+    readonly property bool lockShowProjects: lockCfg.showProjects ?? false   // project names on the board (off: "Claude 1", "Codex 2")
+    readonly property bool lockKeepAwake: (all.power ?? ({})).agentsKeepAwake ?? true   // no sleep while agents work
+    readonly property bool lockScreenOn: lockCfg.screenOn ?? true            // ... and the board stays on screen
     readonly property bool lockOnSuspend: (all.power ?? ({})).lockOnSuspend ?? false    // lock before Suspend
     readonly property var kbLayouts: String((all.keyboard ?? ({})).layout ?? "us").split(",").map(l => l.trim()).filter(l => l !== "")
     readonly property string weatherCity: String((all.weather ?? ({})).city ?? "").trim()       // "" keeps weather off

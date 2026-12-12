@@ -21,7 +21,7 @@ PanelWindow {
 
     property bool shown: false
     property string page: "theme"
-    readonly property var pages: [themePage, barPage, agentsPage, windowsPage, musicPage, systemPage, keyboardPage, aboutPage]
+    readonly property var pages: [themePage, barPage, agentsPage, windowsPage, musicPage, systemPage, lockPage, keyboardPage, aboutPage]
     readonly property var current: pages.find(p => p.name === page) ?? themePage
 
     function go(name) { if (pages.some(p => p.name === name)) page = name }
@@ -258,6 +258,7 @@ PanelWindow {
                 WindowsPage  { id: windowsPage;  active: win.current === windowsPage }
                 MusicPage    { id: musicPage;    active: win.current === musicPage }
                 SystemPage   { id: systemPage;   active: win.current === systemPage }
+                LockPage     { id: lockPage;     active: win.current === lockPage }
                 KeyboardPage { id: keyboardPage; active: win.current === keyboardPage }
                 AboutPage    { id: aboutPage;    active: win.current === aboutPage }
             }

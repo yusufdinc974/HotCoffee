@@ -99,6 +99,7 @@ hl.bind(mod .. " + period",    run(cli .. " launcher emoji"),   { desc = "Emoji"
 -- Session
 hl.bind(mod .. " + SHIFT + E", run(cli .. " power toggle"), { desc = "Power menu" })
 hl.bind(mod .. " + L",         run(cli .. " lock"),         { desc = "Lock the screen (once switched on in Settings)" })
+hl.bind(mod .. " + SHIFT + L", run(cli .. " lock watch"),   { desc = "Lock, showing the agents board" })
 
 -- Laptop keys
 hl.bind("XF86AudioRaiseVolume",  run("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
