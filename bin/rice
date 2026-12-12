@@ -61,7 +61,7 @@ DEFAULT_SETTINGS = {
              "blur_strength": 10, "backdrop_dim": 75,
              "focus_follows_mouse": True,   # shell pop-ups keep the keyboard either way
              # how much of the theme's colour shows, in percent: 100 full, 0 grey
-             "tint_terminal": 100, "tint_shell": 85, "tint_apps": 85,
+             "tint_terminal": 100, "tint_shell": 85, "tint_apps": 85, "tint_webapps": 15,
              "scale": "fit", "background": "wallpaper", "app_colours": True},
     "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
     # the game layer: XP, levels with titles, a streak and badges. Off: plain names, no XP.
@@ -609,7 +609,7 @@ def apply(reload=True, first=False):
         from hub import apps   # Spotify, VS Code, Discord, Obsidian, Firefox... whichever are installed
         try:
             apps.apply(dict(soften(theme, tint(settings, "apps")), id=settings["theme"]),
-                       apps.Places(config=CONFIG_DIR.parent, data=DATA_DIR.parent))
+                       apps.Places(config=CONFIG_DIR.parent, data=DATA_DIR.parent), webapp_strength=tint(settings, "webapps"))
         except OSError:
             pass
     if reload:
@@ -750,7 +750,8 @@ def cmd_apps(args):
         return
     settings = load_settings()      # theme: recolour now
     theme = soften(load_theme(settings["theme"]), tint(settings, "apps"))
-    for app_id, done in apps.apply(dict(theme, id=settings["theme"]), places, only=ids or None).items():
+    for app_id, done in apps.apply(dict(theme, id=settings["theme"]), places, only=ids or None,
+                                   webapp_strength=tint(settings, "webapps")).items():
         print(f"  {app_id:<10} {', '.join(done) or 'nothing to do'}")
 
 
@@ -772,14 +773,15 @@ def cmd_webapp(args):
     elif args.action == "open":
         webapps.open_app(args.rest[0], places)
     elif args.action == "tint":   # tint <id> on|off: the theme's colours over its pages
-        if len(args.rest) != 2 or args.rest[1] not in ("on", "off"):
-            sys.exit("Usage: webapp tint <id> on|off")
-        webapps.set_tint(args.rest[0], args.rest[1] == "on", places)
+        value = args.rest[1] if len(args.rest) == 2 else ""
+        if value not in ("on", "off") and not value.isdigit():
+            sys.exit("Usage: webapp tint <id> on|off|<percent>   (on = the strength in Settings > Theme)")
+        webapps.set_tint(args.rest[0], True if value == "on" else False if value == "off" else max(0, min(100, int(value))), places)
         apply(reload=False)
         print(f"{args.rest[0]}: tint {args.rest[1]}")
     else:
         for app in webapps.listing(places):
-            print(f"  {app['id']:<16} {app['name']}  {app['url']}  tint {'on' if app.get('tint', True) else 'off'}")
+            print(f"  {app['id']:<16} {app['name']}  {app['url']}  tint {webapps.describe_tint(app)}")
 
 
 def cmd_set(args):
@@ -2307,7 +2309,7 @@ def main():
     app.add_argument("--json", action="store_true")
     app.add_argument("--dry-run", action="store_true")
     app.set_defaults(func=cmd_apps)
-    web = sub.add_parser("webapp", help='a site as a desktop app: add "Name" <url>, remove <id>, list, open <id>, tint <id> on|off')
+    web = sub.add_parser("webapp", help='a site as a desktop app: add "Name" <url>, remove <id>, list, open <id>, tint <id> on|off|<percent>')
     web.add_argument("action", choices=["add", "remove", "list", "open", "tint"])
     web.add_argument("rest", nargs="*")
     web.add_argument("--open", action="store_true", help="with add: open it straight away")

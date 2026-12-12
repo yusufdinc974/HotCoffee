@@ -723,8 +723,10 @@ layer gives every colour on the page the theme's hue (light and dark stay as
 the site made them; pictures are tinted too). Open web apps change colour the
 moment the theme changes: the layer's colour is one pixel streamed from a tiny
 HotCoffee server on 127.0.0.1 (`hub/tintserver.py`), so nothing runs inside
-the page and the browser is not remote-controlled. `hotcoffee webapp tint <id> off`
-shows the site as it is, also at once.
+the page and the browser is not remote-controlled. How strong it is: Settings > Theme > Colour over web apps
+(`look.tint_webapps`, 15 % to start), live. One app can have its own:
+`hotcoffee webapp tint <id> 25`, `... on` (back to the setting) or `... off`
+(the site as it is).
 
 `hotcoffee apps theme` recolours them by hand. Files of yours that have to
 change (VS Code's `settings.json`, `zathurarc`, `mpv.conf`, cava's config,

@@ -44,9 +44,10 @@ def read_state(path):
 
 
 def frame_for(state, app):
-    if not state or app in state.get("off", []):
+    if not state:
         return pixel("#000000", 0)
-    return pixel(state.get("color", "#000000"), float(state.get("alpha", 0.35)))
+    alpha = state.get("apps", {}).get(app, state.get("alpha", 0.15))
+    return pixel(state.get("color", "#000000"), float(alpha))
 
 
 def handler(state_file):

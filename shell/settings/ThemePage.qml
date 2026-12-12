@@ -7,7 +7,7 @@ Page {
     name: "theme"; icon: ""
     title: "Theme"
     blurb: "Colours, pattern and wallpaper. A theme never moves things around."
-    keys: ["theme", "look.background", "look.tint_terminal", "look.tint_shell", "look.tint_apps"]   // reset: back to the default theme; each theme keeps the wallpaper you picked
+    keys: ["theme", "look.background", "look.tint_terminal", "look.tint_shell", "look.tint_apps", "look.tint_webapps"]   // reset: back to the default theme; each theme keeps the wallpaper you picked
 
     Grid {
         id: grid
@@ -62,9 +62,14 @@ Page {
         }
         SettingRow {
             title: "Colour in other apps"
-            hint: "GTK and Qt apps such as Files. They pick it up when they next open."
-            line: false
+            hint: "GTK and Qt apps, VS Code, Discord, Spotify, Obsidian, Firefox."
             Slider { from: 0; to: 100; step: 5; suffix: " %"; value: Prefs.get("look.tint_apps", 85); onMoved: v => Prefs.set("look.tint_apps", v) }
+        }
+        SettingRow {
+            title: "Colour over web apps"
+            hint: "How much of the theme lies over sites you made into apps, like chess.com. Changes them at once. 0 shows the site as it is."
+            line: false
+            Slider { from: 0; to: 100; step: 5; suffix: " %"; value: Prefs.get("look.tint_webapps", 15); onMoved: v => Prefs.set("look.tint_webapps", v) }
         }
     }
 }

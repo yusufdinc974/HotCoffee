@@ -182,20 +182,29 @@ def set_tint(app_id, on, places):
     (root / app_id / "app.json").write_text(json.dumps(data, indent=2) + "\n")
 
 
-def theme_all(p, places, strength=0.35, serve=True):
-    """Every web app: its tint layer, and the colour the server sends (open pages change at once)."""
+def describe_tint(app):
+    tint = app.get("tint", True)
+    return "on" if tint is True else "off" if tint is False else f"{tint}%"
+
+
+def theme_all(p, places, strength=0.15, serve=True):
+    """Every web app: its tint layer, and the colour the server sends (open pages change at once).
+    `strength` (0 to 1) is Settings > Theme > Colour over web apps; an app can have its own percent."""
     root, _ = folders(places)
     apps = listing(places)
-    off = [a["id"] for a in apps if not a.get("tint", True)]
+    own = {}
     for app in apps:
+        tint = app.get("tint", True)
+        if tint is not True:
+            own[app["id"]] = 0 if tint is False else max(0, min(100, int(tint))) / 100
         css = root / app["id"] / "profile" / "chrome" / "userContent.css"
         css.write_text(tint_css(app["id"]))
     path = state_file(places)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"color": p["accent"], "alpha": strength, "off": off}) + "\n")
+    path.write_text(json.dumps({"color": p["accent"], "alpha": strength, "apps": own}) + "\n")
     if apps and serve:
         start_server(places)
-    return [a["id"] + (" (off)" if a["id"] in off else " (live)") for a in apps]
+    return [f"{a['id']} ({describe_tint(a)})" for a in apps]
 
 
 def remove(app_id, places, say=print):

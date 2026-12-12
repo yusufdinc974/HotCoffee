@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import urllib.request
@@ -681,6 +682,14 @@ def theme_spotify(p, places):
         (xpui / "colors.css").write_text(spotify_colors_css(colours))
         (xpui / "user.css").write_text(SPOTIFY_CSS)
         return ["live"]
+    if spotify and (root / "config-xpui.ini").exists() and (places.config / "spotify" / "prefs").exists() \
+            and places.config == Path.home() / ".config" and not os.environ.get("HOTCOFFEE_REPATCHING"):
+        # Spotify was updated (spotify-launcher unpacks a fresh copy): patch it again, in the background
+        subprocess.Popen([sys.executable, "-B", str(Path(__file__).resolve().parent.parent / "bin" / "rice"),
+                          "apps", "setup", "spotify"], start_new_session=True,
+                         env=dict(os.environ, HOTCOFFEE_REPATCHING="1"),
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return ["patching again after a Spotify update"]
     return ["next start"]
 
 
@@ -921,7 +930,7 @@ def running(name):
     return subprocess.run(["pgrep", "-x", name], capture_output=True).returncode == 0
 
 
-def apply(theme, places=None, only=None):
+def apply(theme, places=None, only=None, webapp_strength=15):
     """Recolour every catalogue app that is installed. Returns {app id: what was done}."""
     places = places or Places()
     p = colours(theme)
@@ -938,7 +947,8 @@ def apply(theme, places=None, only=None):
     if not only or "webapps" in only:
         from hub import webapps
         try:
-            out["webapps"] = webapps.theme_all(p, places, serve=places.config == Path.home() / ".config")
+            out["webapps"] = webapps.theme_all(p, places, strength=webapp_strength / 100,
+                                               serve=places.config == Path.home() / ".config")
         except OSError as error:
             out["webapps"] = [f"failed: {error}"]
     return out
