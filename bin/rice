@@ -911,6 +911,7 @@ def cmd_session_start(args):
         from hub import helpers
         helpers.start_all(load_settings(), STATE_DIR, RICE_ID)
         helpers.set_hold(STATE_DIR, "")   # a hold left over from a lock the last session never opened
+        spawn([sys.executable, str(Path(__file__).resolve()), "backup", "auto"])   # once a day, quietly
         limit = (load_settings().get("battery") or {}).get("limit", 100)
         if limit and limit < 100:        # some laptops forget the charge limit at boot
             from hub import battery
@@ -1231,6 +1232,38 @@ def cmd_updates(args):
         print("restart     needed: the kernel was updated")
     for p in data.get("packages", [])[:args.limit]:
         print("  %s  %s -> %s" % (p["name"], p["old"], p["new"]))
+
+
+def cmd_backup(args):
+    """Backups of your HotCoffee settings and data: now [--wallpapers] | list [--json] | restore <file> | auto."""
+    from hub import backup
+    settings = load_settings()
+    if args.action == "now":
+        print(backup.make(settings, CONFIG_DIR, STATE_DIR, DATA_DIR, label=args.label or "",
+                          wallpapers=True if args.wallpapers else None))
+    elif args.action == "auto":      # once a day at login, keeping backup.keep of them
+        if backup.due(settings):
+            backup.make(settings, CONFIG_DIR, STATE_DIR, DATA_DIR, label="auto")
+            backup.prune(settings)
+    elif args.action == "restore":
+        if not args.file:
+            sys.exit("Usage: backup restore <file>  (see: " + RICE_ID + " backup list)")
+        try:
+            safety, done = backup.restore(args.file, settings, CONFIG_DIR, STATE_DIR, DATA_DIR)
+        except RuntimeError as e:
+            sys.exit(str(e))
+        apply(reload=in_hyprland())
+        print("restored: " + ", ".join(done) + "\nwhat you had before is in " + str(safety))
+    else:
+        items = backup.listing(settings)
+        if args.json:
+            print(json.dumps({"folder": str(backup.folder(settings)), "backups": items}))
+            return
+        for b in items:
+            print("%s  %s  %.1f MB%s" % (time.strftime("%Y-%m-%d %H:%M", time.localtime(b["made"])), b["name"],
+                                        b["size"] / 1e6, "  (with wallpapers)" if b["wallpapers"] else ""))
+        if not items:
+            print("No backups yet in %s: %s backup now" % (backup.folder(settings), RICE_ID))
 
 
 def cmd_hold(args):
@@ -2642,6 +2675,13 @@ def main():
     up.add_argument("--json", action="store_true")
     up.add_argument("--limit", type=int, default=20)
     up.set_defaults(func=cmd_updates)
+    bk = sub.add_parser("backup", help="back up or restore your HotCoffee settings and data: now, list, restore <file>, auto")
+    bk.add_argument("action", choices=["now", "list", "restore", "auto"], nargs="?", default="list")
+    bk.add_argument("file", nargs="?")
+    bk.add_argument("--label", default="")
+    bk.add_argument("--wallpapers", action="store_true", help="also the downloaded wallpapers (large)")
+    bk.add_argument("--json", action="store_true")
+    bk.set_defaults(func=cmd_backup)
     hold = sub.add_parser("hold", help="no sleep while agents work behind the lock: off, sleep, sleep:idle or status")
     hold.add_argument("what", choices=["off", "sleep", "sleep:idle", "status"], nargs="?", default="status")
     hold.set_defaults(func=cmd_hold)
