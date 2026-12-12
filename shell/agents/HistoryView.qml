@@ -64,6 +64,7 @@ Rectangle {
                 }
                 TextInput {
                     id: input
+                    activeFocusOnTab: true
                     anchors { left: lens.right; leftMargin: 10; right: wipe.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                     clip: true
                     font.family: Theme.uiFont; font.pixelSize: 14; font.weight: Font.Medium

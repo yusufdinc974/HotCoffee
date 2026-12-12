@@ -285,6 +285,7 @@ Rectangle {
                             border.color: presetName.activeFocus ? Theme.accent : Theme.ink
                             TextInput {
                                 id: presetName
+                                activeFocusOnTab: true
                                 anchors.fill: parent
                                 anchors.leftMargin: 16; anchors.rightMargin: 16
                                 verticalAlignment: TextInput.AlignVCenter

@@ -76,8 +76,10 @@ FloatingWindow {
                                 Layout.fillWidth: true
                                 implicitHeight: 28
                                 drop: 0
+                                FocusRing { target: entry; x: -3; y: -3; width: parent.width + 6; height: parent.height + 6 }
                                 TextInput {
                                     id: entry
+                                    activeFocusOnTab: true
                                     anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
                                     verticalAlignment: TextInput.AlignVCenter
                                     font.family: Theme.monoFont; font.pixelSize: 12; color: Theme.ink

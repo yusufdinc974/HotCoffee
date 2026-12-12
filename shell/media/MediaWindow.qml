@@ -465,8 +465,10 @@ FloatingWindow {
                             font.family: Theme.uiFont; font.pixelSize: 12
                             color: Theme.alpha(Theme.screenText, 0.55)
                         }
+                        FocusRing { target: field; x: -3; y: -3; width: parent.width + 6; height: parent.height + 6 }
                         TextInput {
                             id: field
+                            activeFocusOnTab: true
                             anchors { left: parent.left; leftMargin: 8; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             clip: true
                             font.family: Theme.uiFont; font.pixelSize: 12

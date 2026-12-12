@@ -1282,15 +1282,19 @@ def cmd_quest(args):
         except (IndexError, ValueError):
             sys.exit(f"Which quest? e.g. hotcoffee quest {args.action} 3")
         if args.action == "drop":
+            if not any(q["id"] == qid for q in g.read()["quests"]):
+                sys.exit("No quest with that number.")
             g.drop_quest(qid)
         elif load_settings().get("game", {}).get("enabled", True):
             if not g.finish_quest(qid):
                 sys.exit("No open quest with that number.")
         else:   # game off: tick it off without XP
             with g.locked() as data:
-                for q in data["quests"]:
-                    if q["id"] == qid:
-                        q["done"] = time.time()
+                q = next((q for q in data["quests"] if q["id"] == qid and not q["done"]), None)
+                if q:
+                    q["done"] = time.time()
+            if not q:
+                sys.exit("No open quest with that number.")
     elif args.action == "list":
         for q in g.read()["quests"]:
             print(f"{q['id']:>3}  {'x' if q['done'] else ' '}  {q['text']}")
