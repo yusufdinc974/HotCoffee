@@ -590,6 +590,12 @@ def write_theme_state(settings, theme):
                  pattern=theme_pattern(settings, theme))
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     (STATE_DIR / "theme.json").write_text(json.dumps(state, indent=2) + "\n")
+    from hub import greeter      # the login screen follows the theme, once it is set up
+    if greeter.ready():
+        try:
+            greeter.sync(REPO, settings, state, wallpaper)
+        except (OSError, RuntimeError):
+            pass
 
 
 def apply(reload=True, first=False):
@@ -1064,6 +1070,43 @@ def cmd_vpn(args):
                 print(("on: " + now["label"]) if now["on"] else "off")
     except RuntimeError as e:
         sys.exit(str(e))
+
+
+def cmd_greeter(args):
+    """The login screen: status | sync | preview | install | test | enable | disable.
+    install, test, enable and disable only print the commands for you to run."""
+    from hub import greeter
+    settings = load_settings()
+    if args.action in ("install", "test", "enable", "disable"):
+        if args.action == "enable" and not greeter.status()["synced"]:
+            sys.exit("Set it up and try it first: " + RICE_ID + " greeter install, then " + RICE_ID + " greeter test")
+        print("\n".join(greeter.steps(args.action)))
+        return
+    if args.action in ("sync", "preview"):
+        theme = load_theme(settings["theme"])
+        wallpaper = current_wallpaper(settings, theme["id"])
+        state = dict(soften(theme, tint(settings, "shell")), wallpaper="", bar_tone=bar_tone(settings, theme["id"]),
+                     pattern=theme_pattern(settings, theme))
+        if args.action == "preview":   # a scratch copy, run right here, password "test"
+            import tempfile
+            greeter.DIR = Path(tempfile.mkdtemp(prefix="hotcoffee-greeter-"))
+        try:
+            changed = greeter.sync(REPO, settings, state, wallpaper)
+        except RuntimeError as e:
+            sys.exit(str(e))
+        if args.action == "preview":
+            env = dict(os.environ, XDG_STATE_HOME=str(greeter.DIR / "state"), HOTCOFFEE_GREETER_DIR=str(greeter.DIR),
+                       HOTCOFFEE_DRY_RUN="1")
+            spawn(["qs", "-p", str(greeter.DIR / "shell")], env=env)
+            print("Test login screen opened (password: test). Folder: " + str(greeter.DIR))
+        else:
+            print("synced: " + (", ".join(changed) if changed else "nothing new") + " in " + str(greeter.DIR))
+        return
+    now = greeter.status()
+    print("folder      %s (%s)" % (now["folder"], "ready" if now["folder_ready"] else "missing: " + RICE_ID + " greeter install"))
+    print("installed   greetd %s, cage %s, text login %s" % tuple("yes" if now[k] else "no" for k in ("greetd", "cage", "agreety")))
+    print("in use      " + ("HotCoffee login screen" if now["in_use"] and now["config_ours"] else
+                            "greetd (another greeter)" if now["in_use"] else "GDM" if now["gdm_in_use"] else "something else"))
 
 
 def cmd_hold(args):
@@ -2455,6 +2498,9 @@ def main():
     vpn.add_argument("name", nargs="?", help="a connection's name (or mullvad), or the file to import")
     vpn.add_argument("--json", action="store_true")
     vpn.set_defaults(func=cmd_vpn)
+    gr = sub.add_parser("greeter", help="the login screen: status, sync, preview, install, test, enable, disable")
+    gr.add_argument("action", choices=["status", "sync", "preview", "install", "test", "enable", "disable"], nargs="?", default="status")
+    gr.set_defaults(func=cmd_greeter)
     hold = sub.add_parser("hold", help="no sleep while agents work behind the lock: off, sleep, sleep:idle or status")
     hold.add_argument("what", choices=["off", "sleep", "sleep:idle", "status"], nargs="?", default="status")
     hold.set_defaults(func=cmd_hold)
