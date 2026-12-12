@@ -47,10 +47,9 @@ PanelWindow {
         height: parent.height - y - clear("bottom")
         x: win.shown ? parent.width - width - clear("right") : parent.width
         Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        radius: 24
-        color: Theme.alpha(Theme.surface, 0.93)
-        border.width: 1
-        border.color: Theme.outline
+        color: Theme.paper
+        border.width: Theme.line
+        border.color: Theme.ink
         focus: true
         Keys.onEscapePressed: Notifs.openCentre(false)
 
@@ -88,8 +87,9 @@ PanelWindow {
 
             // Do not disturb
             Rectangle {
-                width: parent.width; height: 54; radius: 18
-                color: Notifs.dnd ? Theme.alpha(Theme.accent, 0.16) : Theme.faint
+                width: parent.width; height: 48
+                color: Notifs.dnd ? Theme.fill(3) : Theme.fill(4)
+                border.width: Theme.line; border.color: Theme.ink
                 Behavior on color { ColorAnimation { duration: 180 } }
                 Text {
                     x: 16; anchors.verticalCenter: parent.verticalCenter
@@ -115,12 +115,12 @@ PanelWindow {
                 Rectangle {
                     anchors.right: parent.right; anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 44; height: 26; radius: 13
+                    width: 44; height: 24
                     color: Notifs.dnd ? Theme.accent : Theme.alpha(Theme.text, 0.2)
                     Behavior on color { ColorAnimation { duration: 180 } }
                     Rectangle {
                         y: 3; x: Notifs.dnd ? parent.width - width - 3 : 3
-                        width: 20; height: 20; radius: 10
+                        width: 18; height: 18
                         color: Theme.dark && Notifs.dnd ? Theme.bg : Theme.surface
                         Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
                     }

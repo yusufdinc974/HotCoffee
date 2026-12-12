@@ -12,23 +12,24 @@ Rectangle {
     signal pressed()
     signal entered()
 
-    width: 156; height: 172; radius: 26
-    color: armed ? tint : selected ? Theme.mix(Theme.surface, tint, 0.16) : Theme.surface
-    border.width: selected ? 3 : 1
-    border.color: selected ? tint : Theme.outline
-    scale: selected ? 1.06 : 1
+    width: 156; height: 172
+    color: armed ? tint : selected ? Theme.fill(4) : Theme.paper
+    border.width: selected ? 2 : Theme.line
+    border.color: Theme.ink
+    Rectangle { z: -1; x: Theme.drop; y: Theme.drop; width: parent.width; height: parent.height; color: Theme.shadow }
     Behavior on color { ColorAnimation { duration: 160 } }
     Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
 
     Rectangle {
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 26 }
-        width: 80; height: 80; radius: 40
-        color: tile.armed ? Theme.bg : tile.selected ? tile.tint : Theme.alpha(tile.tint, 0.2)
+        width: 76; height: 76
+        color: tile.armed ? Theme.paper : tile.selected ? tile.tint : Theme.fill(3)
+        border.width: Theme.line; border.color: Theme.ink
         Behavior on color { ColorAnimation { duration: 160 } }
         Text {
             anchors.centerIn: parent
             text: tile.icon
-            color: tile.selected && !tile.armed ? Theme.bg : tile.tint
+            color: Theme.ink
             font.family: Theme.iconFont; font.pixelSize: 34
         }
         // A little wiggle says "are you sure?" without a dialog.

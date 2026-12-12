@@ -14,7 +14,7 @@ Item {
     // The bell stays until a picture has really loaded.
     Rectangle {
         anchors.fill: parent
-        radius: width / 2
+        border.width: Theme.line; border.color: Theme.ink
         color: root.tint
         visible: pic.status !== Image.Ready
         Text {

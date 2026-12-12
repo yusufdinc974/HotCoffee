@@ -248,17 +248,22 @@ PanelWindow {
         TapHandler { onTapped: win.close() }
     }
 
+    Rectangle {   // the card's hard shadow
+        x: card.x + Theme.drop; y: card.y + Theme.drop
+        width: card.width; height: card.height
+        color: Theme.shadow
+        opacity: card.opacity
+    }
     Rectangle {
         id: card
         readonly property int pad: 14
         anchors.horizontalCenter: parent.horizontalCenter
         y: 120 + (win.shown ? 0 : -14)
         width: 660
-        height: body.height + pad * 2
-        radius: 26
-        color: Theme.panel
-        border.width: 1
-        border.color: Theme.outline
+        height: body.height + pad * 2 + 22
+        color: Theme.paper
+        border.width: Theme.line
+        border.color: Theme.ink
         opacity: win.shown ? 1 : 0
         scale: win.shown ? 1 : 0.97
         clip: true
@@ -269,36 +274,51 @@ PanelWindow {
 
         MouseArea { anchors.fill: parent }      // a click on the card is not a click outside
 
+        // a title bar, like every window
+        Rectangle {
+            x: Theme.line; y: Theme.line
+            width: card.width - Theme.line * 2; height: 22
+            color: Theme.titleFill
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.line; color: Theme.ink }
+            Row {
+                anchors.centerIn: parent
+                spacing: 8
+                Stripes { width: (card.width - runTitle.implicitWidth) / 2 - 24; anchors.verticalCenter: parent.verticalCenter }
+                Text { id: runTitle; text: "Run"; font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; color: Theme.ink }
+                Stripes { width: (card.width - runTitle.implicitWidth) / 2 - 24; anchors.verticalCenter: parent.verticalCenter }
+            }
+        }
+
         Column {
             id: body
-            x: card.pad; y: card.pad
+            x: card.pad; y: card.pad + 22
             width: card.width - card.pad * 2
             spacing: 10
 
             // Search field
             Rectangle {
-                width: parent.width; height: 54; radius: 18
-                color: Theme.alpha(Theme.bg, Theme.dark ? 0.55 : 0.6)
-                border.width: 2
-                border.color: Theme.accent
+                width: parent.width; height: 46
+                color: Theme.screen
+                border.width: Theme.line
+                border.color: Theme.ink
 
                 Text {
                     id: lens
                     x: 18
                     anchors.verticalCenter: parent.verticalCenter
                     text: win.modes[win.mode].glyph
-                    font.family: Theme.iconFont; font.pixelSize: 18
-                    color: Theme.accent
+                    font.family: Theme.iconFont; font.pixelSize: 16
+                    color: Theme.screenText
                 }
                 TextInput {
                     id: input
                     anchors { left: lens.right; leftMargin: 14; right: esc.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                     focus: true
                     clip: true
-                    font.family: Theme.uiFont; font.pixelSize: 19; font.weight: Font.Medium
-                    color: Theme.text
-                    selectionColor: Theme.accent
-                    selectedTextColor: Theme.bg
+                    font.family: Theme.monoFont; font.pixelSize: 16
+                    color: Theme.screenText
+                    selectionColor: Theme.screenText
+                    selectedTextColor: Theme.screen
                     Keys.onPressed: event => {
                         const k = event.key
                         if (k === Qt.Key_Escape) win.close()
@@ -312,7 +332,7 @@ PanelWindow {
                         visible: input.text === ""
                         text: "Search your apps"
                         font: input.font
-                        color: Theme.muted
+                        color: Theme.screenText; opacity: 0.5
                     }
                 }
                 Keycap { id: esc; text: "esc"; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } }
@@ -328,11 +348,11 @@ PanelWindow {
                         id: chip
                         required property var modelData
                         readonly property bool on: win.mode === modelData.mode
-                        height: 28; radius: 14
-                        width: chipRow.implicitWidth + 20
-                        color: on ? Theme.accent : (chipHover.hovered ? Theme.faint : "transparent")
-                        border.width: on ? 0 : 1
-                        border.color: Theme.outline
+                        height: 24
+                        width: chipRow.implicitWidth + 16
+                        color: on ? Theme.ink : (chipHover.hovered ? Theme.fill(4) : Theme.paper)
+                        border.width: Theme.line
+                        border.color: Theme.ink
                         Behavior on color { ColorAnimation { duration: 150 } }
                         Row {
                             id: chipRow
@@ -341,12 +361,12 @@ PanelWindow {
                             Text {
                                 text: chip.modelData.key
                                 font.family: Theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold
-                                color: chip.on ? Theme.bg : Theme.accent
+                                color: chip.on ? Theme.paper : Theme.ink
                             }
                             Text {
                                 text: chip.modelData.label
                                 font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.Medium
-                                color: chip.on ? Theme.bg : Theme.muted
+                                color: chip.on ? Theme.paper : Theme.ink
                             }
                         }
                         HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
@@ -373,11 +393,10 @@ PanelWindow {
                     required property var modelData
                     required property int index
                     readonly property bool current: index === win.sel
-                    width: list.width; height: 60; radius: 18
-                    color: current ? Theme.mix(Theme.surface, modelData.tint, Theme.dark ? 0.30 : 0.24)
-                                   : (rowHover.hovered ? Theme.faint : "transparent")
-                    border.width: current ? 1 : 0
-                    border.color: Theme.alpha(modelData.tint, 0.7)
+                    width: list.width; height: 54
+                    color: current ? Theme.fill(4) : "transparent"
+                    border.width: current ? Theme.line : 0
+                    border.color: Theme.ink
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     // Icon, glyph or colour swatch
@@ -385,11 +404,11 @@ PanelWindow {
                         id: tile
                         x: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 42; height: 42; radius: 13
+                        width: 40; height: 40
                         readonly property bool plain: (row.modelData.icon ?? "") !== ""
                         color: row.modelData.swatch ? row.modelData.swatch[0] : plain ? "transparent" : row.modelData.tint
-                        border.width: row.modelData.swatch ? 1 : 0
-                        border.color: Theme.outline
+                        border.width: tile.plain ? 0 : Theme.line
+                        border.color: Theme.ink
                         Image {
                             anchors.centerIn: parent
                             width: 36; height: 36
@@ -415,7 +434,7 @@ PanelWindow {
                             visible: !!row.modelData.swatch
                             Repeater {
                                 model: row.modelData.swatch ? row.modelData.swatch.slice(1) : []
-                                Rectangle { required property var modelData; width: 9; height: 9; radius: 4.5; color: modelData }
+                                Rectangle { required property var modelData; width: 9; height: 9; color: modelData; border.width: Theme.line; border.color: Theme.ink }
                             }
                         }
                     }
@@ -498,15 +517,15 @@ PanelWindow {
     component Keycap: Rectangle {
         property alias text: cap.text
         property bool strong: false
-        width: cap.implicitWidth + 16; height: 24; radius: 8
-        color: strong ? Theme.alpha(Theme.bg, 0.5) : Theme.faint
-        border.width: 1
-        border.color: Theme.outline
+        width: cap.implicitWidth + 14; height: 22
+        color: Theme.paper
+        border.width: Theme.line
+        border.color: Theme.ink
         Text {
             id: cap
             anchors.centerIn: parent
             font.family: Theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold
-            color: parent.strong ? Theme.text : Theme.muted
+            color: Theme.ink
         }
     }
 }

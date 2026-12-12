@@ -14,10 +14,11 @@ Rectangle {
     readonly property bool hovered: hover.hovered
 
     implicitHeight: content.implicitHeight + 24
-    radius: popup ? 20 : 16
-    color: popup ? Theme.alpha(Theme.surface, 0.95) : Theme.alpha(Theme.bg, Theme.dark ? 0.55 : 0.7)
-    border.width: critical ? 2 : 1
-    border.color: critical ? Theme.needs : Theme.outline
+    color: critical ? Theme.fill(1) : popup ? Theme.paper : Theme.fill(4)
+    border.width: Theme.line
+    border.color: Theme.ink
+    // a hard shadow, behind
+    Rectangle { z: -1; x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadow; visible: parent.popup }
 
     function ago(t) {
         const min = Math.floor((now - t) / 60000)
@@ -78,8 +79,9 @@ Rectangle {
                     id: close
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: parent.right
-                    width: 20; height: 20; radius: 10
-                    color: closeArea.containsMouse ? Theme.faint : "transparent"
+                    width: 16; height: 16
+                    color: closeArea.containsMouse ? Theme.fill(1) : Theme.paper
+                    border.width: Theme.line; border.color: Theme.ink
                     Text {
                         anchors.centerIn: parent
                         text: ""
@@ -151,7 +153,7 @@ Rectangle {
         id: bar
         visible: card.popup && (card.entry?.timeout ?? 0) > 0
         x: 16; y: parent.height - 9
-        height: 3; radius: 1.5
+        height: 3
         width: (parent.width - 32) * Math.max(0, 1 - (card.entry?.elapsed ?? 0) / Math.max(1, card.entry?.timeout ?? 1))
         color: card.hovered ? Theme.muted : Theme.accent
     }

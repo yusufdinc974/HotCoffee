@@ -109,10 +109,11 @@ PanelWindow {
     Rectangle {
         id: pill
         anchors.centerIn: parent
-        width: 272; height: 52; radius: 26
-        color: Theme.alpha(Theme.surface, 0.94)
-        border.width: 1
-        border.color: Theme.outline
+        width: 272; height: 48
+        color: Theme.paper
+        border.width: Theme.line
+        border.color: Theme.ink
+        Rectangle { z: -1; x: Theme.drop; y: Theme.drop; width: parent.width; height: parent.height; color: Theme.shadow }
         opacity: win.shown ? 1 : 0
         scale: win.shown ? 1 : 0.92
         Behavior on opacity { NumberAnimation { duration: 180 } }
@@ -123,14 +124,15 @@ PanelWindow {
         Rectangle {
             id: badge
             x: 8; anchors.verticalCenter: parent.verticalCenter
-            width: 36; height: 36; radius: 18
+            width: 32; height: 32
             color: pill.tint
+            border.width: Theme.line; border.color: Theme.ink
             Text {
                 anchors.centerIn: parent
                 text: win.kind === "brightness" ? ""
                     : win.muted || win.value === 0 ? "" : win.value < 50 ? "" : ""
                 font.family: Theme.iconFont; font.pixelSize: 16
-                color: Theme.dark ? Theme.bg : Theme.surface
+                color: Theme.ink
             }
         }
         Rectangle {
@@ -138,11 +140,12 @@ PanelWindow {
             anchors.left: badge.right; anchors.leftMargin: 12
             anchors.right: number.left; anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            height: 10; radius: 5
-            color: Theme.alpha(Theme.text, 0.14)
+            height: 12
+            color: Theme.paper
+            border.width: Theme.line; border.color: Theme.ink
             Rectangle {
-                height: parent.height; radius: 5
-                width: Math.max(height, parent.width * Math.min(1, win.value / 100))
+                x: 2; y: 2; height: parent.height - 4
+                width: Math.max(0, (parent.width - 4) * Math.min(1, win.value / 100))
                 visible: win.value > 0
                 color: pill.tint
                 Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
