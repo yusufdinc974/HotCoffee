@@ -38,7 +38,7 @@ Box {
             spacing: 5
             Text {
                 visible: GitHub.ready
-                text: "@" + GitHub.login
+                text: GitHub.name + "  @" + GitHub.login
                 font.family: Theme.monoFont; font.pixelSize: 10; color: Theme.ink; opacity: 0.75
             }
             Text {
