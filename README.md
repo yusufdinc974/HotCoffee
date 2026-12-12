@@ -231,23 +231,86 @@ Enter to launch, Escape to close. A prefix changes what it does:
 How often each app was launched is kept in
 `~/.local/state/hotcoffee/launcher.json`. From a script:
 `hotcoffee launcher toggle`.
+
 ## Install
 
 Needs Arch Linux with Hyprland 0.55 or newer (Lua config) and Python 3.
 
 ```sh
 sudo pacman -S --needed hyprland kitty quickshell awww grim slurp wl-clipboard \
-    brightnessctl playerctl ttf-jetbrains-mono-nerd inter-font \
-    github-cli khal vdirsyncer noto-fonts-cjk
+    brightnessctl playerctl pipewire wireplumber libnotify networkmanager \
+    ttf-jetbrains-mono-nerd inter-font github-cli khal vdirsyncer noto-fonts-cjk
 git clone https://github.com/yusufdinc974/HotCoffee
 cd HotCoffee
-./install.sh                    # asks for your keyboard layout
-hotcoffee wallpaper fetch all   # downloads the themes' wallpapers from wallhaven
+./install.sh
 ```
 
-The installer changes nothing system-wide, and copies any file it replaces to
-`~/.local/share/hotcoffee/backups/`. Your other desktop stays on the login
-screen.
+`./install.sh` is a short wizard. It first lists the packages the desktop uses
+and prints the one `pacman` command for whatever is missing (it never runs
+`sudo` or `pacman` itself), then asks, with an answer already picked for every
+question so Enter all the way works:
+
+| Step | What it sets |
+| --- | --- |
+| Keyboard | `keyboard.layout`, `keyboard.variant` (your current layout is the default) |
+| Screen | `look.scale`: Fit (by resolution, so a 1080p laptop stays at 100%), a percentage, or Hyprland's auto |
+| Clock | `bar.clock24h` |
+| Theme | `theme`: the eight themes, light then dark, plus Auto from the wallpaper |
+| Bar | `bar.position`, `bar.shape`, with a small picture of each |
+| Agents | which of Claude Code and Codex to wire up (only those found on PATH), `game.enabled` (the game layer), `agents.approve`, `agents.sound` |
+| Apps | `apps.terminal`, `apps.files`, `apps.browser`, from what is installed |
+| Games | the launchers you use, kept under `setup.games` for now |
+| Wallpapers | download the theme's wallpapers now, or later with `hotcoffee wallpaper fetch` |
+
+Arrow keys or numbers move, Enter chooses, Left goes back, `q` leaves without
+changing anything; the last screen shows everything before "Apply". Where
+there is no real terminal (a pipe, a script) the same questions come as
+numbered prompts.
+
+Every answer is written to `~/.config/hotcoffee/settings.json` and remembered
+under `setup.` in the same file with the same path (`setup.bar.position`), which
+is what "Reset this page" in the settings window and `hotcoffee unset` return
+to. `hotcoffee setup` asks again later; it only changes what you answer, so
+everything you changed elsewhere stays.
+
+Without questions:
+
+```sh
+./install.sh --layout tr --variant f --theme sakura --bar-position left --bar-shape capsule
+./install.sh --yes          # ask nothing: what is already set, else what this machine has
+./install.sh --dry-run      # print what would be written and changed, touch nothing
+hotcoffee setup --scale 1.25 --clock 12
+```
+
+### What the installer touches
+
+Nothing system-wide. Your other desktop stays on the login screen, and any
+file that is replaced or edited is first copied to
+`~/.local/share/hotcoffee/backups/<date-time>/`.
+
+| Path | What happens |
+| --- | --- |
+| `~/.config/hotcoffee/settings.json` | your settings: only the answered keys and `setup.*` are written |
+| `~/.config/hotcoffee/install.json` | a note of what was created and backed up, for `uninstall.sh` |
+| `~/.config/hypr/hyprland.lua` | replaced by a ten-line entry file that loads this repo (the old one, and `hyprland.conf`, are backed up) |
+| `~/.config/kitty/kitty.conf` | one `include` line is appended (backed up first) |
+| `~/.local/bin/hotcoffee` | a link to `bin/rice` in this repo |
+| `~/.local/state/hotcoffee/` | generated files: `hypr.lua`, `kitty.conf`, `theme.json` |
+| `~/.local/share/hotcoffee/wallpapers/` | only if you choose to download wallpapers |
+| `~/.claude/settings.json`, `~/.codex/hooks.json` | only for the agents you tick: hooks are added and a `.bak-<date-time>` copy is kept beside the file |
+
+`XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_DATA_HOME` are respected.
+
+### Uninstall
+
+```sh
+./uninstall.sh --dry-run    # print what would be removed and restored
+./uninstall.sh              # remove the link, the entry file, the kitty include and the agent hooks; restore the backups
+./uninstall.sh --purge      # also remove settings.json, the generated files and the wallpapers
+```
+
+Without `--purge` your settings stay, so installing again brings the same
+desktop back. The backups, the repo folder and the packages are never removed.
 
 ## Use
 
@@ -388,7 +451,8 @@ shell/         the Quickshell interface (QML): bar chips, island, launcher, Agen
 hub/           agent session tracking and the per-agent adapters
 themes/        colour themes
 bin/rice       the command line tool (installed as `hotcoffee`)
-install.sh     per-user installer
+install.sh     per-user installer (the wizard is setup/wizard.py); uninstall.sh undoes it
+tests/         unit tests: python3 -m unittest discover tests
 ```
 
 ## License

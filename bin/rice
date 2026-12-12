@@ -571,6 +571,11 @@ def cmd_unset(args):
         apply()
 
 
+def cmd_setup(args):
+    """Run the setup wizard again. It only changes what you answer; the rest of your settings stays."""
+    os.execv(sys.executable, [sys.executable, "-B", str(REPO / "setup" / "wizard.py"), "setup"] + args.options)
+
+
 def cmd_settings(args):
     """Open the settings window, or one of its pages."""
     action = args.action or "toggle"
@@ -1517,6 +1522,8 @@ def main():
     unsetter.add_argument("keys", nargs="+")
     unsetter.set_defaults(func=cmd_unset)
 
+    sub.add_parser("setup", help="ask the setup questions again (keyboard, theme, bar, agents, apps); --help for options")
+
     window = sub.add_parser("settings", help="open the settings window")
     window.add_argument("action", nargs="?", help="toggle | open | close | a page: theme, bar, agents, windows, keyboard, about")
     window.set_defaults(func=cmd_settings)
@@ -1611,6 +1618,8 @@ def main():
     kit.add_argument("--json", action="store_true")
     kit.set_defaults(func=cmd_toolkit)
 
+    if sys.argv[1:2] == ["setup"]:  # its options belong to the wizard, not to this parser
+        cmd_setup(argparse.Namespace(options=sys.argv[2:]))
     args = parser.parse_args()
     args.func(args)
 
