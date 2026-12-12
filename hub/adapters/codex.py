@@ -12,6 +12,12 @@ from .claude_code import answer, describe_tool, one_line   # Codex takes the sam
 NAME = "codex"
 LABEL = "Codex"
 PROCESS_NAMES = ["codex"]
+BINARY = "codex"
+
+
+def launch(prompt="", resume=""):
+    """`codex [PROMPT]` opens with a first prompt, `codex resume <SESSION_ID>` picks a session up again."""
+    return [BINARY] + (["resume", resume] if resume else []) + ([prompt] if prompt else [])
 
 HOOKS = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "hooks.json"
 EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest",
@@ -27,6 +33,8 @@ def translate(raw):
     event = {"session": raw.get("session_id", ""), "cwd": raw.get("cwd", ""), "model": raw.get("model") or ""}
     if not event["session"]:
         return None
+    if raw.get("transcript_path"):
+        event["transcript"] = raw["transcript_path"]     # Codex's session file; the hub reads its token totals when a request ends
     tool = raw.get("tool_name", "")
     tool_input = raw.get("tool_input") or {}
 
@@ -41,7 +49,8 @@ def translate(raw):
     elif name == "PermissionRequest":
         event.update(kind="needs", tool=tool, detail=describe_tool(tool, tool_input))
     elif name == "Stop":
-        event.update(kind="done", detail=one_line(raw.get("last_assistant_message")) or "Finished")
+        event.update(kind="done", detail=one_line(raw.get("last_assistant_message")) or "Finished",
+                     result=str(raw.get("last_assistant_message") or "").strip()[:1500])
     elif name == "Interrupt":
         event.update(kind="done", detail="Interrupted")
     elif name == "PreCompact":

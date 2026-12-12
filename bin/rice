@@ -1095,7 +1095,7 @@ def agent_watch(host, store):
                 continue
             if event.get("host"):                    # that machine is itself watching another: do not pass it on
                 continue
-            event = {k: v for k, v in event.items() if k not in ("pid", "t", "window")}
+            event = {k: v for k, v in event.items() if k not in ("pid", "t", "window", "transcript")}
             event["session"] = f"{name}/{event['session']}"
             event["host"] = name
             try:
@@ -1106,6 +1106,148 @@ def agent_watch(host, store):
         pass
     finally:
         link.terminate()
+
+
+def day_start(days_back=0):
+    today = time.localtime()
+    return time.mktime((today.tm_year, today.tm_mon, today.tm_mday - days_back, 0, 0, 0, 0, 0, -1))
+
+
+# ---------- starting agents, and the prompts you keep ----------
+
+def prompt_file(project=None):
+    return Path(project) / f".{RICE_ID}" / "prompts.json" if project else CONFIG_DIR / "prompts.json"
+
+
+def placeholders(text):
+    import re
+    return list(dict.fromkeys(re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", text)))
+
+
+def fill_prompt(text, values):
+    import re
+    return re.sub(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", lambda m: str(values.get(m.group(1), m.group(0))), text)
+
+
+def read_prompts(project=None):
+    """Saved prompts: yours (global) and, with a project, that project's own on top."""
+    found = []
+    for scope, path in (("global", prompt_file()), ("project", prompt_file(project) if project else None)):
+        try:
+            entries = json.loads(path.read_text()).get("prompts", []) if path else []
+        except (OSError, ValueError, AttributeError):
+            entries = []
+        for entry in entries:
+            if isinstance(entry, dict) and entry.get("name") and entry.get("text"):
+                text = str(entry["text"])
+                found = [f for f in found if f["name"] != entry["name"]]      # the project's version wins
+                found.append({"name": str(entry["name"]), "text": text, "scope": scope, "placeholders": placeholders(text)})
+    return found
+
+
+def agent_prompts(args):
+    project = os.path.abspath(os.path.expanduser(args.project)) if args.project else None
+    action = args.target or "list"
+    if action == "list":
+        prompts = read_prompts(project)
+        if args.json:
+            print(json.dumps(prompts, indent=1))
+        elif not prompts:
+            print(f'No saved prompts yet. Add one: {RICE_ID} agent prompts add review "Review the changes on {{branch}}"')
+        else:
+            for p in prompts:
+                print(f"{p['name']:<18} {p['scope']:<8} {p['text']}")
+        return
+    if action not in ("add", "remove") or not args.extra:
+        sys.exit(f"usage: {RICE_ID} agent prompts list | add <name> <text> | remove <name>   [--project <dir>]")
+    path = prompt_file(project)
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        data = {}
+    kept = [p for p in data.get("prompts", []) if isinstance(p, dict) and p.get("name") != args.extra]
+    if action == "add":
+        text = " ".join(args.rest).strip()
+        if not text:
+            sys.exit("Give the prompt's text after its name.")
+        kept.append({"name": args.extra, "text": text})
+    elif len(kept) == len(data.get("prompts", [])):
+        sys.exit(f"No saved prompt named {args.extra} in {path}")
+    data["prompts"] = kept
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1) + "\n")
+    print(f"{'Saved' if action == 'add' else 'Removed'} {args.extra} ({path})")
+
+
+def terminal_command(inner):
+    """Your terminal (apps.terminal), told to run one shell line. Most terminals take
+    `-e`; a few have their own way."""
+    import shlex
+    terminal = shlex.split(str(load_settings().get("apps", {}).get("terminal") or "kitty")) or ["kitty"]
+    how = {"gnome-terminal": ["--"], "ptyxis": ["--"], "kgx": ["--"], "wezterm": ["start", "--"]}.get(os.path.basename(terminal[0]), ["-e"])
+    return terminal + how + ["sh", "-c", inner]
+
+
+def agent_start(args, adapters):
+    """Open your terminal in a project with an agent running in it."""
+    import shlex
+    launchable = {name: a for name, a in adapters.items() if hasattr(a, "launch")}
+    if args.list:
+        print(json.dumps({"agents": [{"id": name, "label": a.LABEL, "installed": bool(shutil.which(a.BINARY))}
+                                     for name, a in launchable.items()]}, indent=1))
+        return
+    adapter = launchable.get(args.agent)
+    if not adapter:
+        sys.exit(f"Say which agent to start: --agent {' | '.join(launchable)}")
+    if not shutil.which(adapter.BINARY) and not args.dry_run:
+        sys.exit(f"{adapter.LABEL} is not installed: there is no `{adapter.BINARY}` command on this machine.")
+    project = Path(os.path.abspath(os.path.expanduser(args.project or os.getcwd())))
+    if not project.is_dir():
+        sys.exit(f"No such folder: {project}")
+    folder, steps = project, []
+
+    if args.worktree:
+        name = args.worktree
+        if not all(c.isalnum() or c in "._-" for c in name) or name.startswith((".", "-")):
+            sys.exit("A worktree name is letters, digits, dots, dashes and underscores.")
+        if not (project / ".git").exists():
+            sys.exit(f"{project} is not a git repository, so it cannot have a worktree.")
+        folder = project / ".worktrees" / name
+        if not folder.exists():
+            has_branch = subprocess.run(["git", "-C", str(project), "show-ref", "--verify", "--quiet", f"refs/heads/{name}"]).returncode == 0
+            steps.append(["git", "-C", str(project), "worktree", "add", str(folder)] + ([name] if has_branch else ["-b", name]))
+
+    prompt = args.prompt or ""
+    if args.use:
+        saved = next((p for p in read_prompts(str(project)) if p["name"] == args.use), None)
+        if not saved:
+            sys.exit(f"No saved prompt named {args.use}. See: {RICE_ID} agent prompts list")
+        prompt = saved["text"]
+    if prompt:
+        from hub.store import git_branch
+        values = {"project": project.name, "branch": args.worktree or git_branch(project), "date": time.strftime("%Y-%m-%d")}
+        for pair in args.fill or []:
+            key, _, value = pair.partition("=")
+            values[key] = value
+        prompt = fill_prompt(prompt, values)
+        left = placeholders(prompt)
+        if left and args.use:
+            print(f"Not filled in: {', '.join('{' + n + '}' for n in left)} (use --fill name=value)", file=sys.stderr)
+
+    # the terminal stays open with a shell when the agent leaves
+    command = terminal_command(shlex.join(adapter.launch(prompt, args.resume or "")) + '; exec "${SHELL:-sh}"')
+    if args.dry_run:
+        for step in steps:
+            print(shlex.join(step))
+        print(f"cd {shlex.quote(str(folder))}")
+        print(shlex.join(command))
+        return
+    for step in steps:
+        done = subprocess.run(step, capture_output=True, text=True)
+        if done.returncode != 0:
+            sys.exit(f"Could not make the worktree: {done.stderr.strip()}")
+    subprocess.Popen(command, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
 
 
 def cmd_agent(args):
@@ -1159,8 +1301,29 @@ def cmd_agent(args):
         agent_watch(args.target, store)
         return
     if args.action == "history":
-        midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
-        print(json.dumps(store.history(since=midnight)))
+        # history [today | yesterday | week | all] [words to look for]
+        spans = {"today": (day_start(), None), "yesterday": (day_start(1), day_start()),
+                 "week": (day_start(6), None), "all": (0, None)}
+        words = [w for w in [args.extra, *args.rest] if w]
+        if args.target and args.target not in spans:
+            words.insert(0, args.target)
+        span = args.target if args.target in spans else ("all" if words else "today")
+        since, until = spans[span]
+        print(json.dumps(store.history(since=since, until=until, query=" ".join(words), limit=60 if span == "today" else 600)))
+        return
+    if args.action == "usage":
+        # what the Usage panel shows: the last 14 days, and every running session's count
+        from hub import usage
+        sessions = [{"key": s["key"], "agent": s["agent"], "project": s["project"], "state": s["state"],
+                     "started": s.get("started", 0), "nearly_full": usage.nearly_full(s), **(s.get("usage") or {})}
+                    for s in store.read()["sessions"]]
+        print(json.dumps({"days": store.totals.last_days(14), "sessions": sessions, "prices_as_of": usage.PRICES_AS_OF}, indent=1))
+        return
+    if args.action == "start":
+        agent_start(args, ADAPTERS)
+        return
+    if args.action == "prompts":
+        agent_prompts(args)
         return
     if args.action == "list":
         for s in store.read()["sessions"]:
@@ -1322,7 +1485,8 @@ def main():
     mode.set_defaults(func=cmd_mode)
 
     agent = sub.add_parser("agent", help="agent sessions: report, list, wire up hooks")
-    agent.add_argument("action", choices=["emit", "ask", "answer", "watch", "history", "list", "prune", "clear", "focus", "install", "uninstall", "board"])
+    agent.add_argument("action", choices=["emit", "ask", "answer", "watch", "history", "list", "prune", "clear", "focus", "install", "uninstall", "board",
+                                        "usage", "start", "prompts"])
     agent.add_argument("target", nargs="?", help="install/uninstall: adapter name; focus: session key; board: toggle|open|close")
     agent.add_argument("extra", nargs="?", help="answer: allow or deny")
     agent.add_argument("--agent", default="generic", help="which adapter reads the report")
@@ -1331,6 +1495,16 @@ def main():
     agent.add_argument("--detail")
     agent.add_argument("--tool")
     agent.add_argument("--cwd")
+    agent.add_argument("rest", nargs="*", help="history: words to look for; prompts add: the prompt's text")
+    agent.add_argument("--project", help="start: the folder to work in; prompts: that project's own prompts")
+    agent.add_argument("--worktree", metavar="NAME", help="start: work in a fresh git worktree, <project>/.worktrees/NAME")
+    agent.add_argument("--prompt", help="start: the first thing to ask")
+    agent.add_argument("--use", metavar="NAME", help="start: a saved prompt as the first thing to ask")
+    agent.add_argument("--fill", action="append", metavar="NAME=VALUE", help="start: fill a {placeholder} of the prompt")
+    agent.add_argument("--resume", metavar="SESSION", help="start: pick an earlier session up again")
+    agent.add_argument("--dry-run", action="store_true", help="start: only print what would be run")
+    agent.add_argument("--list", action="store_true", help="start: which agents can be started here, as JSON")
+    agent.add_argument("--json", action="store_true", help="prompts list: machine readable")
     agent.set_defaults(func=cmd_agent)
 
     quest = sub.add_parser("quest", help="quests: add, done, drop, list, or open the Quest log")

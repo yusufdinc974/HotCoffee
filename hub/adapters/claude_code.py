@@ -10,6 +10,13 @@ from pathlib import Path
 NAME = "claude-code"
 LABEL = "Claude"
 PROCESS_NAMES = ["claude"]
+BINARY = "claude"
+
+
+def launch(prompt="", resume=""):
+    """The command that starts a session (https://code.claude.com/docs/en/cli-reference):
+    `claude "query"` opens with a first prompt, `claude --resume <id>` picks a session up again."""
+    return [BINARY] + (["--resume", resume] if resume else []) + ([prompt] if prompt else [])
 
 SETTINGS = Path.home() / ".claude" / "settings.json"
 EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
@@ -67,6 +74,8 @@ def translate(raw):
     event = {"session": raw.get("session_id", ""), "cwd": raw.get("cwd", "")}
     if not event["session"]:
         return None
+    if raw.get("transcript_path"):
+        event["transcript"] = raw["transcript_path"]     # only the path travels; the hub reads it when a request ends
 
     # A helper (subagent) inside the session: it gets its own small entry and
     # leaves the main agent's story alone.
@@ -76,7 +85,7 @@ def translate(raw):
         return event if helper else None
     if name == "SubagentStop":
         event.update(kind="helper", helper=helper, helper_type=raw.get("agent_type") or "", helper_state="done",
-                     detail=one_line(raw.get("last_assistant_message")))
+                     detail=one_line(raw.get("last_assistant_message")), transcript=raw.get("agent_transcript_path") or "")
         return event if helper else None
     if helper and name == "PreToolUse":
         event.update(kind="helper", helper=helper, helper_type=raw.get("agent_type") or "", helper_state="tool",
@@ -112,7 +121,8 @@ def translate(raw):
         else:
             return None
     elif name == "Stop":
-        event.update(kind="done", detail=one_line(raw.get("last_assistant_message")) or "Finished")
+        event.update(kind="done", detail=one_line(raw.get("last_assistant_message")) or "Finished",
+                     result=str(raw.get("last_assistant_message") or "").strip()[:1500])
     elif name == "StopFailure":
         event.update(kind="error", tool=raw.get("error") or "",
                      detail=FAILURES.get(raw.get("error")) or one_line(raw.get("last_assistant_message")) or "Stopped with an error")

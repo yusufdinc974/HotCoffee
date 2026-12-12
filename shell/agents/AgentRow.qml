@@ -48,7 +48,7 @@ Rectangle {
         }
 
         Text {
-            text: Agents.elapsed(row.session.since)
+            text: Agents.contextWord(row.session) + Agents.elapsed(row.session.since)
             font.family: Theme.monoFont; font.pixelSize: 11
             color: Theme.ink
         }

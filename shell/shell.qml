@@ -20,8 +20,9 @@ import qs.modes
 ShellRoot {
     Wallpapers {}   // the wallpaper picker, and the shuffle timer
     Launcher {}   // one for all screens: it opens on the focused one
+    LaunchPad { id: launchPad }  // "New agent": who, where, and a first prompt
     SettingsWindow {}   // one for the whole desktop, on the default screen
-    Party { id: party }   // the agents, in a real window you can move
+    Party { id: party; onNewAgent: launchPad.open("", "", "") }   // the agents, in a real window you can move
     QuestLog {}           // quests, XP, badges (or a plain to-do list with the game off)
     CalendarWindow {}     // the calendar, over khal
     Lock { id: lock }

@@ -64,6 +64,16 @@ Agents report what they do through small adapters, and the desktop shows it:
 - when an agent asks before it does something, "Your call" sits on top of the
   Party: press A to allow, D to deny or O to jump to its terminal
 - click a member to read its story; the tabs hold Today, Toolkit and Usage
+- Today lists what finished, with a search over requests, projects and agents,
+  and Yesterday, This week and All to look further back
+- Usage counts tokens and time each time a request finishes: today, 7 or 14
+  days, by agent and by project, plus how full each running agent's context
+  is. Cost is an estimate at API list prices.
+- "+ New agent" at the bottom of the Party (or `c ` in the launcher) opens the
+  launch pad: pick Claude or Codex, the project folder, a fresh worktree if
+  you like and a first prompt, and it starts in your terminal. Saved prompts
+  can have blanks like `{file}`; `{project}`, `{branch}` and `{date}` fill in
+  by themselves.
 
 ### Quests and the game layer
 
@@ -197,6 +207,7 @@ Enter to launch, Escape to close. A prefix changes what it does:
 | `= 12 * (3 + 4)` | works it out; Enter copies the answer |
 | `t sak` | lists the themes; Enter switches |
 | `a ` | lists the running agents; Enter jumps to that window |
+| `c hotc` | starts an agent: New agent…, an agent in a project, or a saved prompt |
 
 How often each app was launched is kept in
 `~/.local/state/hotcoffee/launcher.json`. From a script:

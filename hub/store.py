@@ -20,8 +20,12 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import usage
+
 MAX_EVENTS = 150
 MAX_HELPERS = 12
+MAX_STEPS = 60               # steps kept with a finished request, for the history
+MAX_RESULT = 1500
 STALE_SECONDS = 12 * 3600  # sessions without a pid are dropped after this long
 
 STATE_OF_KIND = {"start": "idle", "prompt": "working", "tool": "working",
@@ -77,6 +81,7 @@ class Store:
     def __init__(self, state_dir):
         self.dir = Path(state_dir)
         self.path = self.dir / "agents.json"
+        self.totals = usage.Totals(self.dir)
 
     @contextmanager
     def locked(self):
@@ -154,9 +159,18 @@ class Store:
                 }
                 sessions.append(current)
 
+            if event.get("transcript") and event["kind"] != "helper" and current.get("transcript") != event["transcript"]:
+                # where the agent writes its transcript; tokens are counted from this point on
+                current["transcript"] = event["transcript"]
+                current.pop("usage_mark", None)
+                usage.measure(current)
+
             if event["kind"] == "helper":
                 current["updated"] = now
                 self.fold_helper(current, event, now)
+                if event.get("helper_state") == "done" and event.get("transcript"):
+                    # what the helper used counts for its main agent
+                    self.totals.record(now, current["agent"], current["project"], usage.measure(current, event["transcript"]))
                 return current, False
 
             before = current["state"]
@@ -192,15 +206,30 @@ class Store:
                 current["helpers"] = [h for h in current.get("helpers", []) if h["state"] != "done"]
                 current["prompts"] += 1
                 current["prompt"] = event.get("detail") or ""
-                current["asked"] = {"t": now, "tools": current["tools"]}
+                current["asked"] = {"t": now, "tools": current["tools"],
+                                    "usage": {k: (current.get("usage") or {}).get(k, 0) for k in (*usage.COUNT_KEYS, "cost")}}
                 current["fails"] = 0
             if event["kind"] == "tool":
                 current["tools"] += 1
-            if event["kind"] in ("done", "error") and current.get("asked"):
-                asked = current.pop("asked")
-                self.remember({"t": now, "agent": current["agent"], "project": current["project"], "origin": current.get("origin", ""),
-                               "prompt": current["prompt"], "took": round(now - asked["t"]), "steps": current["tools"] - asked["tools"],
-                               "outcome": event["kind"], "result": (event.get("detail") or "")[:300], "hue": current.get("hue", 0)})
+            if event["kind"] in ("done", "error"):
+                # Tokens are counted here, when a request ends, and never on every tool call
+                spent = usage.measure(current)
+                asked = current.pop("asked", None)
+                took = round(now - asked["t"]) if asked else 0
+                self.totals.record(now, current["agent"], current["project"], spent, took, 1 if asked else 0)
+                if asked:
+                    before_usage = asked.get("usage") or usage.empty()
+                    tokens = {k: current["usage"].get(k, 0) - before_usage.get(k, 0) for k in (*usage.COUNT_KEYS, "cost")}
+                    tokens["cost"] = round(max(0, tokens["cost"]), 4)
+                    said = [{"kind": e["kind"], "tool": e.get("tool", ""), "detail": (e.get("detail") or "")[:120]}
+                            for e in current["events"] if e["t"] >= asked["t"] and e["kind"] in ("tool", "needs")][-MAX_STEPS:]
+                    self.remember({"t": now, "agent": current["agent"], "project": current["project"], "origin": current.get("origin", ""),
+                                   "prompt": current["prompt"], "took": took, "steps": current["tools"] - asked["tools"],
+                                   "outcome": event["kind"], "result": (event.get("result") or event.get("detail") or "")[:MAX_RESULT],
+                                   "hue": current.get("hue", 0), "tone": current.get("tone", 0),
+                                   # enough to pick the conversation up again later
+                                   "session": current["session"], "cwd": current["cwd"], "model": current["usage"].get("model", ""),
+                                   "tokens": tokens, "priced": current["usage"].get("priced", False), "events": said})
             if event.get("host"):
                 current["host"] = event["host"]
             if current["root"]:
@@ -240,14 +269,15 @@ class Store:
     def remember(self, entry):
         """One line per finished request: what was asked, how long it took, how it ended."""
         try:
+            self.dir.mkdir(parents=True, exist_ok=True)
             with (self.dir / "history.jsonl").open("a") as out:
                 out.write(json.dumps(entry) + "\n")
         except OSError:
             pass
 
-    def history(self, since=0, limit=60):
+    def history(self, since=0, limit=60, until=None, query=""):
         try:
-            lines = (self.dir / "history.jsonl").read_text().splitlines()[-400:]
+            lines = (self.dir / "history.jsonl").read_text().splitlines()[-3000:]
         except OSError:
             return []
         entries = []
@@ -256,7 +286,10 @@ class Store:
                 entry = json.loads(line)
             except ValueError:
                 continue
-            if entry.get("t", 0) >= since:
+            if entry.get("t", 0) < since or (until and entry.get("t", 0) >= until):
+                continue
+            words = " ".join(str(entry.get(k, "")) for k in ("prompt", "project", "agent", "result")).lower()
+            if all(word in words for word in query.lower().split()):
                 entries.append(entry)
         return entries[-limit:]
 

@@ -26,15 +26,17 @@ Singleton {
         return labels[agent] ?? (agent.charAt(0).toUpperCase() + agent.slice(1))
     }
     // "Claude", or "Claude thread" for a project thread running on this machine
-    function nameOf(s) {
+    function plainName(s) {
         if (s.virtual) return label(s.agent) + " project"
         if (s.helper) return s.typeName + " helper"
         return s.origin === "thread" ? "Thread" : label(s.agent)
     }
+    // The name on a name plate; it says "full" when the session's context is almost used up
+    function nameOf(s) { return plainName(s) + (nearlyFull(s) ? " · " + fullWord : "") }
     function titleOf(s) {
-        if (s.helper) return nameOf(s)
+        if (s.helper) return plainName(s)
         if (s.origin === "thread") return "Thread"
-        return nameOf(s) + " · " + (s.project || "no project") + (s.host ? " @ " + s.host : "")
+        return plainName(s) + " · " + (s.project || "no project") + (s.host ? " @ " + s.host : "")
     }
     function groupOf(s) { return s.root || s.cwd }
     // Who is who: every agent has its own colour; its little ones wear tones of it.
@@ -142,8 +144,9 @@ Singleton {
         return s.state === "working" && !s.helper && !s.virtual && s.updated && now - s.updated > Settings.agentsQuietMinutes * 60
     }
     function statusLine(s) {
-        if (quiet(s)) return "quiet for " + elapsed(s.updated)
-        return stateText(s.state) + " · " + elapsed(s.since)
+        const full = nearlyFull(s) ? " · " + fullWord : ""
+        if (quiet(s)) return "quiet for " + elapsed(s.updated) + full
+        return stateText(s.state) + " · " + elapsed(s.since) + full
     }
     // Your click on Allow or Deny, for an agent whose question is waiting on the desktop
     function canAnswer(s) { return s.state === "needs" && !!s.request }
@@ -292,13 +295,139 @@ Singleton {
         }
     }
 
-    // What was finished today: [{t, agent, project, prompt, took, steps, outcome, result, hue}]
-    property var history: []
+    // ---------- usage: tokens, context and time ----------
+    // The hub counts when a request ends; `hotcoffee agent usage` hands over the sums.
+
+    // How much of its context window a session has used: 0..1, or -1 when the window is not known
+    function contextShare(s) {
+        const u = s?.usage
+        return u && u.window > 0 ? Math.min(1, u.context / u.window) : -1
+    }
+    readonly property real fullFrom: 0.85
+    readonly property string fullWord: "full"
+    function nearlyFull(s) { return !s.helper && !s.virtual && contextShare(s) >= fullFrom }
+    function contextWord(s) { return nearlyFull(s) ? fullWord + " · " : "" }
+
+    // 1234 -> "1.2k", 1234567 -> "1.2M"
+    function tokens(n) {
+        n = n ?? 0
+        if (n < 1000) return String(Math.round(n))
+        if (n < 999500) return (n < 99950 ? (n / 1000).toFixed(1) : Math.round(n / 1000)) + "k"
+        return (n / 1e6).toFixed(n < 99.95e6 ? 1 : 0) + "M"
+    }
+    function money(d) { return "$" + (d < 10 ? d.toFixed(2) : d < 100 ? d.toFixed(1) : Math.round(d)) }
+    // New tokens: what went in fresh and what came out. Text re-read from the cache is counted apart.
+    function fresh(u) { return (u?.in ?? 0) + (u?.cache_write ?? 0) + (u?.out ?? 0) }
+    // One colour per kind of agent, for charts
+    function agentColor(agent) {
+        const fixed = { "claude-code": 1, "codex": 2 }
+        let i = fixed[agent]
+        if (i === undefined) { i = 3; for (const ch of agent) i = (i * 31 + ch.charCodeAt(0)) % hues.length }
+        return identity({ hue: i })
+    }
+
+    property var usage: ({ days: [], sessions: [], prices_as_of: "" })
+    property int usageViewers: 0
+    function loadUsage() { usageReader.running = true }
+    Process {
+        id: usageReader
+        command: [Theme.riceId, "agent", "usage"]
+        stdout: StdioCollector { onStreamFinished: { try { root.usage = JSON.parse(text) } catch (e) {} } }
+    }
+    // While the panel is on screen it follows the agents, a little behind them
+    Timer { id: usageSoon; interval: 1500; onTriggered: root.loadUsage() }
+    onSessionsChanged: if (usageViewers > 0) usageSoon.start()
+    property string usageRange: "today"       // today | week | fortnight: what the splits add up
+
+    // ---------- history ----------
+    // Every finished request, newest first:
+    // [{t, agent, project, prompt, took, steps, outcome, result, hue, session, cwd, model, tokens, events}]
+    property var historyAll: []
+    readonly property real midnight: { const d = new Date(now * 1000); d.setHours(0, 0, 0, 0); return d.getTime() / 1000 }
+    readonly property var history: historyAll.filter(h => h.t >= midnight)       // today's
+    property string historyRange: "today"     // today | yesterday | week | all
+    property string historyQuery: ""
+    property real historyOpen: 0              // the row that is unfolded, by its time
+    readonly property var historyShown: {
+        const from = historyRange === "today" ? midnight : historyRange === "yesterday" ? midnight - 86400
+                   : historyRange === "week" ? midnight - 6 * 86400 : 0
+        const to = historyRange === "yesterday" ? midnight : Infinity
+        const words = historyQuery.toLowerCase().split(/\s+/).filter(w => w !== "")
+        return historyAll.filter(h => {
+            if (h.t < from || h.t >= to) return false
+            const hay = ((h.prompt ?? "") + " " + (h.project ?? "") + " " + h.agent + " " + label(h.agent) + " " + (h.result ?? "")).toLowerCase()
+            return words.every(w => hay.includes(w))
+        })
+    }
     function loadHistory() { historyReader.running = true }
     Process {
         id: historyReader
-        command: [Theme.riceId, "agent", "history"]
-        stdout: StdioCollector { onStreamFinished: { try { root.history = JSON.parse(text).reverse() } catch (e) {} } }
+        command: [Theme.riceId, "agent", "history", "all"]
+        stdout: StdioCollector { onStreamFinished: { try { root.historyAll = JSON.parse(text).reverse() } catch (e) {} } }
+    }
+    // Pick a finished conversation up again, in a terminal in its folder
+    function canResume(h) { return !!h.session && !!h.cwd && installed.some(a => a.id === h.agent) && !h.session.includes("/") }
+    function resumeCommand(h) { return [Theme.riceId, "agent", "start", "--agent", h.agent, "--project", h.cwd, "--resume", h.session] }
+    function resume(h) { if (canResume(h)) Quickshell.execDetached(resumeCommand(h)) }
+
+    IpcHandler {
+        target: "history"
+        // For scripts and tests: search and unfold without a keyboard
+        function search(text: string): void { root.historyQuery = text }
+        function range(name: string): void { root.historyRange = name }
+        function expand(index: int): void { root.historyOpen = root.historyShown[index]?.t ?? 0 }
+        function count(): int { return root.historyShown.length }
+        function resumeCommand(index: int): string {
+            const h = root.historyShown[index]
+            return h && root.canResume(h) ? root.resumeCommand(h).join(" ") : ""
+        }
+        function resume(index: int): void { if (root.historyShown[index]) root.resume(root.historyShown[index]) }
+        function reload(): void { root.loadHistory(); root.loadUsage() }
+        function usageRange(name: string): void { root.usageRange = name }
+    }
+
+    // ---------- starting an agent ----------
+    property var launchers: []                // [{id, label, installed}]: agents that can be started
+    readonly property var installed: launchers.filter(a => a.installed)
+    property var prompts: []                  // your saved prompts: [{name, text, scope, placeholders}]
+    signal launchRequested(string agent, string project, string prompt)
+    function newAgent(agent, project, prompt) { launchRequested(agent ?? "", project ?? "", prompt ?? "") }
+    function loadLaunchers() { launcherList.running = true; promptList.running = true; Projects.refresh() }
+    Process {
+        id: launcherList
+        running: true
+        command: [Theme.riceId, "agent", "start", "--list"]
+        stdout: StdioCollector { onStreamFinished: { try { root.launchers = JSON.parse(text).agents } catch (e) {} } }
+    }
+    Process {
+        id: promptList
+        command: [Theme.riceId, "agent", "prompts", "list", "--json"]
+        stdout: StdioCollector { onStreamFinished: { try { root.prompts = JSON.parse(text) } catch (e) {} } }
+    }
+    function start(agent, project) { Quickshell.execDetached([Theme.riceId, "agent", "start", "--agent", agent, "--project", project]) }
+    // Rows for the launcher's "c " mode
+    property real launchAsked: 0
+    function launchRows(q) {
+        if (Date.now() - launchAsked > 15000) { launchAsked = Date.now(); Qt.callLater(loadLaunchers) }
+        q = q.toLowerCase()
+        const rows = []
+        if (installed.length === 0) return rows
+        if (q === "" || "new agent".includes(q))
+            rows.push({ title: "New agent…", sub: "Pick the agent, the project and a first prompt", glyph: "\uf067", tint: Theme.accent,
+                        act: () => root.newAgent() })
+        for (const p of Projects.list)
+            for (const a of installed) {
+                const title = a.label + " in " + p.name
+                if (q !== "" && !title.toLowerCase().includes(q)) continue
+                rows.push({ title: title, sub: p.short + (p.branch ? "  ·  " + p.branch : ""), glyph: "\uf135", tint: agentColor(a.id),
+                            note: "start", act: () => root.start(a.id, p.path) })
+            }
+        for (const p of prompts) {
+            if (q !== "" && !("prompt " + p.name + " " + p.text).toLowerCase().includes(q)) continue
+            rows.push({ title: p.name, sub: p.text, glyph: "\uf075", tint: Theme.done, note: "saved prompt",
+                        act: () => root.newAgent("", "", p.name) })
+        }
+        return rows.slice(0, 40)
     }
     function took(seconds) {
         if (seconds < 60) return seconds + "s"

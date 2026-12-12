@@ -17,6 +17,7 @@ FloatingWindow {
     visible: shown
 
     property bool shown: false
+    signal newAgent()
     property string openKey: ""
     property int tab: 0                 // 0 Party, 1 Today, 2 Toolkit, 3 Usage
     readonly property var openSession: Agents.sessions.find(s => s.key === openKey) ?? null
@@ -161,7 +162,17 @@ FloatingWindow {
                     }
                     font.family: Theme.monoFont; font.pixelSize: 11; color: Theme.ink
                 }
+                Text {   // start one: who, where, and a first prompt
+                    id: newOne
+                    anchors.verticalCenter: parent.verticalCenter; anchors.right: keysHint.visible ? keysHint.left : parent.right; anchors.rightMargin: 12
+                    text: "[+ New agent]"
+                    font.family: Theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold; color: Theme.ink
+                    font.underline: newHover.hovered
+                    HoverHandler { id: newHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: party.newAgent() }
+                }
                 Text {
+                    id: keysHint
                     anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 10
                     visible: !!party.asking && party.tab === 0
                     text: "A allow  ·  D deny  ·  O terminal  ·  Esc close"

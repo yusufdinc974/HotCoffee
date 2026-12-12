@@ -9,7 +9,7 @@ import qs.agents
 
 // The launcher (Super + Space): a search field at the top of the screen.
 // Plain text finds apps; a prefix switches to another job:
-//   > command   = sum   t theme   a agent
+//   > command   = sum   t theme   a agent   c start an agent
 PanelWindow {
     id: win
     anchors { top: true; bottom: true; left: true; right: true }
@@ -28,7 +28,8 @@ PanelWindow {
     readonly property string mode: query.startsWith(">") ? "run"
                                  : query.startsWith("=") ? "calc"
                                  : query.startsWith("t ") ? "theme"
-                                 : query.startsWith("a ") ? "agent" : "apps"
+                                 : query.startsWith("a ") ? "agent"
+                                 : query.startsWith("c ") ? "start" : "apps"
     // What was typed after the prefix
     readonly property string arg: (mode === "apps" ? query : query.slice(mode === "run" || mode === "calc" ? 1 : 2)).trim()
 
@@ -37,13 +38,15 @@ PanelWindow {
         run:   { glyph: "", verb: "Run",    none: "Run a command",        hint: "Type it after the >, then press Enter" },
         calc:  { glyph: "", verb: "Copy",   none: "A little sum",         hint: "Like = 12 * (3 + 4) or = sqrt(2)" },
         theme: { glyph: "", verb: "Switch", none: "No theme by that name", hint: "Type t and a space to see them all" },
-        agent: { glyph: "", verb: "Jump",   none: "No agents here",       hint: "Start one in a terminal and it shows up" }
+        agent: { glyph: "", verb: "Jump",   none: "No agents here",       hint: "Start one in a terminal and it shows up" },
+        start: { glyph: "\uf135", verb: "Go",     none: "Nothing to start",     hint: "It needs claude or codex installed, and a project folder" }
     })
     readonly property var chips: [
         { key: ">", label: "run a command", mode: "run",   prefix: ">" },
         { key: "=", label: "work it out",   mode: "calc",  prefix: "=" },
         { key: "t", label: "themes",        mode: "theme", prefix: "t " },
-        { key: "a", label: "agents",        mode: "agent", prefix: "a " }
+        { key: "a", label: "agents",        mode: "agent", prefix: "a " },
+        { key: "c", label: "start an agent", mode: "start", prefix: "c " }
     ]
 
     function open() {
@@ -111,6 +114,7 @@ PanelWindow {
         if (mode === "calc")  return calcResults()
         if (mode === "theme") return themeResults()
         if (mode === "agent") return agentResults()
+        if (mode === "start") return Agents.launchRows(arg)
         return appResults()
     }
 
