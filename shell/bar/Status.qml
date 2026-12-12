@@ -12,9 +12,9 @@ import qs.services
 Grid {
     id: root
     property bool vertical: BarLayout.vertical
-    property var parts: ["kbd", "net", "vol", "bat", "clock"]
+    property var parts: ["kbd", "sys", "weather", "net", "vol", "bat", "clock"]
     function has(part) { return parts.includes(part) }
-    readonly property bool shown: has("net") || has("vol") || has("clock") || bat.visible || kbd.visible   // false: nothing to draw
+    readonly property bool shown: has("net") || has("vol") || has("clock") || bat.visible || kbd.visible || sys.visible || weather.visible   // false: nothing to draw
 
     rows: vertical ? -1 : 1
     columns: vertical ? 1 : -1
@@ -69,6 +69,31 @@ Grid {
         }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) }
+    }
+
+    // CPU, memory and temperature (bar.system true)
+    Group {
+        id: sys
+        visible: root.has("sys") && Settings.barSystem
+        Component.onCompleted: if (visible) SysInfo.users++
+        onVisibleChanged: SysInfo.users += visible ? 1 : -1
+        Component.onDestruction: if (visible) SysInfo.users--
+        Glyph { text: "\uf4bc" }
+        Label { text: Math.round(SysInfo.cpu * 100) + (root.vertical ? "" : "%") }
+        Glyph { text: "\uefc5" }
+        Label { text: SysInfo.memUsed.toFixed(1) + (root.vertical ? "" : "G") }
+        Glyph { visible: SysInfo.temp > 0; text: "\uf2c9"; color: SysInfo.temp >= 85 ? Theme.needs : Theme.text }
+        Label { visible: SysInfo.temp > 0; text: SysInfo.temp + (root.vertical ? "" : "°"); color: SysInfo.temp >= 85 ? Theme.needs : Theme.text }
+    }
+
+    // Weather (weather.city set): a click opens quick settings, where the rest of it is
+    Group {
+        id: weather
+        visible: root.has("weather") && Weather.ok
+        Glyph { text: Weather.now.glyph ?? ""; font.pixelSize: 14 }
+        Label { text: (Weather.now.temp ?? "") + (root.vertical ? "°" : (Weather.now.unit ?? "")) }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "quick", "toggle"]) }
     }
 
     // Network: asks NetworkManager every few seconds

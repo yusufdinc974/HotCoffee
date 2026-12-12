@@ -51,6 +51,8 @@ Singleton {
     readonly property string lockPamService: (all.lock ?? ({})).pamService ?? "login"   // a file in /etc/pam.d
     readonly property bool lockOnSuspend: (all.power ?? ({})).lockOnSuspend ?? false    // lock before Suspend
     readonly property var kbLayouts: String((all.keyboard ?? ({})).layout ?? "us").split(",").map(l => l.trim()).filter(l => l !== "")
+    readonly property string weatherCity: String((all.weather ?? ({})).city ?? "").trim()       // "" keeps weather off
+    readonly property bool barSystem: (all.bar ?? ({})).system ?? false                 // CPU, memory, temperature in the bar
     readonly property int batteryLow: (all.power ?? ({})).batteryLow ?? 15              // percent: a notice
     readonly property int batteryCritical: (all.power ?? ({})).batteryCritical ?? 7     // percent: an urgent one
     readonly property bool trayShown: (all.bar ?? ({})).tray ?? true                    // app icons (Steam, Discord) in the bar

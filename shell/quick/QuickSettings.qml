@@ -37,6 +37,7 @@ PanelWindow {
         panel.forceActiveFocus()
     }
     function close() { shown = false; page = ""; askFor = null }
+    onShownChanged: SysInfo.users += shown ? 1 : -1
 
     IpcHandler {
         target: "quick"
@@ -376,6 +377,41 @@ PanelWindow {
                 glyph: ""
                 value: Math.max(0, light.level)
                 onMoved: v => light.set(Math.max(0.05, v))
+            }
+
+            Rectangle { width: parent.width; height: Theme.line; color: Theme.ink; opacity: 0.4 }
+
+            // The weather, and how hard the computer is working
+            Row {
+                width: parent.width
+                spacing: 10
+                Glyph { visible: Weather.ok; text: Weather.now.glyph ?? ""; anchors.verticalCenter: parent.verticalCenter }
+                Words {
+                    visible: Weather.ok
+                    width: parent.width * 0.48
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Weather.ok ? Weather.now.temp + Weather.now.unit + " " + Weather.now.words.toLowerCase() + ", " + Weather.now.place
+                        + "\n" + Weather.now.low + " to " + Weather.now.high + Weather.now.unit + ", rain " + Weather.now.rain + "%" : ""
+                    font.pixelSize: 11
+                    maximumLineCount: 2
+                }
+                Words {
+                    visible: !Weather.ok
+                    width: parent.width * 0.48 + 26
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Weather.on ? "Weather: no answer yet" : "Weather: " + Theme.riceId + " set weather.city <city>"
+                    font.pixelSize: 10; color: Theme.muted
+                    wrapMode: Text.WordWrap; elide: Text.ElideNone
+                }
+                Words {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width * 0.5 - 30
+                    horizontalAlignment: Text.AlignRight
+                    text: "CPU " + Math.round(SysInfo.cpu * 100) + "%" + (SysInfo.temp ? "  " + SysInfo.temp + "°C" : "")
+                        + "\nRAM " + SysInfo.memUsed.toFixed(1) + " of " + SysInfo.memTotal.toFixed(0) + " GB"
+                    font.family: Theme.monoFont; font.pixelSize: 11
+                    maximumLineCount: 2
+                }
             }
         }
 

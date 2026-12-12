@@ -608,6 +608,17 @@ uses `gpu-screen-recorder`. On Intel without `intel-media-driver` it
 encodes on the processor, which works but runs warmer: `sudo pacman -S
 intel-media-driver` lets the graphics chip do it.
 
+### Weather and system numbers
+
+The bottom of quick settings shows the weather, the processor's load and
+temperature, and the memory in use. Two more chips can go in the bar:
+
+- **Weather** is off until you name a city: `hotcoffee set weather.city
+  Istanbul` (add `weather.units fahrenheit` if you like). It comes from
+  Open-Meteo, a free service without an account; only the city name and its
+  coordinates are sent. `hotcoffee weather` prints it.
+- **CPU, memory and temperature**: `hotcoffee set bar.system true`.
+
 ### Overview and Alt + Tab
 
 **Super + Tab** shows workspaces 1 to 9 side by side, each with its windows

@@ -704,6 +704,22 @@ def cmd_night(args):
     print(("on %dK" % temp) if now["on"] else "off")
 
 
+def cmd_weather(args):
+    """Fetch the weather for weather.city (Open-Meteo) into weather.json; print it."""
+    from hub import weather
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    data = weather.refresh(STATE_DIR, load_settings())
+    if data is None:
+        print("Weather is off. Switch it on with: " + RICE_ID + " set weather.city <your city>")
+    elif args.json:
+        print(json.dumps(data, ensure_ascii=False))
+    elif data.get("error") and not data.get("ok"):
+        sys.exit("No weather: " + data["error"])
+    else:
+        print(f"{data['place']}: {data['temp']}{data['unit']}, {data['words'].lower()}, "
+              f"{data['low']} to {data['high']}{data['unit']}, rain {data['rain']}%")
+
+
 def cmd_awake(args):
     """Keep awake: no dimming, no screen off, no sleep, until switched off again."""
     from hub import helpers
@@ -1951,6 +1967,9 @@ def main():
     awake = sub.add_parser("awake", help="keep awake: on, off, toggle or status")
     awake.add_argument("action", choices=["on", "off", "toggle", "status"], nargs="?", default="status")
     awake.set_defaults(func=cmd_awake)
+    weather = sub.add_parser("weather", help="the weather for weather.city (set it first)")
+    weather.add_argument("--json", action="store_true")
+    weather.set_defaults(func=cmd_weather)
     night = sub.add_parser("night", help="night light: on, off, toggle, status, or a temperature such as 3500")
     night.add_argument("action", nargs="?", default="status")
     night.set_defaults(func=cmd_night)
