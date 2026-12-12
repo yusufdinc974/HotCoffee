@@ -341,7 +341,7 @@ PanelWindow {
                 }
                 Tile {
                     glyph: ""; title: "Do not disturb"
-                    sub: Notifs.dnd ? "Only urgent pop-ups" : "Pop-ups on"
+                    sub: Notifs.quietLine()
                     on: Notifs.dnd
                     onToggled: Notifs.setDnd(!Notifs.dnd)
                 }

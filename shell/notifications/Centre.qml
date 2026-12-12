@@ -107,7 +107,7 @@ PanelWindow {
                         color: Theme.text
                     }
                     Text {
-                        text: Notifs.dnd ? "Quiet: only urgent things pop up" : "Pop-ups are on"
+                        text: Notifs.quietLine()
                         font.family: Theme.uiFont; font.pixelSize: 11
                         color: Theme.muted
                     }

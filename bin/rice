@@ -1339,6 +1339,38 @@ def cmd_notify(args):
     subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "notifications", *call], capture_output=True)
 
 
+def cmd_dnd(args):
+    """Do not disturb: on | off | toggle | status | plan FROM TO [daily|weekdays|weekends] | noplan."""
+    from hub import quiet
+    notes = load_settings().get("notifications", {})
+    if args.action in ("on", "off"):
+        subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "notifications", "dnd", args.action], capture_output=True)
+        # also write it, so it holds when the shell is not running
+        cmd_set(argparse.Namespace(key="notifications.dnd", value="true" if args.action == "on" else "false", more=[]))
+    elif args.action == "toggle":
+        args.action = "off" if notes.get("dnd") else "on"
+        return cmd_dnd(args)
+    elif args.action == "plan":
+        if len(args.args) < 2:
+            sys.exit("Usage: dnd plan FROM TO [daily|weekdays|weekends], e.g. dnd plan 22:00 07:00")
+        start, end = quiet.clock(args.args[0]), quiet.clock(args.args[1])
+        days = args.args[2] if len(args.args) > 2 else notes.get("days", "daily")
+        if not start or not end or start == end:
+            sys.exit("Give two different times of day, like 22:00 07:30.")
+        if days not in quiet.DAYS:
+            sys.exit(f"Days are one of: {', '.join(quiet.DAYS)}")
+        cmd_set(argparse.Namespace(key="notifications.plan", value="true", more=[
+            "notifications.from", start, "notifications.to", end, "notifications.days", days]))
+    elif args.action == "noplan":
+        cmd_set(argparse.Namespace(key="notifications.plan", value="false", more=[]))
+    notes = load_settings().get("notifications", {})
+    state = {"dnd": bool(notes.get("dnd")), **quiet.plan(notes), "now": quiet.in_plan(notes)}
+    if args.json:
+        print(json.dumps(state))
+    else:
+        print(("Do not disturb is on" if state["dnd"] else "Pop-ups are on") + "; " + quiet.describe(notes))
+
+
 # ---------- modes ----------
 # One word changes gaps, dimming, blur and motion together. The shell reads the
 # same `mode` setting for its own half (bar, island, notifications, alerts).
@@ -2692,6 +2724,11 @@ def main():
     notify.add_argument("action", choices=["toggle", "open", "close", "clear", "dnd"])
     notify.add_argument("state", nargs="?", choices=["on", "off"], help="for dnd")
     notify.set_defaults(func=cmd_notify)
+    dnd = sub.add_parser("dnd", help="do not disturb and quiet hours: on, off, plan 22:00 07:00")
+    dnd.add_argument("action", nargs="?", default="status", choices=["status", "on", "off", "toggle", "plan", "noplan"])
+    dnd.add_argument("args", nargs="*", help="for plan: FROM TO [daily|weekdays|weekends]")
+    dnd.add_argument("--json", action="store_true")
+    dnd.set_defaults(func=cmd_dnd)
 
     mode = sub.add_parser("mode", help="desktop mode: normal, focus, zen, meeting, cinema, game")
     mode.add_argument("action", nargs="?", help="<name> [minutes] | next | toggle <name> | menu")

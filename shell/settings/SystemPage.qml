@@ -11,7 +11,8 @@ Page {
     blurb: "When the screen dims and sleeps, warnings, night light, pop-ups, wallpapers and weather."
     keys: ["idle.dim", "idle.off", "idle.suspend", "idle.suspendOnAC", 
            "night.temperature", "notifications.timeout", "wallpaper.shuffle_minutes", "weather.city",
-           "media.artColours", "games.gameMode", "vpn.provider", "bar.vpn", "updates.hours", "updates.notify", "bar.updates", "updates.flatpak", "updates.self", "privacy.indicator", "privacy.notify"]
+           "media.artColours", "games.gameMode", "vpn.provider", "bar.vpn", "updates.hours", "updates.notify", "bar.updates", "updates.flatpak", "updates.self", "privacy.indicator", "privacy.notify",
+           "notifications.plan", "notifications.from", "notifications.to", "notifications.days", "bar.dnd"]
 
     // idle times are kept in seconds, shown in minutes
     readonly property int dimMin: Math.round(Prefs.get("idle.dim", 240) / 60)
@@ -33,6 +34,14 @@ Page {
     readonly property bool updSelf: Prefs.get("updates.self", true)
     readonly property string vpnProvider: Prefs.get("vpn.provider", "none")
     readonly property bool barVpn: Prefs.get("bar.vpn", true)
+    readonly property bool quietPlan: Prefs.get("notifications.plan", false)
+    readonly property string quietFrom: Prefs.get("notifications.from", "22:00")
+    readonly property string quietTo: Prefs.get("notifications.to", "07:00")
+    readonly property string quietDays: Prefs.get("notifications.days", "daily")
+    readonly property bool barDnd: Prefs.get("bar.dnd", true)
+    // quiet hours move in half hours: 0 is 00:00, 47 is 23:30
+    function slot(t) { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); return m ? Math.min(47, (+m[1]) * 2 + (+m[2] >= 30 ? 1 : 0)) : 0 }
+    function clock(i) { return String(Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00") }
 
     Section {
         SettingRow {
@@ -69,6 +78,40 @@ Page {
             hint: "Seconds a notification stays on the screen."
             line: false
             Slider { from: 2; to: 30; suffix: " s"; value: page.popupSec; onMoved: v => Prefs.set("notifications.timeout", v) }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Quiet hours"
+            hint: "Do not disturb switches on by itself at the start and off at the end. Urgent ones still pop up."
+            Toggle { on: page.quietPlan; onToggled: v => Prefs.set("notifications.plan", v) }
+        }
+        SettingRow {
+            title: "From"
+            hint: "Left and Right move half an hour."
+            enabled: page.quietPlan
+            Stepper { from: 0; to: 47; wrap: true; implicitWidth: 130; value: page.slot(page.quietFrom); label: page.clock; onMoved: v => Prefs.set("notifications.from", page.clock(v)) }
+        }
+        SettingRow {
+            title: "Until"
+            enabled: page.quietPlan
+            Stepper { from: 0; to: 47; wrap: true; implicitWidth: 130; value: page.slot(page.quietTo); label: page.clock; onMoved: v => Prefs.set("notifications.to", page.clock(v)) }
+        }
+        SettingRow {
+            title: "On"
+            hint: "The day the quiet hours start."
+            enabled: page.quietPlan
+            Segmented {
+                model: [{ value: "daily", label: "Every day" }, { value: "weekdays", label: "Mon to Fri" }, { value: "weekends", label: "Sat and Sun" }]
+                value: page.quietDays
+                onPicked: v => Prefs.set("notifications.days", v)
+            }
+        }
+        SettingRow {
+            title: "Bell in the bar while quiet"
+            line: false
+            Toggle { on: page.barDnd; onToggled: v => Prefs.set("bar.dnd", v) }
         }
     }
 

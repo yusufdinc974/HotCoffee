@@ -12,9 +12,9 @@ import qs.services
 Grid {
     id: root
     property bool vertical: BarLayout.vertical
-    property var parts: ["priv", "kbd", "sys", "weather", "upd", "vpn", "net", "vol", "bat", "clock"]
+    property var parts: ["priv", "dnd", "kbd", "sys", "weather", "upd", "vpn", "net", "vol", "bat", "clock"]
     function has(part) { return parts.includes(part) }
-    readonly property bool shown: has("net") || has("vol") || has("clock") || priv.visible || upd.visible || vpn.visible || bat.visible || kbd.visible || sys.visible || weather.visible   // false: nothing to draw
+    readonly property bool shown: has("net") || has("vol") || has("clock") || priv.visible || dnd.visible || upd.visible || vpn.visible || bat.visible || kbd.visible || sys.visible || weather.visible   // false: nothing to draw
 
     columns: vertical ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
     spacing: vertical ? 10 : 14
@@ -113,6 +113,15 @@ Grid {
         }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "quick", "open"]) }
+    }
+
+    // Do not disturb: a bell with a line through it while pop-ups are held (bar.dnd); a click switches it
+    Group {
+        id: dnd
+        visible: root.has("dnd") && Settings.barDnd && Notifs.quiet
+        Glyph { text: "\uf1f6" }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Notifs.setDnd(!Notifs.dnd) }
     }
 
     // Updates: a box with a count while there are updates (bar.updates); a click shows them

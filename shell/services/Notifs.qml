@@ -22,6 +22,55 @@ Singleton {
         function onNotifDndChanged() { root.dnd = Settings.notifDnd }
     }
 
+    // Quiet hours (notifications.plan): do not disturb goes on when the time
+    // comes and off when it ends. Only the edges act, so switching it by hand in
+    // between is kept until the next edge; `planState` survives a restart.
+    property bool planned: false                  // inside the quiet hours now
+    function minutesOf(s) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(s || "")
+        return m && +m[1] < 24 && +m[2] < 60 ? (+m[1]) * 60 + (+m[2]) : -1
+    }
+    function dayOk(d) {
+        return Settings.quietDays === "weekdays" ? d >= 1 && d <= 5
+             : Settings.quietDays === "weekends" ? d === 0 || d === 6
+             : true
+    }
+    function inPlan(now) {
+        if (!Settings.quietPlan) return false
+        const f = minutesOf(Settings.quietFrom), t = minutesOf(Settings.quietTo)
+        if (f < 0 || t < 0 || f === t) return false
+        const m = now.getHours() * 60 + now.getMinutes(), d = now.getDay()
+        if (f < t) return m >= f && m < t && dayOk(d)
+        if (m >= f) return dayOk(d)                 // tonight, after the start
+        if (m < t) return dayOk((d + 6) % 7)        // after midnight: the night began yesterday
+        return false
+    }
+    function checkPlan() {
+        const now = inPlan(new Date())
+        root.planned = now
+        const state = Settings.quietState
+        if (now && state === "out") {
+            if (root.dnd) Settings.set("notifications.planState", "in")
+            else { root.dnd = true; Quickshell.execDetached([Theme.riceId, "set", "notifications.dnd", "true", "notifications.planState", "held"]) }
+        } else if (!now && state !== "out") {
+            if (state === "held" && root.dnd) { root.dnd = false; Quickshell.execDetached([Theme.riceId, "set", "notifications.dnd", "false", "notifications.planState", "out"]) }
+            else Settings.set("notifications.planState", "out")
+        }
+    }
+    Timer { interval: 20000; running: true; repeat: true; onTriggered: root.checkPlan() }
+    Timer { id: planSoon; interval: 600; onTriggered: root.checkPlan() }   // once the settings file is read
+    Connections {
+        target: Settings
+        function onAllChanged() { planSoon.restart() }
+    }
+    // what the quick settings tile says under its name
+    function quietLine() {
+        if (Modes.holdsNotifs && !root.dnd) return Modes.label(Settings.mode) + " holds pop-ups"
+        if (!root.dnd) return Settings.quietPlan ? "Quiet from " + Settings.quietFrom : "Pop-ups on"
+        if (root.planned && Settings.quietState === "held") return "Quiet until " + Settings.quietTo
+        return "Only urgent pop-ups"
+    }
+
     // A desktop mode (focus, meeting, ...) holds pop-ups too, without touching
     // your own choice above: when the mode ends, `dnd` is what you left it at.
     readonly property bool quiet: dnd || Modes.holdsNotifs

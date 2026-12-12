@@ -8,7 +8,14 @@ Rectangle {
     property int from: 0
     property int to: 10
     property int value: 0
+    property var label: v => String(v)     // how the number is shown, e.g. as a time
+    property bool wrap: false              // past the end comes back round (hours of a day)
     signal moved(int value)
+    function step(by) {
+        let v = value + by
+        if (wrap) v = v > to ? from : v < from ? to : v
+        if (v >= from && v <= to && v !== value) moved(v)
+    }
 
     implicitHeight: 34; implicitWidth: 116
     color: Theme.paper
@@ -18,8 +25,8 @@ Rectangle {
     Keys.onPressed: event => {
         const k = event.key
         // Up / Down belong to the page (next row); Left at the lowest goes back to the list
-        if ((k === Qt.Key_Left || k === Qt.Key_Minus) && value > from) moved(value - 1)
-        else if ((k === Qt.Key_Right || k === Qt.Key_Plus || k === Qt.Key_Equal) && value < to) moved(value + 1)
+        if ((k === Qt.Key_Left || k === Qt.Key_Minus) && (wrap || value > from)) step(-1)
+        else if ((k === Qt.Key_Right || k === Qt.Key_Plus || k === Qt.Key_Equal) && (wrap || value < to)) step(1)
         else return
         event.accepted = true
     }
@@ -46,12 +53,12 @@ Rectangle {
         TapHandler { enabled: knob.can; onTapped: knob.pressed() }
     }
 
-    Knob { x: 4; sign: "−"; can: stepper.value > stepper.from; onPressed: stepper.moved(stepper.value - 1) }
+    Knob { x: 4; sign: "−"; can: stepper.wrap || stepper.value > stepper.from; onPressed: stepper.step(-1) }
     Text {
         anchors.centerIn: parent
-        text: stepper.value
+        text: stepper.label(stepper.value)
         font.family: Theme.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold
         color: Theme.text
     }
-    Knob { x: parent.width - width - 4; sign: "+"; can: stepper.value < stepper.to; onPressed: stepper.moved(stepper.value + 1) }
+    Knob { x: parent.width - width - 4; sign: "+"; can: stepper.wrap || stepper.value < stepper.to; onPressed: stepper.step(1) }
 }

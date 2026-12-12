@@ -95,6 +95,13 @@ Singleton {
     readonly property var notifications: all.notifications ?? ({})
     readonly property bool notifDnd: notifications.dnd ?? false        // do not disturb
     readonly property int notifTimeout: notifications.timeout ?? 6     // seconds a pop-up stays
+    // Quiet hours: do not disturb switches on by itself between two times
+    readonly property bool quietPlan: notifications.plan ?? false
+    readonly property string quietFrom: notifications.from ?? "22:00"
+    readonly property string quietTo: notifications.to ?? "07:00"
+    readonly property string quietDays: notifications.days ?? "daily"   // daily | weekdays | weekends (the night it starts)
+    readonly property string quietState: notifications.planState ?? "out"   // out | in | held (held: the plan switched it on)
+    readonly property bool barDnd: (all.bar ?? ({})).dnd ?? true        // a bell with a line through it while quiet
     readonly property string osdBacklight: (all.osd ?? ({})).backlight ?? ""   // "" = first one in /sys/class/backlight
     readonly property string mode: all.mode ?? "normal"   // normal | focus | zen | meeting | cinema | game (see Modes)
     readonly property var modes: all.modes ?? ({})         // until, minutes: a mode that ends by itself
