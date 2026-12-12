@@ -139,6 +139,16 @@ def main():
         agent.answer(line)
         return True
     GLib.io_add_watch(sys.stdin, GLib.IO_IN | GLib.IO_HUP, on_input)
+
+    def stay_default():
+        # another agent (a test copy, a settings app) may have taken the
+        # default spot and gone; ask for it back now and then
+        try:
+            manager.RequestDefaultAgent(AGENT_PATH)
+        except dbus.DBusException:
+            pass
+        return True
+    GLib.timeout_add_seconds(60, stay_default)
     try:
         loop.run()
     finally:
