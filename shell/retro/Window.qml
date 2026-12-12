@@ -13,20 +13,25 @@ Box {
     property int tab: 0                   // the one that is picked
     property int padding: 10
     property bool closable: true
+    property bool framed: true            // false inside a real window: Hyprland draws its outline and shadow
     signal closed()
     signal tabPicked(int index)
+    signal titleDragged()                 // a press on the title bar: a real window starts moving
     default property alias content: body.data
     readonly property int titleHeight: 22
 
     fill: Theme.fill(0)
+    outline: framed ? Theme.line : 0
+    drop: framed ? Theme.drop : 0
 
     // Title bar
     Rectangle {
         id: bar
-        x: Theme.line; y: Theme.line
-        width: win.width - Theme.line * 2; height: win.titleHeight
+        x: win.outline; y: win.outline
+        width: win.width - win.outline * 2; height: win.titleHeight
         color: win.titleFill
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.line; color: Theme.ink }
+        DragHandler { target: null; onActiveChanged: if (active) win.titleDragged() }
 
         RowLayout {
             anchors.fill: parent
@@ -59,8 +64,8 @@ Box {
     Rectangle {
         id: tabRow
         visible: win.tabs.length > 0
-        x: Theme.line; y: bar.y + bar.height
-        width: win.width - Theme.line * 2; height: visible ? 22 : 0
+        x: win.outline; y: bar.y + bar.height
+        width: win.width - win.outline * 2; height: visible ? 22 : 0
         color: Theme.paper
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.line; color: Theme.ink }
         Row {
@@ -92,10 +97,10 @@ Box {
 
     Item {
         id: body
-        x: Theme.line + win.padding
+        x: win.outline + win.padding
         y: tabRow.y + tabRow.height + win.padding
-        width: win.width - (Theme.line + win.padding) * 2
-        height: win.height - y - Theme.line - win.padding
+        width: win.width - (win.outline + win.padding) * 2
+        height: win.height - y - win.outline - win.padding
         clip: true
     }
 }

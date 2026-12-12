@@ -18,6 +18,7 @@ import qs.retro
 ShellRoot {
     Launcher {}   // one for all screens: it opens on the focused one
     SettingsWindow {}   // one for the whole desktop, on the default screen
+    Party { id: party }   // the agents, in a real window you can move
     Lock { id: lock }
     PowerMenu { onLock: lock.lock() }
     Variants {
@@ -27,11 +28,9 @@ ShellRoot {
             required property var modelData
             Backdrop { screen: perScreen.modelData }   // first: the pages are drawn over it
             Bar    { screen: perScreen.modelData }
-            Desk   { screen: perScreen.modelData }
             HomePage     { screen: perScreen.modelData }
             ProjectsPage { screen: perScreen.modelData }
-            Board  { id: board; screen: perScreen.modelData }
-            Island { screen: perScreen.modelData; onOpenBoard: key => board.show(key) }
+            Island { screen: perScreen.modelData; onOpenBoard: key => party.show(key); onDeck: party.visible }
         }
     }
     Notifications {}   // pop-ups and the centre, on the screen you are looking at

@@ -35,8 +35,8 @@ PanelWindow {
     readonly property bool hasMedia: player !== null && (player.trackTitle ?? "") !== ""
     property bool pinned: false          // held open from a keybind
     property bool alert: false           // an agent just asked for you
-    // On the Agents workspace the deck already shows who is asking
-    readonly property bool onDeck: Hyprland.focusedWorkspace?.id === Settings.agentsWorkspace
+    // With the Party window open, its "Your call" already shows who is asking
+    property bool onDeck: false
     property bool open: hover.hovered || pinned || (alert && !onDeck)
     signal openBoard(string key)
 

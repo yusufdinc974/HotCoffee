@@ -18,7 +18,7 @@ shape, modules, gaps, motion) is a setting.
 | Retro look, 8 themes with drawn patterns | working: Hyprland, kitty, shell, wallpaper |
 | Quickshell bar and island | first version |
 | Wallpapers from wallhaven, downloaded on demand | working |
-| Agents: live status in the island, border tint, Agents workspace in two styles | first version (Claude Code, Codex, plus a generic adapter) |
+| Agents: live status in the island, border tint, the Party window with Your call | first version (Claude Code, Codex, plus a generic adapter) |
 | Approve or deny agent requests from the desktop | first version (Claude Code, Codex) |
 | Settings window | first version: theme, bar, agents, windows, keyboard |
 
@@ -56,47 +56,14 @@ Agents report what they do through small adapters, and the desktop shows it:
 - the island lists every session with a status light, and opens by itself when
   one needs you, with a button that jumps to its terminal
 - the border of the agent's window takes its state colour (working, needs you, done)
-- workspace 2 is the Agents workspace: every agent is a character you can read
-  at a glance, with a progress line from your request to "done". It is also a
-  pop-up over any workspace with Super + Shift + A.
-
-The Agents workspace comes in two styles. Switch with the buttons in its top
-right corner, or with `hotcoffee set agents.style cafe` (or `studio`):
-
-**Coffee Bar**: each agent is a cup. Steam means working, a ringing bell means
-it needs you, latte art means done.
-
-![Coffee Bar, little ones folded](docs/screenshots/agents-cafe.jpg)
-![Coffee Bar, little ones open](docs/screenshots/agents-cafe-open.jpg)
-
-**Studio**: each agent is a little robot on a card, with a picture of what it
-is doing right now.
-
-![Studio](docs/screenshots/agents-studio.jpg)
-
-Click an agent for its story: what you asked, a few big steps in plain words,
-and what is happening now. "Show every step" gives the raw record.
-
-![An agent's story](docs/screenshots/agents-story.jpg)
-![An agent asking for permission](docs/screenshots/agents-island.jpg)
-
-Who is who:
-
-- every main agent has its own colour, so two of them never look alike; what
-  it is doing shows in its lamp, its face and its progress line
-- a main agent can have little ones, in tones of its colour:
-  - **helpers** it starts inside its session (Claude Code subagents)
-  - **threads** of a Claude project that run on this machine. Their main is
-    the project itself ("Claude project"), which stands for the project's
-    coordinator; that one runs in the cloud, so the figure sums up its threads
-- little ones are **folded** by default: tiny cups (or mini robots) stuck to
-  their main. Click the "2 threads ›" tag to **open** them: each gets its own
-  smaller cup with its own bubble and progress line, on a shared tray. Click
-  "‹ fold" to tuck them back. `hotcoffee set agents.children open` makes open
-  the default
-- a wider gap separates one project from the next
-
-`hotcoffee set agents.workspace 3` moves the Agents workspace elsewhere.
+- the Party window (Super + Shift + A) draws every agent as a little monitor
+  in its own colour: a blinking cursor while it works, "?" when it needs you,
+  "ok" when it is done, "!" when it stopped. Threads and helpers sit under
+  their main agent as smaller monitors. It is a real window: drag its title
+  bar, tile it, or leave it floating.
+- when an agent asks before it does something, "Your call" sits on top of the
+  Party: press A to allow, D to deny or O to jump to its terminal
+- click a member to read its story; the tabs hold Today, Toolkit and Usage
 
 ### When an agent needs you, stops, or finishes
 
@@ -216,8 +183,7 @@ screen.
 | Super + W | Next wallpaper of the theme |
 | Super + Space | App launcher |
 | Super + A | Open or close the island |
-| Super + 2 | Agents workspace |
-| Super + Shift + A | Agents as a pop-up |
+| Super + Shift + A | Party (your agents) |
 | Super + , | Settings |
 | Super + N | Notification centre |
 | Print | Screenshot a region |
@@ -254,7 +220,6 @@ hotcoffee settings windows             # open it on a page
 | `theme` | the colour theme |
 | `bar.position`, `bar.shape` | where the bar sits and its shape (see Bar layouts) |
 | `bar.height`, `bar.margin`, `bar.radius`, `bar.workspaces`, `bar.clock24h` | the chips and the island |
-| `agents.style`, `agents.children`, `agents.workspace` | the Agents workspace |
 | `look.scale` (`fit`, `auto` or a number such as `1.25`), `look.gaps_in`, `look.gaps_out`, `look.border`, `look.rounding`, `look.blur`, `look.animations` | windows |
 | `keyboard.layout`, `keyboard.variant` | the keyboard |
 

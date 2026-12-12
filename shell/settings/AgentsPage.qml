@@ -8,7 +8,7 @@ Page {
     name: "agents"; icon: ""
     title: "Agents"
     blurb: "How your coding agents are drawn, and where they live."
-    keys: ["agents.style", "agents.children", "agents.workspace", "agents.approve", "agents.sound", "agents.show_done", "agents.quiet_minutes"]
+    keys: ["agents.style", "agents.children", "agents.approve", "agents.sound", "agents.show_done", "agents.quiet_minutes"]
 
     readonly property string style: Prefs.get("agents.style", "cafe")
 
@@ -91,12 +91,6 @@ Page {
                 value: Prefs.get("agents.children", "folded")
                 onPicked: v => Prefs.set("agents.children", v)
             }
-        }
-        SettingRow {
-            title: "Agents workspace"
-            hint: "The workspace that shows the agents instead of windows."
-            line: false
-            Stepper { from: 1; to: 10; value: Prefs.get("agents.workspace", 2); onMoved: v => Prefs.set("agents.workspace", v) }
         }
     }
 
