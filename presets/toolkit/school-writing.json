@@ -1,0 +1,20 @@
+{
+  "id": "school-writing",
+  "name": "School writing",
+  "description": "For essays and reports: the agent helps you plan, checks your draft and keeps sources honest. It does not write the work for you.",
+  "icon": "pen",
+  "order": 3,
+  "detect": ["essay.md", "report.md", "references.bib", "sources.md"],
+  "skills": [
+    {
+      "name": "draft-review",
+      "description": "Review a school essay or report draft. Use when asked to check, improve or give feedback on a piece of writing.",
+      "body": "# Review a draft\n\n1. Read the task or question first. If there is none, ask for it.\n2. Say in one sentence what the draft argues. If you cannot, that is the first thing to fix.\n3. Go paragraph by paragraph: what is its point, and does it help the argument?\n4. Mark every claim that needs a source and has none.\n5. Point out unclear sentences and suggest a simpler wording, at most three per paragraph.\n6. Finish with the three changes that would help most. Do not rewrite the essay."
+    }
+  ],
+  "instructions": {
+    "title": "Writing with me",
+    "files": ["CLAUDE.md", "AGENTS.md"],
+    "text": "- This folder holds school writing. Help me think and improve my own text; do not write whole sections unless I ask for an example.\n- Never invent a source, a quote, a page number or a statistic. If you are not sure something is true, say so.\n- Keep my voice: suggest changes, and explain why in one line.\n- Plain language first: short sentences, one idea per paragraph.\n- Keep sources in `sources.md` with author, title, year and link, and cite them the way the task asks.\n- When I ask for feedback, use the draft-review skill."
+  }
+}

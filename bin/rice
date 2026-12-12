@@ -1421,6 +1421,82 @@ def cmd_projects(args):
         print(json.dumps(list(pool.map(describe, newest)), indent=1))
 
 
+# ---------- toolkit ----------
+
+def cmd_toolkit(args):
+    """Extensions of your coding agents, per project. Every change is shown as a diff first."""
+    from hub import toolkit
+    toolkit.RICE_ID = RICE_ID
+    as_json = args.json
+
+    def out(data):
+        print(json.dumps(data, indent=1))
+
+    def finish(plan):   # show the change; write it unless this is a dry run
+        result, words = plan.to_json(), plan.render()
+        if not args.dry_run:
+            result["applied"] = plan.apply()
+        if as_json:
+            out(result)
+        else:
+            print(words, end="")
+            if not args.dry_run and result.get("applied"):
+                print(f"\nDone. A copy of the old files is in {toolkit.backup_dir() / result['applied']}"
+                      f"\nTake it back with: {RICE_ID} toolkit undo")
+
+    try:
+        action, words = args.action, args.words
+        if action == "projects":
+            roots = load_settings().get("projects", {}).get("roots")
+            out(toolkit.known_projects(roots if isinstance(roots, list) else None))
+        elif action == "list":
+            data = toolkit.listing(args.project)
+            if as_json:
+                return out(data)
+            for item in data["items"]:
+                marks = " ".join(f"{name}:{'on' if side['on'] else 'off'}" if side["has"] else f"{name}:-"
+                                 for name, side in (("claude", item["claude"]), ("codex", item["codex"])))
+                print(f"{item['id']:<46} {marks:<24} {item['scope_label']:<18} {item['desc'][:60]}")
+        elif action == "set":
+            if not words or args.on == args.off:
+                sys.exit(f"usage: {RICE_ID} toolkit set <item-id> --agent claude|codex|both --on|--off [--project DIR] [--dry-run]")
+            finish(toolkit.plan_set(words[0], args.agent, args.on, args.project))
+        elif action == "link":
+            if not words:
+                sys.exit(f"usage: {RICE_ID} toolkit link <skill-id> [--project DIR] [--dry-run]")
+            finish(toolkit.plan_link(words[0], args.project))
+        elif action == "preset":
+            verb = words[0] if words else "list"
+            if verb == "list":
+                found = toolkit.presets(args.project)
+                if as_json:
+                    return out(found)
+                for preset in found:
+                    needs = "  (needs " + ", ".join(n["label"] for n in preset["needs"]) + ")" if preset["needs"] else ""
+                    print(f"{preset['id']:<18} {preset['name']:<16} {preset['source']:<9} {preset['description'][:70]}{needs}")
+            elif verb == "show" and len(words) > 1:
+                summary = toolkit.preset_summary(toolkit.load_preset(words[1]), toolkit.project_path(args.project))
+                if args.project:      # with a project: also what applying it would change
+                    summary["plan"] = toolkit.plan_preset(words[1], args.project).to_json()
+                out(summary)
+            elif verb == "apply" and len(words) > 1:
+                finish(toolkit.plan_preset(words[1], args.project))
+            elif verb == "save" and len(words) > 1:
+                finish(toolkit.plan_save_preset(" ".join(words[1:]), args.project))
+            else:
+                sys.exit(f"usage: {RICE_ID} toolkit preset list | show <id> | apply <id> --project DIR | save <name> --project DIR")
+        elif action == "undo":
+            finish(toolkit.plan_undo())
+        elif action == "history":
+            for entry in toolkit.backups():
+                print(f"{entry['id']}  {entry['label']}{'  (undone)' if entry.get('undone') else ''}")
+    except toolkit.ToolkitError as error:
+        if as_json:
+            out({"error": str(error)})
+        else:
+            sys.exit(str(error))
+
+
 def main():
     parser = argparse.ArgumentParser(prog=RICE_ID, description=f"{BRAND['RICE_NAME']} desktop tool")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1523,6 +1599,17 @@ def main():
     gm.set_defaults(func=cmd_game)
 
     sub.add_parser("projects", help="list your git repositories as JSON (for the Projects page)").set_defaults(func=cmd_projects)
+
+    kit = sub.add_parser("toolkit", help="extensions of your coding agents, per project: list, switch, presets, undo")
+    kit.add_argument("action", choices=["list", "set", "link", "preset", "undo", "history", "projects"])
+    kit.add_argument("words", nargs="*", help="set/link: an item id; preset: list | show <id> | apply <id> | save <name>")
+    kit.add_argument("--project", help="the project folder (leave out for what counts everywhere)")
+    kit.add_argument("--agent", choices=["claude", "codex", "both"], default="both")
+    kit.add_argument("--on", action="store_true")
+    kit.add_argument("--off", action="store_true")
+    kit.add_argument("--dry-run", action="store_true", help="only print the diff, write nothing")
+    kit.add_argument("--json", action="store_true")
+    kit.set_defaults(func=cmd_toolkit)
 
     args = parser.parse_args()
     args.func(args)

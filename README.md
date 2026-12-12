@@ -75,6 +75,25 @@ Agents report what they do through small adapters, and the desktop shows it:
   can have blanks like `{file}`; `{project}`, `{branch}` and `{date}` fill in
   by themselves.
 
+### Toolkit
+
+The Toolkit tab shows what your coding agents can use in one project, or
+everywhere: MCP servers, skills, plugins, hooks, subagents and instruction
+files, each with a switch for Claude Code and one for Codex. Nothing is
+written until you see the change as a diff and press Apply; a copy of every
+file is kept first, so Undo puts it back.
+
+Presets set up a project in one go: Godot game (the Godot MCP server and
+GDScript conventions), Web app (a browser to try pages in, and a checklist
+skill) and School writing. You can also save a project's current setup as a
+preset of your own. From a terminal:
+
+```
+hotcoffee toolkit list
+hotcoffee toolkit preset apply godot-game --project ~/games/mygame
+hotcoffee toolkit undo
+```
+
 ### Quests and the game layer
 
 Super + O opens the Quest log. Anything can be a quest: type your own, and

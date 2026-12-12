@@ -11,7 +11,7 @@ import qs.retro
 FloatingWindow {
     id: party
     title: "HotCoffee Party"
-    implicitWidth: 880; implicitHeight: 640
+    implicitWidth: 1120; implicitHeight: 720
     minimumSize: Qt.size(520, 360)
     color: Theme.paper
     visible: shown

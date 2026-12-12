@@ -1,0 +1,26 @@
+{
+  "id": "web-app",
+  "name": "Web app",
+  "description": "Gives the agent a real browser to look at your pages, a checklist skill for trying a change, and house rules for web code.",
+  "icon": "web",
+  "order": 2,
+  "detect": ["package.json", "index.html", "vite.config.js", "vite.config.ts", "next.config.js"],
+  "mcp": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    }
+  },
+  "skills": [
+    {
+      "name": "try-in-browser",
+      "description": "Check a web change in a real browser. Use after editing a page, a component or a style, before saying the change works.",
+      "body": "# Try it in the browser\n\n1. Find how the project is served (the `dev` script in package.json, or a static folder) and start it if it is not running.\n2. Open the page you changed with the browser tools.\n3. Look at it at a phone width (390 px) and a desktop width (1280 px).\n4. Read the browser console: an error there means the change is not done.\n5. Click through the one thing the change was for.\n6. Say in two lines what you saw, and stop the server if you started it."
+    }
+  ],
+  "instructions": {
+    "title": "Web app conventions",
+    "files": ["CLAUDE.md", "AGENTS.md"],
+    "text": "- Use the package manager whose lock file is already here; never mix them.\n- Follow the framework and folders the project already uses before adding anything new. Ask before adding a dependency.\n- Write semantic HTML: real buttons and links, a label for every input, alt text for images.\n- Pages must work at 390 px wide and with the keyboard alone.\n- Secrets live in `.env` files that are never committed and never printed.\n- After a change to the interface, look at it in the browser (the try-in-browser skill) before saying it works."
+  }
+}

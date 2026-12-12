@@ -1,0 +1,19 @@
+{
+  "id": "godot-game",
+  "name": "Godot game",
+  "description": "Lets the agent open the Godot editor, run the game and read its errors, and teaches it your GDScript habits.",
+  "icon": "game",
+  "order": 1,
+  "detect": ["project.godot"],
+  "mcp": {
+    "godot": {
+      "command": "npx",
+      "args": ["-y", "@coding-solo/godot-mcp"]
+    }
+  },
+  "instructions": {
+    "title": "GDScript conventions",
+    "files": ["CLAUDE.md", "AGENTS.md"],
+    "text": "- This is a Godot 4 project. Write GDScript 2.0, not C#, unless a file is already C#.\n- Type everything: `var speed: float = 200.0`, `func jump() -> void:`.\n- Names: `snake_case` for files, variables and functions, `PascalCase` for classes and nodes, `ALL_CAPS` for constants.\n- Signals are verbs in the past tense (`health_changed`) and are connected in code, in `_ready()`.\n- Reach nodes with `@onready var sprite: Sprite2D = $Sprite2D` or `%UniqueName`; never use long `get_node` paths.\n- Tunable values are `@export` variables, not numbers buried in the code.\n- One scene, one job. Put what several scenes share in an autoload.\n- Leave `.tscn` and `.import` files to the editor unless asked: do not edit them by hand.\n- After a change, run the project with the Godot tools and read the debug output before saying it works."
+  }
+}
