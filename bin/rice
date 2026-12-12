@@ -590,7 +590,12 @@ def write_theme_state(settings, theme):
                  pattern=theme_pattern(settings, theme))
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     (STATE_DIR / "theme.json").write_text(json.dumps(state, indent=2) + "\n")
-    from hub import greeter      # the login screen follows the theme, once it is set up
+    from hub import greeter, splash      # login screen and boot splash follow the theme, once set up
+    if splash.OUT.is_dir():
+        try:
+            splash.build(theme)
+        except OSError:
+            pass
     if greeter.ready():
         try:
             greeter.sync(REPO, settings, state, wallpaper)
@@ -1112,6 +1117,31 @@ def cmd_greeter(args):
     print("installed   greetd %s, cage %s, text login %s" % tuple("yes" if now[k] else "no" for k in ("greetd", "cage", "agreety")))
     print("in use      " + ("HotCoffee login screen" if now["in_use"] and now["config_ours"] else
                             "greetd (another greeter)" if now["in_use"] else "GDM" if now["gdm_in_use"] else "something else"))
+
+
+def cmd_splash(args):
+    """The boot splash (Plymouth): build | preview | status, and install | test | enable | disable | update
+    which only print the commands to run."""
+    from hub import splash
+    settings = load_settings()
+    theme = soften(load_theme(settings["theme"]), tint(settings, "shell"))
+    if args.action == "build":
+        print("built " + str(splash.build(theme)))
+    elif args.action == "preview":
+        out = Path(args.file or (STATE_DIR / "splash-preview.png"))
+        print(splash.preview(theme, out))
+    elif args.action == "status":
+        here = Path("/usr/share/plymouth/themes/" + splash.NAME).is_dir()
+        conf = Path("/etc/plymouth/plymouthd.conf")
+        chosen = "Theme=" + splash.NAME in (conf.read_text() if conf.exists() else "")
+        hooks = "plymouth" in next((l for l in Path("/etc/mkinitcpio.conf").read_text().splitlines() if l.startswith("HOOKS=")), "")
+        cmdline = "splash" in Path("/proc/cmdline").read_text()
+        print("plymouth    " + ("installed" if shutil.which("plymouthd") else "not installed"))
+        print("theme       " + ("copied" if here else "not copied") + (", chosen" if chosen else ""))
+        print("boot image  " + ("has the splash" if hooks else "no splash hook"))
+        print("kernel line " + ("splash" if cmdline else "no 'splash' (this boot)"))
+    else:
+        print("\n".join(splash.steps(args.action)))
 
 
 def cmd_hold(args):
@@ -2506,6 +2536,10 @@ def main():
     gr = sub.add_parser("greeter", help="the login screen: status, sync, preview, install, test, enable, disable")
     gr.add_argument("action", choices=["status", "sync", "preview", "install", "test", "enable", "disable"], nargs="?", default="status")
     gr.set_defaults(func=cmd_greeter)
+    sp = sub.add_parser("splash", help="boot splash: build, preview, status; install, test, enable, disable, update print the steps")
+    sp.add_argument("action", choices=["build", "preview", "status", "install", "test", "enable", "disable", "update"], nargs="?", default="status")
+    sp.add_argument("file", nargs="?", help="preview: where to write the picture")
+    sp.set_defaults(func=cmd_splash)
     hold = sub.add_parser("hold", help="no sleep while agents work behind the lock: off, sleep, sleep:idle or status")
     hold.add_argument("what", choices=["off", "sleep", "sleep:idle", "status"], nargs="?", default="status")
     hold.set_defaults(func=cmd_hold)

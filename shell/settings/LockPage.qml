@@ -10,7 +10,7 @@ Page {
     id: page
     name: "lock"; icon: String.fromCodePoint(0xf023)
     title: "Lock & login"
-    blurb: "The lock screen, the agents board it can show while you are away, and the login screen."
+    blurb: "The lock screen, the agents board it can show while you are away, the login screen and the boot splash."
     keys: ["lock.enabled", "lock.mode", "lock.backdrop", "lock.showProjects", "lock.screenOn",
            "power.lockOnSuspend", "power.agentsKeepAwake", "greeter.session", "greeter.backdrop"]
 
@@ -135,6 +135,16 @@ Page {
                 value: page.greeterBackdrop
                 onPicked: v => Prefs.set("greeter.backdrop", v)
             }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Boot splash"
+            line: false
+            hint: "A coffee cup and a row of blocks while the laptop starts, in this theme's colours. Run " + Settings.riceId
+                + " splash install, then test, then enable: each prints the commands. After a theme change, "
+                + Settings.riceId + " splash update puts the new colours in."
         }
     }
 }
