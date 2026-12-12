@@ -43,6 +43,26 @@ Singleton {
         onLoadFailed: root.night = false
     }
 
+    // ---------- screen recording (`hotcoffee record`) ----------
+    property bool recording: false
+    property int recordStarted: 0      // seconds since 1970
+    function stopRecording() { Quickshell.execDetached([Theme.riceId, "record", "stop"]) }
+    FileView {
+        id: recordFile
+        path: Theme.stateDir + "/record.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const d = JSON.parse(recordFile.text())
+                root.recording = d.on === true
+                root.recordStarted = d.started ?? 0
+            } catch (e) { }
+        }
+        onLoadFailed: root.recording = false
+    }
+
     // ---------- battery ----------
     readonly property var battery: UPower.displayDevice
     readonly property bool hasBattery: battery?.isLaptopBattery ?? false

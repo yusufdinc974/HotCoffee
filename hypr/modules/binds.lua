@@ -80,6 +80,11 @@ end
 -- Screenshots: region, and whole screen
 hl.bind("Print",         run(cli .. " shot region"))
 hl.bind("SHIFT + Print", run(cli .. " shot screen"))
+hl.bind("CTRL + Print",  run(cli .. " shot draw"),  { desc = "Screenshot of a region, then draw on it" })
+hl.bind("ALT + Print",   run(cli .. " shot text"),  { desc = "Copy the text in a region" })
+hl.bind(mod .. " + X",         run(cli .. " launcher capture"), { desc = "Capture menu: shots, drawing, text, colour, recording" })
+hl.bind(mod .. " + SHIFT + X", run(cli .. " record toggle"),    { desc = "Record the screen / stop recording" })
+hl.bind(mod .. " + period",    run(cli .. " launcher emoji"),   { desc = "Emoji" })
 
 -- Session
 hl.bind(mod .. " + SHIFT + E", run(cli .. " power toggle"), { desc = "Power menu" })

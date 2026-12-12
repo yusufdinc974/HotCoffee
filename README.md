@@ -227,6 +227,8 @@ Enter to launch, Escape to close. A prefix changes what it does:
 | `t sak` | lists the themes; Enter switches |
 | `a ` | lists the running agents; Enter jumps to that window |
 | `c hotc` | starts an agent: New agent…, an agent in a project, or a saved prompt |
+| `e heart` | emoji by name; Enter copies it (Super + . opens it here) |
+| `s ` | capture: screenshots, drawing, copy text, pick a colour, record (Super + X opens it here) |
 | `v ` | clipboard history, newest first; Enter copies it again, Shift + Delete forgets one (Super + Shift + V opens it here) |
 
 How often each app was launched is kept in
@@ -401,6 +403,11 @@ prints it in a terminal.
 | --- | --- |
 | Print | Screenshot of a region |
 | Shift + Print | Screenshot of the screen |
+| Ctrl + Print | Screenshot of a region, then draw on it |
+| Alt + Print | Copy the text in a region |
+| Super + X | Capture menu: shots, drawing, text, colour, recording |
+| Super + Shift + X | Record the screen / stop recording |
+| Super + . | Emoji |
 
 **Session**
 
@@ -433,6 +440,8 @@ prints it in a terminal.
 | a  | Jump to a running agent |
 | c  | Start an agent |
 | v  | Clipboard history; Shift+Del forgets one |
+| e heart | Emoji; Enter copies it |
+| s  | Capture: shots, drawing, text, colour, recording |
 
 **Any window (inside the window)**
 
@@ -579,6 +588,23 @@ in a row lock the account for ten minutes on a stock Arch install).
 For trying things without consequences, start the shell with
 `HOTCOFFEE_DRY_RUN=1`: the power menu then only logs its command, and
 `qs -p <repo>/shell ipc call lock unlock` releases the lock.
+
+### Screenshots, drawing, text, colours and recording
+
+| Keys | What happens |
+| --- | --- |
+| Print | draw a box: saved to `~/Pictures/Screenshots` and copied; the notice has **Draw on it** and **Open** |
+| Shift + Print | the screen you are on |
+| Ctrl + Print | draw a box, then draw on it in `satty` (arrows, boxes, text, blur); Enter saves and copies |
+| Alt + Print | draw a box around some words: their text is copied (`tesseract`, English plus any other language pack you install) |
+| Super + X | the capture menu in the launcher, with all of these and the colour picker (`hyprpicker`: click anywhere, the hex code is copied) |
+| Super + Shift + X | record the screen you are on, with its sound, to `~/Videos/Recordings`; again to stop, or click the red REC in the bar |
+
+From a terminal: `hotcoffee shot region|screen|draw|text|color`, `hotcoffee
+shot draw <picture>`, `hotcoffee record [--region] [--no-audio]`. Recording
+uses `gpu-screen-recorder`. On Intel without `intel-media-driver` it
+encodes on the processor, which works but runs warmer: `sudo pacman -S
+intel-media-driver` lets the graphics chip do it.
 
 ### Quick settings
 

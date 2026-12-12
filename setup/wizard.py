@@ -106,6 +106,10 @@ DEPS = [
     ("wl-clip-persist", "copied text outlives the app it came from", False, {"commands": ["wl-clip-persist"]}),
     ("udiskie", "USB drives mount with a notice", False, {"commands": ["udiskie"]}),
     ("hyprsunset", "night light", False, {"commands": ["hyprsunset"]}),
+    ("satty", "drawing on screenshots", False, {"commands": ["satty"]}),
+    ("tesseract", "copying the text in a part of the screen", False, {"commands": ["tesseract"]}),
+    ("hyprpicker", "the colour picker", False, {"commands": ["hyprpicker"]}),
+    ("gpu-screen-recorder", "recording the screen", False, {"commands": ["gpu-screen-recorder"]}),
     ("power-profiles-daemon", "power profiles in quick settings", False, {"commands": ["powerprofilesctl"]}),
 ]
 

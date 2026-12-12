@@ -952,21 +952,145 @@ def cmd_wallpaper(args):
     print(chosen.name)
 
 
+def notify(summary, body="", icon="", app="HotCoffee", urgency=None):
+    if shutil.which("notify-send"):
+        cmd = ["notify-send", "-a", app] + (["-i", icon] if icon else []) + (["-u", urgency] if urgency else [])
+        subprocess.run(cmd + [summary, body], capture_output=True)
+
+
+def focused_monitor():
+    try:
+        mons = json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True).stdout)
+        return next((m["name"] for m in mons if m.get("focused")), mons[0]["name"] if mons else None)
+    except (ValueError, KeyError, IndexError):
+        return None
+
+
+def pick_region():
+    """A region drawn with slurp, as "X,Y WxH"; None when cancelled."""
+    if not shutil.which("slurp"):
+        sys.exit("slurp is missing: sudo pacman -S slurp")
+    region = subprocess.run(["slurp", "-d"], capture_output=True, text=True)
+    return region.stdout.strip() if region.returncode == 0 and region.stdout.strip() else None
+
+
 def cmd_shot(args):
-    folder = HOME / "Pictures" / "Screenshots"
+    """Screenshots: region | screen | draw [file] | text | color."""
+    from hub import capture
+    folder = capture.shots_folder(HOME)
     folder.mkdir(parents=True, exist_ok=True)
-    target = folder / time.strftime("%Y-%m-%d_%H-%M-%S.png")
+    target = folder / (capture.stamp() + ".png")
+    what = args.what
+
+    if what == "color":
+        if not shutil.which("hyprpicker"):
+            sys.exit("hyprpicker is missing: sudo pacman -S hyprpicker")
+        hexcode = subprocess.run(["hyprpicker", "-a", "-f", "hex"], capture_output=True, text=True).stdout.strip()
+        if hexcode:
+            notify("Colour copied", hexcode, app="Colour picker")
+            print(hexcode)
+        return
+
+    if what == "draw" and args.file:   # draw on a picture you already have
+        if not shutil.which("satty"):
+            sys.exit("satty is missing: sudo pacman -S satty")
+        spawn(capture.satty_command(args.file, args.file))
+        return
+
     command = ["grim"]
-    if args.what == "region":
-        region = subprocess.run(["slurp"], capture_output=True, text=True)
-        if region.returncode != 0:
+    if what in ("region", "draw", "text"):
+        region = pick_region()
+        if not region:
             return
-        command += ["-g", region.stdout.strip()]
+        command += ["-g", region]
+    else:
+        monitor = focused_monitor()
+        if monitor:
+            command += ["-o", monitor]
+
+    if what == "text":
+        if not shutil.which("tesseract"):
+            sys.exit("tesseract is missing: sudo pacman -S tesseract tesseract-data-eng")
+        image = subprocess.run(command + ["-s", "2", "-"], capture_output=True).stdout   # twice the size reads better
+        text = capture.clean_text(subprocess.run(
+            ["tesseract", "-", "-", "-l", capture.tesseract_langs()], input=image, capture_output=True).stdout.decode())
+        if not text:
+            notify("No text found", "Try a bigger part of the screen.", app="Copy text")
+            return
+        subprocess.run(["wl-copy"], input=text.encode())
+        words = len(text.split())
+        notify("Text copied", ("%d words: " % words) + text[:120], app="Copy text")
+        print(text)
+        return
+
+    if what == "draw":
+        if not shutil.which("satty"):
+            sys.exit("satty is missing: sudo pacman -S satty")
+        image = subprocess.run(command + ["-"], capture_output=True).stdout
+        subprocess.Popen(capture.satty_command("-", target), stdin=subprocess.PIPE,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True).communicate(image)
+        if target.exists():
+            print(target)
+        return
+
     subprocess.run(command + [str(target)], check=False)
-    if target.exists() and shutil.which("wl-copy"):
+    if not target.exists():
+        return
+    if shutil.which("wl-copy"):
         with target.open("rb") as image:
             subprocess.run(["wl-copy", "--type", "image/png"], stdin=image)
+    if shutil.which("notify-send") and not os.environ.get("HOTCOFFEE_DRY_RUN"):
+        spawn(["sh", "-c", capture.after_shot_script(), "sh", str(target), str(REPO / "bin" / "rice")])
     print(target)
+
+
+def cmd_record(args):
+    """Record the screen (or a region) with gpu-screen-recorder; the same key stops it."""
+    from hub import capture
+    now = capture.record_state(STATE_DIR)
+    action = args.action
+    if action == "toggle":
+        action = "stop" if now["on"] else "start"
+    if action == "status":
+        print(json.dumps(now))
+        return
+    if action == "stop":
+        saved = capture.stop_recording(STATE_DIR)
+        if saved and shutil.which("notify-send"):
+            spawn(["sh", "-c", 'a=$(notify-send -a Recorder -A open=Open -A folder="Show folder" "Recording saved" "${1##*/}"); '
+                   'case "$a" in open) xdg-open "$1" ;; folder) xdg-open "${1%/*}" ;; esac', "sh", saved])
+        print(saved or "not recording")
+        return
+    if now["on"]:
+        print("already recording: " + now.get("file", ""))
+        return
+    if not shutil.which("gpu-screen-recorder"):
+        sys.exit("gpu-screen-recorder is missing: sudo pacman -S gpu-screen-recorder")
+    folder = capture.videos_folder(HOME)
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / (capture.stamp() + ".mp4")
+    region = None
+    if args.region:
+        picked = pick_region()
+        if not picked:
+            return
+        region = capture.slurp_to_region(picked)
+    command = capture.record_command(target, monitor=focused_monitor(), region=region, audio=not args.no_audio)
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with (STATE_DIR / "record.log").open("w") as log:
+        pid = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True).pid
+    (STATE_DIR / "record.json").write_text(json.dumps(
+        {"on": True, "pid": pid, "file": str(target), "started": int(time.time())}) + "\n")
+    print(target)
+
+
+def cmd_emoji(args):
+    from hub import capture
+    cache = STATE_DIR / "emoji.json"
+    if not cache.exists():
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(capture.emoji_list(), ensure_ascii=False))
+    print(cache.read_text())
 
 
 # ---------- agents ----------
@@ -1783,8 +1907,16 @@ def main():
     sub.add_parser("session-start", help="run once when the session starts").set_defaults(func=cmd_session_start)
 
     shot = sub.add_parser("shot", help="take a screenshot")
-    shot.add_argument("what", choices=["region", "screen"], nargs="?", default="region")
+    shot.add_argument("what", choices=["region", "screen", "draw", "text", "color"], nargs="?", default="region",
+                      help="draw: then draw on it (satty); text: copy the words in it (tesseract); color: pick one")
+    shot.add_argument("file", nargs="?", help="for draw: a picture you already have")
     shot.set_defaults(func=cmd_shot)
+    record = sub.add_parser("record", help="record the screen: toggle, start, stop, status")
+    record.add_argument("action", choices=["toggle", "start", "stop", "status"], nargs="?", default="toggle")
+    record.add_argument("--region", action="store_true", help="draw the part of the screen to record")
+    record.add_argument("--no-audio", action="store_true", help="without the computer's sound")
+    record.set_defaults(func=cmd_record)
+    sub.add_parser("emoji", help="every emoji with its name, as JSON (for the launcher)").set_defaults(func=cmd_emoji)
 
     wall = sub.add_parser("wallpaper", help="download or change the wallpaper")
     wall.add_argument("action", choices=["pick", "fetch", "list", "json", "current", "next", "prev", "shuffle", "set"])
@@ -1800,7 +1932,7 @@ def main():
     island.set_defaults(func=cmd_island)
 
     launcher = sub.add_parser("launcher", help="open or close the app launcher")
-    launcher.add_argument("action", choices=["toggle", "open", "close", "clip"])
+    launcher.add_argument("action", choices=["toggle", "open", "close", "clip", "emoji", "capture"])
     launcher.set_defaults(func=cmd_launcher)
     helpers = sub.add_parser("helpers", help="polkit, idle, clipboard and USB helpers: start them, or see which run")
     helpers.add_argument("action", choices=["status", "start", "config"], nargs="?", default="status")

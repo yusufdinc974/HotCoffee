@@ -11,13 +11,35 @@ Grid {
     id: root
     property bool vertical: BarLayout.vertical
     readonly property var items: ST.SystemTray.items.values.filter(i => i.status !== ST.Status.Passive)
-    readonly property bool shown: Power.awake || (Settings.trayShown && items.length > 0)
+    readonly property bool shown: Power.awake || Power.recording || (Settings.trayShown && items.length > 0)
 
     rows: vertical ? -1 : 1
     columns: vertical ? 1 : -1
     spacing: vertical ? 8 : 10
     horizontalItemAlignment: Grid.AlignHCenter
     verticalItemAlignment: Grid.AlignVCenter
+
+    // Recording: a red square and the time; a click stops it
+    Row {
+        visible: Power.recording
+        spacing: 5
+        property int seconds: 0
+        Timer {
+            running: Power.recording; repeat: true; interval: 1000; triggeredOnStart: true
+            onTriggered: parent.seconds = Math.max(0, Math.floor(Date.now() / 1000) - Power.recordStarted)
+        }
+        Rectangle { width: 9; height: 9; anchors.verticalCenter: parent.verticalCenter; color: Theme.needs
+                    SequentialAnimation on opacity { running: Power.recording; loops: Animation.Infinite
+                        NumberAnimation { to: 0.25; duration: 700 } NumberAnimation { to: 1; duration: 700 } } }
+        Text {
+            visible: !root.vertical
+            text: "REC " + Math.floor(parent.seconds / 60) + ":" + String(parent.seconds % 60).padStart(2, "0")
+            font.family: Theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold
+            color: Theme.needs
+        }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Power.stopRecording() }
+    }
 
     Text {
         visible: Power.awake

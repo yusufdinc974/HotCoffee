@@ -33,12 +33,13 @@ LOOPS = {  # a `for` loop's header -> the rows it makes
               ("Super + F5", "Cinema mode"), ("Super + F6", "Gaming mode")],
 }
 KEY_WORDS = {"SUPER": "Super", "SHIFT": "Shift", "CTRL": "Ctrl", "ALT": "Alt", "Return": "Enter", "comma": ",",
-             "slash": "/", "mouse_down": "scroll down", "mouse_up": "scroll up", "mouse:272": "left drag",
+             "slash": "/", "period": ".", "mouse_down": "scroll down", "mouse_up": "scroll up", "mouse:272": "left drag",
              "mouse:273": "right drag", "Space": "Space", "Print": "Print"}
 INSIDE = [  # keys in HotCoffee's own windows
     ("Your call (Party)", [("A", "Allow"), ("D", "Deny"), ("O", "Open its terminal")]),
     ("Launcher", [("> htop", "Run a command"), ("= 2*21", "Work it out"), ("t name", "Switch theme"),
-                  ("a ", "Jump to a running agent"), ("c ", "Start an agent"), ("v ", "Clipboard history; Shift+Del forgets one")]),
+                  ("a ", "Jump to a running agent"), ("c ", "Start an agent"), ("v ", "Clipboard history; Shift+Del forgets one"),
+                  ("e heart", "Emoji; Enter copies it"), ("s ", "Capture: shots, drawing, text, colour, recording")]),
     ("Any window", [("Esc", "Close it"), ("Space", "Play / pause (Media)"), ("Ctrl + Enter", "Save (Quick note)")]),
 ]
 

@@ -30,7 +30,9 @@ PanelWindow {
                                  : query.startsWith("t ") ? "theme"
                                  : query.startsWith("a ") ? "agent"
                                  : query.startsWith("c ") ? "start"
-                                 : query.startsWith("v ") ? "clip" : "apps"
+                                 : query.startsWith("v ") ? "clip"
+                                 : query.startsWith("e ") ? "emoji"
+                                 : query.startsWith("s ") ? "shot" : "apps"
     // What was typed after the prefix
     readonly property string arg: (mode === "apps" ? query : query.slice(mode === "run" || mode === "calc" ? 1 : 2)).trim()
 
@@ -42,15 +44,19 @@ PanelWindow {
         agent: { glyph: "", verb: "Jump",   none: "No agents here",       hint: "Start one in a terminal and it shows up" },
         clip:  { glyph: "\uf0ea", verb: "Copy",   none: clipboard.missing ? "Clipboard history is not installed" : "Nothing copied yet",
                  hint: clipboard.missing ? "sudo pacman -S cliphist, then log in again" : "Copy something and it shows up here.  Shift+Del forgets one" },
+        emoji: { glyph: "\uf118", verb: "Copy",   none: "No emoji by that name", hint: "Try a word like heart, cat or party" },
+        shot:  { glyph: "\uf030", verb: "Go",     none: "Nothing by that name", hint: "Screenshots, drawing, copy text, colours, recording" },
         start: { glyph: "\uf135", verb: "Go",     none: "Nothing to start",     hint: "It needs claude or codex installed, and a project folder" }
     })
     readonly property var chips: [
         { key: ">", label: "command",       mode: "run",   prefix: ">" },
-        { key: "=", label: "work it out",   mode: "calc",  prefix: "=" },
+        { key: "=", label: "sum",           mode: "calc",  prefix: "=" },
         { key: "t", label: "themes",        mode: "theme", prefix: "t " },
         { key: "a", label: "agents",        mode: "agent", prefix: "a " },
         { key: "c", label: "new agent", mode: "start", prefix: "c " },
-        { key: "v", label: "clipboard",     mode: "clip",  prefix: "v " }
+        { key: "v", label: "clipboard",     mode: "clip",  prefix: "v " },
+        { key: "e", label: "emoji",         mode: "emoji", prefix: "e " },
+        { key: "s", label: "capture",       mode: "shot",  prefix: "s " }
     ]
 
     function open() {
@@ -80,6 +86,8 @@ PanelWindow {
         function open(): void   { win.open() }
         function close(): void  { win.close() }
         function clip(): void   { win.open(); win.query = "v " }   // straight to the clipboard history
+        function emoji(): void  { win.open(); win.query = "e " }
+        function capture(): void { win.open(); win.query = "s " }
         // For scripts and tests: type, move and press Enter without a keyboard
         function setQuery(text: string): void { win.query = text }
         function move(by: int): void { win.move(by) }
@@ -121,6 +129,8 @@ PanelWindow {
         if (mode === "agent") return agentResults()
         if (mode === "start") return Agents.launchRows(arg)
         if (mode === "clip")  return clipResults()
+        if (mode === "emoji") return emojiResults()
+        if (mode === "shot")  return shotResults()
         return appResults()
     }
 
@@ -198,8 +208,52 @@ PanelWindow {
         return rows
     }
 
+    // ---------- emoji: names from the command line tool, loaded once ----------
+    property var emojis: []
+    Process {
+        id: emojiList
+        command: [Theme.riceId, "emoji"]
+        stdout: StdioCollector { onStreamFinished: { try { win.emojis = JSON.parse(text) } catch (e) { } } }
+    }
+    function emojiResults() {
+        const words = arg.toLowerCase().split(/\s+/).filter(w => w !== "")
+        const rows = []
+        for (const e of emojis) {
+            if (words.every(w => e.n.includes(w))) rows.push(e)
+            if (rows.length >= 48) break
+        }
+        return rows.map(e => ({
+            title: e.n.charAt(0).toUpperCase() + e.n.slice(1), sub: "Enter copies it", glyph: e.c, tint: Theme.paper, big: true,
+            act: () => Quickshell.execDetached(["wl-copy", e.c])
+        }))
+    }
+
+    // ---------- capture: the screenshot, text, colour and recording tools ----------
+    function later(words) {   // after the launcher has gone, so it is not in the picture
+        return () => Quickshell.execDetached(["sh", "-c", "sleep 0.35; exec \"$0\" \"$@\"", Theme.riceId].concat(words))
+    }
+    function shotResults() {
+        const q = arg.toLowerCase()
+        const rows = Power.recording
+            ? [{ title: "Stop recording", sub: "Saves it to Videos/Recordings", glyph: "\uf04d", tint: Theme.needs, act: later(["record", "stop"]) }]
+            : []
+        rows.push(
+            { title: "Screenshot of a region", sub: "Draw a box; saved and copied", glyph: "\uf125", tint: Theme.accent, act: later(["shot", "region"]) },
+            { title: "Screenshot of the screen", sub: "The screen you are on", glyph: "\uf108", tint: Theme.accent, act: later(["shot", "screen"]) },
+            { title: "Draw on a region", sub: "Arrows, boxes, text and blur; Enter saves and copies", glyph: "\uf1fc", tint: Theme.working, act: later(["shot", "draw"]) },
+            { title: "Copy the text in a region", sub: "Reads the words in a picture and copies them", glyph: "\uf031", tint: Theme.working, act: later(["shot", "text"]) },
+            { title: "Pick a colour", sub: "Click anywhere; the hex code is copied", glyph: "\uf1fb", tint: Theme.done, act: later(["shot", "color"]) })
+        if (!Power.recording) rows.push(
+            { title: "Record the screen", sub: "With its sound; Super + Shift + X or the red dot stops it", glyph: "\uf03d", tint: Theme.needs, act: later(["record", "start"]) },
+            { title: "Record a region", sub: "Draw a box first", glyph: "\uf03d", tint: Theme.needs, act: later(["record", "start", "--region"]) })
+        return rows.filter(r => q === "" || r.title.toLowerCase().includes(q))
+    }
+
     // ---------- clipboard history, from cliphist ----------
-    onModeChanged: if (mode === "clip") clipboard.load()
+    onModeChanged: {
+        if (mode === "clip") clipboard.load()
+        if (mode === "emoji" && emojis.length === 0) emojiList.running = true
+    }
     QtObject {
         id: clipboard
         property var rows: []      // [{id, text}], newest first
@@ -388,17 +442,18 @@ PanelWindow {
             }
 
             // The prefixes, as a reminder; a click types one for you
-            Row {
+            Flow {
                 x: 4
-                spacing: 8
+                width: parent.width - 8
+                spacing: 6
                 Repeater {
                     model: win.chips
                     Rectangle {
                         id: chip
                         required property var modelData
                         readonly property bool on: win.mode === modelData.mode
-                        height: 24
-                        width: chipRow.implicitWidth + 16
+                        height: 22
+                        width: chipRow.implicitWidth + 12
                         color: on ? Theme.ink : (chipHover.hovered ? Theme.fill(4) : Theme.paper)
                         border.width: Theme.line
                         border.color: Theme.ink
@@ -406,7 +461,7 @@ PanelWindow {
                         Row {
                             id: chipRow
                             anchors.centerIn: parent
-                            spacing: 7
+                            spacing: 5
                             Text {
                                 text: chip.modelData.key
                                 font.family: Theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold
