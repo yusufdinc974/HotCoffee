@@ -18,7 +18,8 @@ FloatingWindow {
 
     property bool shown: false
     property int tab: 0
-    readonly property var tabs: Game.on ? ["Quests", "Today", "Badges", "Log"] : ["To-do"]
+    readonly property var tabs: Game.on ? ["Quests", "Today", "Worlds", "Badges", "Log"] : (GitHub.ready ? ["To-do", "Repos"] : ["To-do"])
+    readonly property string page_: ["quests", "today", "worlds", "badges", "log"][Game.on ? tab : [0, 2][tab]]
     onTabsChanged: if (tab >= tabs.length) tab = 0
 
     IpcHandler {
@@ -26,7 +27,7 @@ FloatingWindow {
         function toggle(): void { log.shown = !log.shown }
         function open(): void   { log.shown = true }
         function close(): void  { log.shown = false }
-        function page(name: string): void { log.tab = Math.max(0, ["quests", "today", "badges", "log"].indexOf(name)); log.shown = true }
+        function page(name: string): void { log.tab = Math.max(0, ["quests", "today", "worlds", "badges", "log"].indexOf(name)); log.shown = true }
     }
 
     // Agents at work are quests too: whatever you asked them
@@ -58,7 +59,7 @@ FloatingWindow {
 
                 // ---------- Quests ----------
                 Flickable {
-                    visible: log.tab === 0
+                    visible: log.page_ === "quests"
                     Layout.fillWidth: true; Layout.fillHeight: true
                     contentHeight: quests.implicitHeight
                     clip: true
@@ -112,6 +113,26 @@ FloatingWindow {
                             font.family: Theme.uiFont; font.pixelSize: 12; color: Theme.muted
                         }
 
+                        Heading { visible: GitHub.ready; text: "GitHub"; count: GitHub.quests.length; Layout.topMargin: 8 }
+                        Repeater {
+                            model: GitHub.quests
+                            QuestRow {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                text: modelData.title + "  ·  " + modelData.repo.split("/")[1] + " #" + modelData.number
+                                agent: true
+                                tint: modelData.kind === "review" ? Theme.fill(1) : modelData.kind === "pr" ? Theme.fill(2) : Theme.fill(3)
+                                status: GitHub.kindWord(modelData.kind)
+                                reward: Game.on ? (modelData.kind === "pr" ? "+15 XP" : modelData.kind === "assigned" ? "+10 XP" : "") : ""
+                                link: modelData.url
+                            }
+                        }
+                        Text {
+                            visible: GitHub.ready && GitHub.quests.length === 0
+                            text: "Nothing on GitHub waits on you."
+                            font.family: Theme.uiFont; font.pixelSize: 12; color: Theme.muted
+                        }
+
                         Heading { text: Game.word("Agent quests", "Agents at work"); count: log.agentQuests.length; Layout.topMargin: 8 }
                         Repeater {
                             model: log.agentQuests
@@ -135,7 +156,7 @@ FloatingWindow {
 
                 // ---------- Today ----------
                 GridLayout {
-                    visible: log.tab === 1
+                    visible: log.page_ === "today"
                     Layout.fillWidth: true
                     columns: 2; columnSpacing: 14; rowSpacing: 14
                     Repeater {
@@ -162,11 +183,35 @@ FloatingWindow {
                         }
                     }
                 }
-                Item { visible: log.tab === 1; Layout.fillHeight: true }
+                Contributions { visible: log.page_ === "today" && GitHub.ready; Layout.fillWidth: true }
+                Item { visible: log.page_ === "today"; Layout.fillHeight: true }
+
+                // ---------- Worlds: your repositories ----------
+                Flickable {
+                    visible: log.page_ === "worlds"
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    contentHeight: worldList.implicitHeight + 6
+                    clip: true
+                    ColumnLayout {
+                        id: worldList
+                        width: parent.width - 6
+                        spacing: 12
+                        Text {
+                            visible: !GitHub.ready
+                            Layout.fillWidth: true; wrapMode: Text.Wrap
+                            text: GitHub.on ? (GitHub.error || "Waiting for the first sync with GitHub (through gh auth login).") : "GitHub is off in Settings."
+                            font.family: Theme.uiFont; font.pixelSize: 12; color: Theme.muted
+                        }
+                        Repeater {
+                            model: GitHub.worlds
+                            World { required property var modelData; required property int index; Layout.fillWidth: true; repo: modelData; fill: Theme.fill(index % 5) }
+                        }
+                    }
+                }
 
                 // ---------- Badges ----------
                 Flickable {
-                    visible: log.tab === 2
+                    visible: log.page_ === "badges"
                     Layout.fillWidth: true; Layout.fillHeight: true
                     contentHeight: badgeGrid.implicitHeight + 6
                     clip: true
@@ -197,7 +242,7 @@ FloatingWindow {
 
                 // ---------- Log ----------
                 Box {
-                    visible: log.tab === 3
+                    visible: log.page_ === "log"
                     Layout.fillWidth: true; Layout.fillHeight: true
                     fill: Theme.screen
                     drop: 0

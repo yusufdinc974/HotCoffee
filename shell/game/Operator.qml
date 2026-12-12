@@ -14,6 +14,14 @@ Box {
         id: inner
         x: 12; y: 12; width: card.width - 24
         spacing: 14
+        // your GitHub picture, in a frame
+        Rectangle {
+            visible: GitHub.ready && GitHub.avatar !== ""
+            Layout.alignment: Qt.AlignTop
+            implicitWidth: 52; implicitHeight: 52
+            color: Theme.paper; border.width: Theme.line; border.color: Theme.ink
+            Image { anchors.fill: parent; anchors.margins: Theme.line; source: GitHub.avatar; fillMode: Image.PreserveAspectCrop; smooth: false; sourceSize: Qt.size(48, 48) }
+        }
         Rectangle {
             Layout.alignment: Qt.AlignTop
             implicitWidth: 52; implicitHeight: 52
@@ -28,6 +36,11 @@ Box {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 5
+            Text {
+                visible: GitHub.ready
+                text: "@" + GitHub.login
+                font.family: Theme.monoFont; font.pixelSize: 10; color: Theme.ink; opacity: 0.75
+            }
             Text {
                 Layout.fillWidth: true; elide: Text.ElideRight
                 text: Game.title
@@ -58,6 +71,7 @@ Box {
             spacing: 4
             Tag { text: Game.streak + (Game.streak === 1 ? " day streak" : " days streak") }
             Tag { text: Game.badgeCount + " badges" }
+            Tag { visible: GitHub.ready; text: "GitHub " + GitHub.streak + "d" }
         }
     }
     component Tag: Rectangle {

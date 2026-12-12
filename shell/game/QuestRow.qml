@@ -12,6 +12,7 @@ RowLayout {
     property color tint: Theme.accent
     property string status: ""
     property string reward: ""
+    property string link: ""              // opens in the browser on a click
     signal ticked()
     signal dropped()
     spacing: 10
@@ -28,6 +29,9 @@ RowLayout {
     Text {
         Layout.fillWidth: true
         text: row.text
+        font.underline: linkHover.hovered
+        HoverHandler { id: linkHover; enabled: row.link !== ""; cursorShape: Qt.PointingHandCursor }
+        TapHandler { enabled: row.link !== ""; onTapped: Qt.openUrlExternally(row.link) }
         elide: Text.ElideRight
         font.family: Theme.uiFont; font.pixelSize: 12; font.strikeout: row.done
         color: Theme.ink; opacity: row.done ? 0.5 : 1

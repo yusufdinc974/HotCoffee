@@ -8,14 +8,19 @@ Page {
     name: "agents"; icon: ""
     title: "Agents"
     blurb: "Your coding agents in the Party window, and the game around them."
-    keys: ["game.enabled", "agents.children", "agents.approve", "agents.sound", "agents.show_done", "agents.quiet_minutes"]
+    keys: ["game.enabled", "github.enabled", "agents.children", "agents.approve", "agents.sound", "agents.show_done", "agents.quiet_minutes"]
 
     Section {
         SettingRow {
             title: "Game layer"
             hint: "XP for real things that got done, levels with silly titles, a streak and badges. Off: a plain to-do list and no XP."
-            line: false
             Toggle { on: Prefs.get("game.enabled", true); onToggled: v => Prefs.set("game.enabled", v) }
+        }
+        SettingRow {
+            title: "GitHub"
+            hint: "Read-only, through the gh command you signed in with: open issues and pull requests as quests, your repositories, your streak, XP for merges."
+            line: false
+            Toggle { on: Prefs.get("github.enabled", true); onToggled: v => Prefs.set("github.enabled", v) }
         }
     }
 

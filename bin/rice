@@ -53,6 +53,8 @@ DEFAULT_SETTINGS = {
     "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
     # the game layer: XP, levels with titles, a streak and badges. Off: plain names, no XP.
     "game": {"enabled": True},
+    # GitHub through the signed-in gh command, read-only: quests, worlds, streak, XP for merges
+    "github": {"enabled": True},
 }
 # Themes are shown in this order first (light, then dark); any others follow alphabetically.
 THEME_ORDER = ["lavender", "sakura", "mint", "peach", "classic", "night", "amber", "deep-sea"]
@@ -623,6 +625,34 @@ def cmd_quest(args):
         subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "quests", args.action], capture_output=True)
 
 
+def cmd_github(args):
+    """GitHub, read-only via the signed-in gh: sync | status | on | off."""
+    from hub import github
+    if args.action in ("on", "off"):
+        user = read_user_settings()
+        user.setdefault("github", {})["enabled"] = args.action == "on"
+        save_settings(user)
+        return
+    if args.action == "status":
+        try:
+            g = json.loads((STATE_DIR / "github.json").read_text())
+        except (OSError, ValueError):
+            sys.exit("Not synced yet: hotcoffee github sync")
+        print(f"{g['name']} (@{g['login']})  {g['contributions']} contributions this year, streak {g['streak']} day(s)")
+        print(f"{len(g['quests'])} open quest(s), {len(g['worlds'])} world(s)" + (f"   last error: {g['error']}" if g.get("error") else ""))
+        return
+    if not load_settings().get("github", {}).get("enabled", True):
+        return
+    if not github.available():
+        github.fail(STATE_DIR, "The gh command is not installed (pacman -S github-cli).")
+        sys.exit("gh is not installed")
+    try:
+        github.sync(STATE_DIR, lambda kind, text: game_award(kind, text))
+    except (RuntimeError, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
+        github.fail(STATE_DIR, str(e) or "GitHub did not answer")
+        sys.exit(f"GitHub sync failed: {e}")
+
+
 def cmd_game(args):
     if args.action in ("on", "off"):
         user = read_user_settings()
@@ -979,6 +1009,9 @@ def main():
     quest.add_argument("action", choices=["add", "done", "drop", "list", "toggle", "open", "close"], nargs="?", default="toggle")
     quest.add_argument("text", nargs="*")
     quest.set_defaults(func=cmd_quest)
+    gh = sub.add_parser("github", help="GitHub through the signed-in gh (read-only): sync, status, on, off")
+    gh.add_argument("action", choices=["sync", "status", "on", "off"], nargs="?", default="status")
+    gh.set_defaults(func=cmd_github)
     gm = sub.add_parser("game", help="the game layer: status, on, off")
     gm.add_argument("action", choices=["status", "on", "off"], nargs="?", default="status")
     gm.set_defaults(func=cmd_game)

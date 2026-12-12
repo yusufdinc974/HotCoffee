@@ -31,6 +31,8 @@ Singleton {
 
     // The game layer (XP, levels, titles, badges). Off: plain names and no XP.
     readonly property bool game: (all.game ?? ({})).enabled ?? true
+    // GitHub through the signed-in gh, read-only
+    readonly property bool github: (all.github ?? ({})).enabled ?? true
 
     readonly property var agents: all.agents ?? ({})
     readonly property string agentsStyle: agents.style ?? "cafe"      // cafe | studio

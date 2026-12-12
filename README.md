@@ -82,6 +82,17 @@ what.
 to-do list with no XP. From a terminal: `hotcoffee quest add water the plants`,
 `hotcoffee quest done 3`, `hotcoffee quest list`, `hotcoffee game`.
 
+### GitHub
+
+If you are signed in with `gh auth login`, the Quest log reads GitHub through
+it, read-only (no token is stored anywhere): review requests, issues assigned
+to you and your open pull requests become quests, your repositories are the
+"worlds" in their own tab, your picture and contribution streak sit on the
+operator card and Today shows the last twelve weeks. A pull request of yours
+that gets merged gives +15 XP, an issue that gets closed +10; the first sync
+only remembers what was already done. It syncs every ten minutes;
+`hotcoffee github sync` does it now, `hotcoffee github off` turns it off.
+
 ### When an agent needs you, stops, or finishes
 
 - **Allow or Deny from the desktop.** When Claude Code or Codex asks for permission, the

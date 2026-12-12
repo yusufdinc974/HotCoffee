@@ -13,7 +13,7 @@ from pathlib import Path
 
 TITLES = [t.strip() for t in (Path(__file__).with_name("titles.txt")).read_text().splitlines() if t.strip()]
 
-XP = {"agent_done": 10, "call": 5, "quest": 20, "streak": 5}
+XP = {"agent_done": 10, "call": 5, "quest": 20, "streak": 5, "pr_merged": 15, "issue_closed": 10}
 
 # Badges: (id, name, what earns it). Checked after every event.
 BADGES = [
@@ -28,6 +28,9 @@ BADGES = [
     ("streak-7",     "Week warrior",     "Busy 7 days in a row"),
     ("night-owl",    "Night owl",        "Something got done between 1 and 4 at night"),
     ("early-bird",   "Early bird",       "Something got done between 5 and 7 in the morning"),
+    ("first-merge",  "Shipped it",       "A pull request of yours got merged"),
+    ("ten-merges",   "Merge train",      "10 pull requests merged"),
+    ("bug-squasher", "Bug squasher",     "10 issues closed"),
     ("party-of-3",   "Party of three",   "Three agents working at the same time"),
 ]
 
@@ -144,6 +147,9 @@ class Game:
         if c.get("call", 0) >= 50: self._badge(data, "fifty-calls", now)
         if c.get("quest", 0) >= 1: self._badge(data, "first-quest", now)
         if c.get("quest", 0) >= 10: self._badge(data, "ten-quests", now)
+        if c.get("pr_merged", 0) >= 1: self._badge(data, "first-merge", now)
+        if c.get("pr_merged", 0) >= 10: self._badge(data, "ten-merges", now)
+        if c.get("issue_closed", 0) >= 10: self._badge(data, "bug-squasher", now)
         streak = self.streak(data["days"], now)
         if streak >= 3: self._badge(data, "streak-3", now)
         if streak >= 7: self._badge(data, "streak-7", now)
@@ -159,7 +165,8 @@ class Game:
             "today": {"xp": sum(e["xp"] for e in todays),
                       "agent_done": sum(1 for e in todays if e["kind"] == "agent_done"),
                       "call": sum(1 for e in todays if e["kind"] == "call"),
-                      "quest": sum(1 for e in todays if e["kind"] == "quest")},
+                      "quest": sum(1 for e in todays if e["kind"] == "quest"),
+                      "github": sum(1 for e in todays if e["kind"] in ("pr_merged", "issue_closed"))},
             "badges": [{"id": b[0], "name": b[1], "hint": b[2], "got": data["badges"].get(b[0], 0)} for b in BADGES],
         }
 
