@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.services
+import qs.retro
 
 // One agent's story instead of a log: what you asked, a few big steps in
 // plain words, and what is happening now.
@@ -13,9 +14,7 @@ Rectangle {
 
     readonly property color tint: Agents.colorOf(session.state)
     readonly property var steps: Agents.steps(session).filter(s => s.cat !== "ask")
-    radius: 30
-    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.98)
-    border.width: 1; border.color: Theme.outline
+    color: "transparent"
     TapHandler {}
 
     ColumnLayout {
@@ -28,11 +27,11 @@ Rectangle {
             spacing: 12
             Text {
                 text: (root.session.origin === "thread" ? "Thread · " + (root.session.parent_name || root.session.project || "project") : Agents.titleOf(root.session))
-                font.family: Theme.uiFont; font.pixelSize: 24; font.weight: Font.DemiBold
+                font.family: Theme.uiFont; font.pixelSize: 16; font.weight: Font.DemiBold
                 color: Theme.text
             }
             Rectangle {
-                implicitHeight: 24; implicitWidth: badge.implicitWidth + 22; radius: 12
+                implicitHeight: 24; implicitWidth: badge.implicitWidth + 22; border.width: Theme.line; border.color: Theme.ink
                 color: Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.2)
                 Text {
                     id: badge
@@ -66,7 +65,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: root.session.prompt !== ""
             implicitHeight: asked.implicitHeight + 30
-            radius: 18
+            border.width: Theme.line; border.color: Theme.ink
             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
             ColumnLayout {
                 id: asked
@@ -75,7 +74,7 @@ Rectangle {
                 Text { text: "You asked"; font.family: Theme.uiFont; font.pixelSize: 12; color: Theme.muted }
                 Text {
                     Layout.fillWidth: true
-                    text: root.session.prompt
+                    text: root.session.prompt ?? ""
                     wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                     font.family: Theme.uiFont; font.pixelSize: 16
                     color: Theme.text
@@ -94,11 +93,11 @@ Rectangle {
                     required property var modelData
                     required property int index
                     readonly property color mood: Agents.colorOf(modelData.state)
-                    width: Math.min(330, line.implicitWidth + 74); height: 54; radius: 18
+                    width: Math.min(330, line.implicitWidth + 74); height: 54; border.width: Theme.line; border.color: Theme.ink
                     color: Theme.alpha(Theme.text, 0.06)
                     Item {
                         x: 8; y: 6; width: 40; height: 44
-                        Robot { state_: modelData.state; tint: Agents.childColor(Agents.identity(root.session), index); scale: 0.21; transformOrigin: Item.TopLeft }
+                        Monitor { state_: modelData.state; tint: Agents.childColor(Agents.identity(root.session), index); size: 0.5; anchors.centerIn: parent }
                     }
                     Column {
                         id: line
@@ -132,17 +131,16 @@ Rectangle {
                 readonly property bool hot: modelData.current
                 width: ListView.view.width
                 height: 76
-                radius: 20
-                color: hot ? Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.12) : "transparent"
-                border.width: hot && root.session.state === "needs" ? 2 : 0
-                border.color: root.tint
+                color: hot ? Theme.fill(4) : "transparent"
+                border.width: hot ? Theme.line : 0
+                border.color: Theme.ink
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 8; anchors.rightMargin: 16
                     spacing: 18
                     Rectangle {
-                        width: 58; height: 58; radius: 18
-                        color: step.hot ? root.tint : Theme.faint
+                        width: 58; height: 58; border.width: Theme.line; border.color: Theme.ink
+                        color: step.hot ? root.tint : Theme.fill(4)
                         Text {
                             anchors.centerIn: parent
                             text: step.modelData.icon

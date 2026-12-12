@@ -9,16 +9,21 @@ Rectangle {
     property bool selected: false
     signal pressed()
 
-    implicitHeight: 44
-    radius: 12
-    color: selected ? Theme.faint : (hover.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05) : "transparent")
+    implicitHeight: 40
+    color: selected || hover.hovered ? Theme.fill(4) : "transparent"
+    border.width: selected || hover.hovered ? Theme.line : 0
+    border.color: Theme.ink
 
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 10; anchors.rightMargin: 10
         spacing: 10
 
-        Lamp { state_: row.session.state; size: 9 }
+        Rectangle {   // the agent's own colour, with its state inside
+            implicitWidth: 14; implicitHeight: 14
+            color: Agents.identity(row.session); border.width: Theme.line; border.color: Theme.ink
+            Lamp { anchors.centerIn: parent; state_: row.session.state; size: 6 }
+        }
 
         ColumnLayout {
             Layout.fillWidth: true
@@ -28,7 +33,7 @@ Rectangle {
                 text: Agents.label(row.session.agent) + "  ·  " + (row.session.project || "no project")
                 elide: Text.ElideRight
                 font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold
-                color: Theme.text
+                color: Theme.ink
             }
             Text {
                 Layout.fillWidth: true
@@ -38,14 +43,14 @@ Rectangle {
                     : row.session.tool + "  " + row.session.detail
                 elide: Text.ElideRight
                 font.family: plain ? Theme.uiFont : Theme.monoFont; font.pixelSize: 11
-                color: Theme.muted
+                color: Theme.ink; opacity: 0.7
             }
         }
 
         Text {
             text: Agents.elapsed(row.session.since)
-            font.family: Theme.uiFont; font.pixelSize: 11; font.weight: Font.Medium
-            color: Agents.colorOf(row.session.state)
+            font.family: Theme.monoFont; font.pixelSize: 11
+            color: Theme.ink
         }
     }
 

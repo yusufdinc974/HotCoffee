@@ -6,9 +6,7 @@ import qs.services
 Rectangle {
     id: root
     signal closed()
-    radius: 30
-    color: Theme.alpha(Theme.surface, 0.98)
-    border.width: 1; border.color: Theme.outline
+    color: "transparent"
     TapHandler {}
     Component.onCompleted: Agents.loadHistory()
 
@@ -24,7 +22,7 @@ Rectangle {
             spacing: 14
             Text {
                 text: "Today"
-                font.family: Theme.uiFont; font.pixelSize: 24; font.weight: Font.DemiBold
+                font.family: Theme.uiFont; font.pixelSize: 16; font.weight: Font.DemiBold
                 color: Theme.text
             }
             Text {
@@ -57,7 +55,7 @@ Rectangle {
                 required property var modelData
                 readonly property bool failed: modelData.outcome === "error"
                 width: ListView.view.width
-                height: 64; radius: 18
+                height: 64; border.width: Theme.line; border.color: Theme.ink
                 color: Theme.alpha(Theme.text, 0.05)
                 RowLayout {
                     anchors.fill: parent
@@ -69,7 +67,7 @@ Rectangle {
                         color: Theme.muted
                     }
                     Rectangle {
-                        width: 34; height: 34; radius: 12
+                        width: 34; height: 34; border.width: Theme.line; border.color: Theme.ink
                         color: row.failed ? Theme.needs : Theme.done
                         Text {
                             anchors.centerIn: parent

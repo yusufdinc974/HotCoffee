@@ -1,14 +1,15 @@
 import QtQuick
 import qs.services
 
-// A small status light for one agent: breathes while working,
+// A small square status light for one agent: breathes while working,
 // blinks when it needs you, steady when done.
 Rectangle {
     id: lamp
     property string state_: "idle"
     property int size: 8
-    width: size; height: size; radius: size / 2
+    width: size; height: size
     color: Agents.colorOf(state_)
+    border.width: Theme.line; border.color: Theme.ink
     Behavior on color { ColorAnimation { duration: 200 } }
 
     SequentialAnimation on opacity {

@@ -6,9 +6,7 @@ import qs.services
 Rectangle {
     id: root
     signal closed()
-    radius: 30
-    color: Theme.alpha(Theme.surface, 0.98)
-    border.width: 1; border.color: Theme.outline
+    color: "transparent"
     TapHandler {}
 
     ColumnLayout {
@@ -19,7 +17,7 @@ Rectangle {
             Layout.fillWidth: true
             Text {
                 text: "Toolkit"
-                font.family: Theme.uiFont; font.pixelSize: 24; font.weight: Font.DemiBold
+                font.family: Theme.uiFont; font.pixelSize: 16; font.weight: Font.DemiBold
                 color: Theme.text
             }
             Item { Layout.fillWidth: true }

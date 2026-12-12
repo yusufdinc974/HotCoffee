@@ -8,6 +8,7 @@ import Quickshell.Services.Mpris
 import qs.services
 import qs.bar
 import qs.agents
+import qs.retro
 
 // The island: a pill in the middle of the bar's edge that grows when there is
 // something to show: an agent that needs you, the agents at work, what is
@@ -91,11 +92,11 @@ PanelWindow {
         x: win.vertical ? (win.far ? win.width - win.gap - width : win.gap) : win.centred(win.width, width) + win.shift
         y: win.vertical ? win.centred(win.height, height) + win.shift : (win.far ? win.height - win.gap - height : win.gap)
         width: win.open ? 440 : win.vertical ? win.restThick : win.restLen
-        height: win.open ? expanded.implicitHeight + 28 : win.vertical ? win.restLen : win.restThick
+        height: win.open ? expanded.implicitHeight + 22 + 28 : win.vertical ? win.restLen : win.restThick
         radius: win.open ? 0 : Math.min(Settings.barRadius, win.restThick / 2)
         color: win.hidden ? "transparent" : Theme.panel
-        border.width: win.hidden ? 0 : win.asking ? 2 : Theme.line
-        border.color: win.asking ? Theme.needs : Theme.outline
+        border.width: win.hidden ? 0 : Theme.line
+        border.color: Theme.ink
         clip: true
 
         Behavior on border.color { ColorAnimation { duration: 250 } }
@@ -127,7 +128,8 @@ PanelWindow {
                 }
             }
             Rectangle {
-                width: 8; height: 8; radius: 4
+                width: 8; height: 8
+                border.width: Theme.line; border.color: Theme.ink
                 visible: Agents.count === 0
                 anchors.verticalCenter: parent.verticalCenter
                 color: win.hasMedia && win.player.isPlaying ? Theme.accent : Theme.muted
@@ -151,7 +153,7 @@ PanelWindow {
                 font.family: Theme.uiFont
                 font.pixelSize: 13
                 font.weight: Font.Medium
-                color: win.asking ? Theme.needs : Theme.text
+                color: Theme.ink
             }
         }
 
@@ -169,16 +171,36 @@ PanelWindow {
                 Lamp { required property var modelData; state_: modelData.state }
             }
             Rectangle {
-                width: 8; height: 8; radius: 4
+                width: 8; height: 8
+                border.width: Theme.line; border.color: Theme.ink
                 visible: Agents.count === 0
                 color: win.hasMedia && win.player.isPlaying ? Theme.accent : Theme.muted
+            }
+        }
+
+        // Open: a title bar like every window, then the card
+        Rectangle {
+            visible: win.open
+            x: Theme.line; y: Theme.line
+            width: pill.width - Theme.line * 2; height: 22
+            color: win.asking ? Theme.needs : Theme.titleFill
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.line; color: Theme.ink }
+            RowLayout {
+                anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; anchors.bottomMargin: Theme.line
+                spacing: 8
+                Stripes { Layout.fillWidth: true }
+                Text {
+                    text: win.asking ? "Your call" : "Now"
+                    font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; color: Theme.ink
+                }
+                Stripes { Layout.fillWidth: true }
             }
         }
 
         // Expanded: clock, then now playing
         ColumnLayout {
             id: expanded
-            x: 20; y: 14
+            x: 20; y: 22 + 14
             width: 400
             spacing: 12
             opacity: win.open ? 1 : 0
@@ -189,8 +211,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 Text {
                     text: Qt.formatDateTime(clock.date, Settings.clock24h ? "HH:mm" : "h:mm AP")
-                    font.family: Theme.uiFont; font.pixelSize: 30; font.weight: Font.DemiBold
-                    color: Theme.text
+                    font.family: Theme.monoFont; font.pixelSize: 30; font.weight: Font.DemiBold
+                    color: Theme.ink
                 }
                 Item { Layout.fillWidth: true }
                 Column {
@@ -210,7 +232,27 @@ PanelWindow {
                 }
             }
 
-            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.outline }
+            // what is next: a meeting, and where you stand in the game
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                visible: nextUp.text !== "" || Game.on
+                Text {
+                    id: nextUp
+                    Layout.fillWidth: true; elide: Text.ElideRight
+                    readonly property var e: Calendar.today.find(e => !e.all_day && !Calendar.over(e)) ?? null
+                    text: e ? "Next: " + e.start + "  " + e.title : Game.openQuests.length ? Game.openQuests.length + (Game.openQuests.length === 1 ? " quest open" : " quests open") : ""
+                    font.family: Theme.monoFont; font.pixelSize: 11; color: Theme.ink
+                }
+                Text {
+                    visible: Game.on
+                    text: "Lv " + Game.level + "  " + Game.title
+                    elide: Text.ElideRight; Layout.maximumWidth: 220
+                    font.family: Theme.monoFont; font.pixelSize: 11; color: Theme.ink; opacity: 0.75
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; height: Theme.line; color: Theme.ink }
 
             // An agent is waiting for you
             ColumnLayout {
@@ -265,7 +307,7 @@ PanelWindow {
                 }
             }
 
-            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.outline; visible: Agents.count > 0 }
+            Rectangle { Layout.fillWidth: true; height: Theme.line; color: Theme.ink; visible: Agents.count > 0 }
 
             // Now playing
             RowLayout {
@@ -274,8 +316,8 @@ PanelWindow {
                 visible: win.hasMedia
 
                 Rectangle {
-                    width: 44; height: 44; radius: 10
-                    color: Theme.faint
+                    width: 44; height: 44
+                    color: Theme.fill(3); border.width: Theme.line; border.color: Theme.ink
                     clip: true
                     Image {
                         anchors.fill: parent
@@ -308,13 +350,14 @@ PanelWindow {
                         property string glyph
                         property bool primary: false
                         signal pressed()
-                        width: 30; height: 30; radius: 15
-                        color: primary ? Theme.accent : (mb.hovered ? Theme.faint : "transparent")
+                        width: 28; height: 28
+                        color: primary ? Theme.fill(2) : (mb.hovered ? Theme.fill(4) : Theme.paper)
+                        border.width: Theme.line; border.color: Theme.ink
                         Text {
                             anchors.centerIn: parent
                             text: parent.glyph
                             font.family: Theme.iconFont; font.pixelSize: 13
-                            color: parent.primary ? Theme.bg : Theme.text
+                            color: Theme.ink
                         }
                         HoverHandler { id: mb; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: parent.pressed() }
