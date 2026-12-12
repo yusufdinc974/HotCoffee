@@ -174,6 +174,10 @@ class Store:
                 return current, False
 
             before = current["state"]
+            if event["kind"] == "resume" and before != "needs":
+                # A tool's after-hook can land after Stop (hooks run side by side): it must not
+                # turn a finished agent back to "working". Resume only ends a wait for you.
+                return current, False
             current["state"] = STATE_OF_KIND.get(event["kind"], before)
             if current["state"] != before:
                 current["since"] = now
