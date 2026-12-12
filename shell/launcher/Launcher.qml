@@ -33,7 +33,8 @@ PanelWindow {
                                  : query.startsWith("c ") ? "start"
                                  : query.startsWith("v ") ? "clip"
                                  : query.startsWith("e ") ? "emoji"
-                                 : query.startsWith("s ") ? "shot" : "apps"
+                                 : query.startsWith("s ") ? "shot"
+                                 : query.startsWith("w ") ? "web" : "apps"
     // What was typed after the prefix
     readonly property string arg: (mode === "apps" ? query : query.slice(mode === "run" || mode === "calc" ? 1 : 2)).trim()
 
@@ -47,7 +48,8 @@ PanelWindow {
                  hint: clipboard.missing ? "sudo pacman -S cliphist, then log in again" : "Copy something and it shows up here.  Shift+Del forgets one" },
         emoji: { glyph: "\uf118", verb: "Copy",   none: "No emoji by that name", hint: "Try a word like heart, cat or party" },
         shot:  { glyph: "\uf030", verb: "Go",     none: "Nothing by that name", hint: "Screenshots, drawing, copy text, colours, recording" },
-        start: { glyph: "\uf135", verb: "Go",     none: "Nothing to start",     hint: "It needs claude or codex installed, and a project folder" }
+        start: { glyph: "\uf135", verb: "Go",     none: "Nothing to start",     hint: "It needs claude or codex installed, and a project folder" },
+        web:   { glyph: "\uf0ac", verb: "Make",   none: "Any site can be an app", hint: "Type its address, like chess.com, or a name then the address" }
     })
     readonly property var chips: [
         { key: ">", label: "command",       mode: "run",   prefix: ">" },
@@ -57,7 +59,8 @@ PanelWindow {
         { key: "c", label: "new agent", mode: "start", prefix: "c " },
         { key: "v", label: "clipboard",     mode: "clip",  prefix: "v " },
         { key: "e", label: "emoji",         mode: "emoji", prefix: "e " },
-        { key: "s", label: "capture",       mode: "shot",  prefix: "s " }
+        { key: "s", label: "capture",       mode: "shot",  prefix: "s " },
+        { key: "w", label: "web app",       mode: "web",   prefix: "w " }
     ]
 
     function open() {
@@ -78,7 +81,7 @@ PanelWindow {
         const item = results[index ?? sel]
         if (!item) return
         item.act()
-        close()
+        if (!item.stay) close()
     }
 
     IpcHandler {
@@ -132,6 +135,7 @@ PanelWindow {
         if (mode === "clip")  return clipResults()
         if (mode === "emoji") return emojiResults()
         if (mode === "shot")  return shotResults()
+        if (mode === "web")   return webResults(arg)
         return appResults()
     }
 
@@ -168,8 +172,9 @@ PanelWindow {
         ["keys",      "Key sheet",           "Every keyboard shortcut",         "shortcuts keybinds help",    "input-keyboard",     ["keys", "toggle"]],
         ["themes",    "Choose a theme",      "Colours and pattern",             "theme colours look",         "preferences-desktop-theme", ["theme", "pick"]],
         ["walls",     "Choose a wallpaper",  "Pictures for the theme",          "background picture",         "preferences-desktop-wallpaper", ["wallpaper", "pick"]],
-        ["power",     "Power menu",          "Lock, log out, restart, shut down", "shutdown reboot logout",  "system-shutdown",    ["power", "toggle"]]
-    ].map(b => ({ id: "hotcoffee:" + b[0], name: b[1], genericName: "", comment: b[2], keywords: b[3], icon: b[4], args: b[5] }))
+        ["power",     "Power menu",          "Lock, log out, restart, shut down", "shutdown reboot logout",  "system-shutdown",    ["power", "toggle"]],
+        ["webapp",    "Add a web app",       "Any site in its own window, like an app", "website site pwa webapp chess", "web-browser", null, "w "]
+    ].map(b => ({ id: "hotcoffee:" + b[0], name: b[1], genericName: "", comment: b[2], keywords: b[3], icon: b[4], args: b[5], prefix: b[6] }))
 
     function appResults() {
         const q = arg.toLowerCase()
@@ -188,15 +193,35 @@ PanelWindow {
         rows.sort((a, b) => q === ""
             ? (used(b.entry.id) - used(a.entry.id)) || a.entry.name.localeCompare(b.entry.name)
             : (b.rank - a.rank) || a.entry.name.localeCompare(b.entry.name))
-        return rows.slice(0, 40).map(r => ({
+        const site = webSite(arg)   // an address typed straight in: offer to make it an app
+        return (site ? webResults(arg) : []).concat(rows.slice(0, 40).map(r => ({
             title: r.entry.name,
             sub: r.entry.comment || r.entry.genericName || "Application",
             icon: Quickshell.iconPath(r.entry.icon, true),
             tint: Theme.accent,
+            stay: !!r.entry.prefix,   // "Add a web app" turns the launcher to w, it does not close it
             act: () => { win.bump(r.entry.id); win.launch(r.entry) }
-        }))
+        })))
+    }
+    // A site as an app: "chess.com", "https://lichess.org" or "My Chess https://chess.com"
+    function webSite(text) {
+        const words = text.trim().split(/\s+/)
+        const last = words[words.length - 1] || ""
+        if (!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/.test(last)) return null
+        const url = /^https?:\/\//.test(last) ? last : "https://" + last
+        const host = url.replace(/^https?:\/\//, "").split(/[\/:]/)[0].replace(/^www\./, "")
+        const named = words.slice(0, -1).join(" ")
+        return { url: url, name: named || host.charAt(0).toUpperCase() + host.slice(1) }
+    }
+    function webResults(text) {
+        const site = webSite(text)
+        if (!site) return []
+        return [{ title: "Make " + site.name + " an app", sub: site.url + "  ·  its own window, no browser bars; then in this launcher",
+                  glyph: modes.web.glyph, tint: Theme.accent,
+                  act: () => Quickshell.execDetached([Theme.riceId, "webapp", "add", site.name, site.url, "--open"]) }]
     }
     function launch(entry) {
+        if (entry.prefix) { win.query = entry.prefix; return }
         if (entry.args) Quickshell.execDetached([Theme.riceId].concat(entry.args))
         // GNOME's own Settings only opens when it believes it runs in GNOME
         else if (entry.id.startsWith("org.gnome.Settings") || entry.id.startsWith("gnome-control-center"))

@@ -479,6 +479,7 @@ prints it in a terminal.
 | v  | Clipboard history; Shift+Del forgets one |
 | e heart | Emoji; Enter copies it |
 | s  | Capture: shots, drawing, text, colour, recording |
+| w chess.com | Make a site an app: its own window, then in the launcher |
 
 **Any window (inside the window)**
 
@@ -710,11 +711,18 @@ Settings > Theme > Apps (`look.tint_apps`):
 | Chess.com | a web app on your Firefox (below) | the site's own look |
 | Steam | `steam` (needs multilib) | not themed: Steam draws its own look |
 
-Any site can become an app the same way: `hotcoffee webapp add "Name" https://site`
-puts it in the launcher with the site's icon. It opens in its own window with
+Any site can become an app: in the launcher (Super + Space) type `w` and its
+address (`w chess.com`, or `w My Chess https://chess.com`) and press Enter;
+typing an address straight into the launcher offers the same, and "Add a web
+app" is listed there too. From a terminal: `hotcoffee webapp add "Name" https://site`.
+It goes in the launcher with the site's icon. It opens in its own window with
 no tabs or address bar, as its own Firefox profile, so its sign-in stays
 apart from your browser (`webapp list`, `webapp remove <id>`). Inside: Alt +
-Left / Right for back and forward, F5 to reload.
+Left / Right for back and forward, F5 to reload. Its pages wear the theme: a see-through
+layer gives every colour on the page the theme's hue (light and dark stay as
+the site made them; pictures are tinted too), with the theme's scroll bar and
+selection. It follows the theme from the app's next start;
+`hotcoffee webapp tint <id> off` shows the site as it is.
 
 `hotcoffee apps theme` recolours them by hand. Files of yours that have to
 change (VS Code's `settings.json`, `zathurarc`, `mpv.conf`, cava's config,

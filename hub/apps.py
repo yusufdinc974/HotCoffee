@@ -935,6 +935,12 @@ def apply(theme, places=None, only=None):
             out[app_id] = themer(p, places)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             out[app_id] = [f"failed: {error}"]
+    if not only or "webapps" in only:
+        from hub import webapps
+        try:
+            out["webapps"] = webapps.theme_all(p, places)
+        except OSError as error:
+            out["webapps"] = [f"failed: {error}"]
     return out
 
 

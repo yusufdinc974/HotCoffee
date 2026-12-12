@@ -48,6 +48,20 @@ USER_CHROME = """/* HotCoffee web app: only the page, no tabs or address bar */
 """
 
 
+def tint_css(p, strength=0.35):
+    """The page in the theme's colours: a see-through layer that lends every colour on the page the
+    theme's accent hue (CSS `mix-blend-mode: color`), keeping light and dark as the site made them.
+    Text, links, the scroll bar and selections take the theme's colours outright."""
+    return f"""/* HotCoffee web app tint: made from the theme. Changing the theme rewrites it; the app reads it when it starts. */
+html::after {{
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647;
+    background: {p['accent']}; mix-blend-mode: color; opacity: {strength:.2f};
+}}
+:root {{ scrollbar-color: {p['accent']} transparent; accent-color: {p['accent']}; }}
+::selection {{ background: {p['accent']}; color: {p['accent_fg']}; }}
+"""
+
+
 def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "webapp"
 
@@ -122,7 +136,9 @@ def add(name, url, places, app_id=None, say=print):
     (profile / "chrome").mkdir(parents=True, exist_ok=True)
     (profile / "user.js").write_text(USER_JS.replace("{url}", url))
     (profile / "chrome" / "userChrome.css").write_text(USER_CHROME)
-    (folder / "app.json").write_text(json.dumps({"id": app_id, "name": name, "url": url}, indent=2) + "\n")
+    old = read(folder)
+    (folder / "app.json").write_text(json.dumps({"id": app_id, "name": name, "url": url,
+                                                 "tint": old.get("tint", True)}, indent=2) + "\n")
     icon = folder / "icon.png"
     if not (icon.exists() or icon.with_suffix(".ico").exists()):
         fetch_icon(url, icon)
@@ -135,6 +151,36 @@ def add(name, url, places, app_id=None, say=print):
         f"Keywords=web;app;{app_id};\n")
     say(f"  {name}: in the launcher (Super + Space); its window is hotcoffee-{app_id}")
     return app_id
+
+
+def read(folder):
+    try:
+        return json.loads((folder / "app.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def set_tint(app_id, on, places):
+    root, _ = folders(places)
+    data = read(root / app_id)
+    if not data:
+        raise SystemExit(f"No web app called {app_id}")
+    data["tint"] = on
+    (root / app_id / "app.json").write_text(json.dumps(data, indent=2) + "\n")
+
+
+def theme_all(p, places, strength=0.35):
+    """Every web app with its tint on gets the theme's colours in its pages (from its next start)."""
+    root, _ = folders(places)
+    done = []
+    for app in listing(places):
+        css = root / app["id"] / "profile" / "chrome" / "userContent.css"
+        if app.get("tint", True):
+            css.write_text(tint_css(p, strength))
+            done.append(app["id"])
+        elif css.exists():
+            css.unlink()
+    return done
 
 
 def remove(app_id, places, say=print):
