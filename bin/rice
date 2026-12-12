@@ -1437,6 +1437,15 @@ def ipc(target, action):
     subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", target, action], capture_output=True)
 
 
+def cmd_keys(args):
+    from hub import keys
+    if args.action in ("toggle", "open", "close"):
+        ipc("keys", args.action)
+        return
+    data = keys.sheet(REPO / "hypr" / "modules" / "binds.lua")
+    print(json.dumps(data, indent=1) if args.json else keys.markdown(data) if args.markdown else keys.text(data))
+
+
 def cmd_show(args):
     """Open, close or toggle one of the windows."""
     ipc(args.window, args.action)
@@ -1767,6 +1776,11 @@ def main():
     media.set_defaults(func=cmd_media)
     sub.add_parser("pip", help="Cinema PiP: the focused window becomes a small pinned window in a corner, or goes back").set_defaults(func=cmd_pip)
 
+    ks = sub.add_parser("keys", help="the key sheet: print it (list), or open the window (toggle)")
+    ks.add_argument("action", nargs="?", choices=["list", "toggle", "open", "close"], default="list")
+    ks.add_argument("--json", action="store_true")
+    ks.add_argument("--markdown", action="store_true", help="the README's key tables")
+    ks.set_defaults(func=cmd_keys)
     show = sub.add_parser("show", help="open, close or toggle a window: projects, school, read, note")
     show.add_argument("window", choices=WINDOWS)
     show.add_argument("action", nargs="?", choices=["toggle", "open", "close"], default="toggle")

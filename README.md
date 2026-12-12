@@ -314,35 +314,130 @@ desktop back. The backups, the repo folder and the packages are never removed.
 
 ## Use
 
+Super + / opens the key sheet: every key below, with a search. It is read from
+`hypr/modules/binds.lua`, so it always matches what the keys do; `hotcoffee keys`
+prints it in a terminal.
+
+<!-- keys:start (made by `hotcoffee keys --markdown`; do not edit by hand) -->
+
+**Apps**
+
 | Keys | Action |
 | --- | --- |
-| Super + Return | Terminal |
+| Super + Enter | Terminal |
+| Super + E | Files |
+| Super + B | Browser |
+
+**Windows**
+
+| Keys | Action |
+| --- | --- |
 | Super + Q | Close window |
-| Super + 1…9 | Workspace (Shift moves the window there) |
-| Super + arrows | Focus (Shift moves, Ctrl resizes) |
 | Super + F | Fullscreen |
-| Super + G | Float or tile |
+| Super + Shift + F | Maximize |
+| Super + G | Float / tile |
+| Super + J | Flip split |
+| Super + arrows | Focus the window that way |
+| Super + Shift + arrows | Move the window that way |
+| Super + Ctrl + arrows | Resize the window |
+| Alt + Tab | Next window |
+| Super + left drag | Drag to move a window |
+| Super + right drag | Drag to resize a window |
+
+**Workspaces**
+
+| Keys | Action |
+| --- | --- |
+| Super + 1…9 | Go to workspace 1 to 9 |
+| Super + Shift + 1…9 | Move the window to workspace 1 to 9 |
+| Super + scroll down | Next workspace |
+| Super + scroll up | Previous workspace |
+| Super + S | Show / hide the scratchpad |
+| Super + Shift + S | Send the window to the scratchpad |
+
+**HotCoffee**
+
+| Keys | Action |
+| --- | --- |
 | Super + T | Next theme |
-| Super + W | Wallpaper picker |
-| Super + Shift + W | Next wallpaper of the theme |
+| Super + Shift + T | Previous theme |
+| Super + W | Choose a wallpaper |
+| Super + Shift + W | Next wallpaper |
+| Super + A | Open / close the island |
 | Super + Space | App launcher |
-| Super + A | Open or close the island |
-| Super + Shift + A | Party (your agents) |
-| Super + O | Quest log |
+| Super + Shift + A | Party: your agents |
 | Super + C | Calendar |
+| Super + O | Quest log |
+| Super + , | Settings |
+| Super + N | Notification centre |
+| Super + V | Cinema PiP: small pinned window in a corner |
 | Super + P | Media: what is playing |
 | Super + Shift + G | Games shelf |
 | Super + Shift + P | Projects |
 | Super + Shift + C | School |
 | Super + R | Read |
 | Super + Shift + N | Quick note |
-| Super + V | Cinema PiP: the window becomes small and pinned in a corner, or goes back |
-| Super + , | Settings |
-| Super + N | Notification centre |
-| Super + M | Mode menu (Super + F1…F6) |
-| Print | Screenshot a region |
-| Super + L | Lock the screen |
+| Super + / | This key sheet |
+| Super + Shift + R | Reload config |
+
+**Modes**
+
+| Keys | Action |
+| --- | --- |
+| Super + M | Mode menu |
+| Super + F1 | Normal mode |
+| Super + F2 | Focus mode |
+| Super + F3 | Zen mode |
+| Super + F4 | Meeting mode |
+| Super + F5 | Cinema mode |
+| Super + F6 | Gaming mode |
+
+**Screenshots**
+
+| Keys | Action |
+| --- | --- |
+| Print | Screenshot of a region |
+| Shift + Print | Screenshot of the screen |
+
+**Session**
+
+| Keys | Action |
+| --- | --- |
 | Super + Shift + E | Power menu |
+| Super + L | Lock the screen (once switched on in Settings) |
+
+**Laptop keys**
+
+| Keys | Action |
+| --- | --- |
+| Fn keys | Volume, brightness and media, as printed on them |
+
+**Your call (Party) (inside the window)**
+
+| Keys | Action |
+| --- | --- |
+| A | Allow |
+| D | Deny |
+| O | Open its terminal |
+
+**Launcher (inside the window)**
+
+| Keys | Action |
+| --- | --- |
+| > htop | Run a command |
+| = 2*21 | Work it out |
+| t name | Switch theme |
+| a  | Jump to a running agent |
+| c  | Start an agent |
+
+**Any window (inside the window)**
+
+| Keys | Action |
+| --- | --- |
+| Esc | Close it |
+| Space | Play / pause (Media) |
+| Ctrl + Enter | Save (Quick note) |
+<!-- keys:end -->
 
 ```sh
 hotcoffee theme list

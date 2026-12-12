@@ -53,7 +53,7 @@ hl.bind(mod .. " + W",         run(cli .. " wallpaper pick"), { desc = "Choose a
 hl.bind(mod .. " + SHIFT + W", run(cli .. " wallpaper next"), { desc = "Next wallpaper" })
 hl.bind(mod .. " + A",         run(cli .. " island toggle"),  { desc = "Open / close the island" })
 hl.bind(mod .. " + Space",     run(cli .. " launcher toggle"), { desc = "App launcher" })
-hl.bind(mod .. " + SHIFT + A", run(cli .. " agent board"),    { desc = "Agents view" })
+hl.bind(mod .. " + SHIFT + A", run(cli .. " agent board"),    { desc = "Party: your agents" })
 hl.bind(mod .. " + C",         run(cli .. " cal toggle"),     { desc = "Calendar" })
 hl.bind(mod .. " + O",         run(cli .. " quest toggle"),   { desc = "Quest log" })
 hl.bind(mod .. " + comma",     run(cli .. " settings"),       { desc = "Settings" })
@@ -65,6 +65,7 @@ hl.bind(mod .. " + SHIFT + P", run(cli .. " show projects"), { desc = "Projects"
 hl.bind(mod .. " + SHIFT + C", run(cli .. " show school"),   { desc = "School" })
 hl.bind(mod .. " + R",         run(cli .. " show read"),     { desc = "Read" })
 hl.bind(mod .. " + SHIFT + N", run(cli .. " show note"),     { desc = "Quick note" })
+hl.bind(mod .. " + slash",     run(cli .. " keys toggle"),    { desc = "This key sheet" })
 hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config(),     { desc = "Reload config" })
 
 -- Modes: F1 is normal; pressing a mode's key again also returns to normal
@@ -80,7 +81,7 @@ hl.bind("SHIFT + Print", run(cli .. " shot screen"))
 
 -- Session
 hl.bind(mod .. " + SHIFT + E", run(cli .. " power toggle"), { desc = "Power menu" })
-hl.bind(mod .. " + L",         run(cli .. " lock"),         { desc = "Lock the screen" })
+hl.bind(mod .. " + L",         run(cli .. " lock"),         { desc = "Lock the screen (once switched on in Settings)" })
 
 -- Laptop keys
 hl.bind("XF86AudioRaiseVolume",  run("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
