@@ -18,8 +18,8 @@ Page {
     readonly property int termOpacity: Prefs.get("look.terminal_opacity", 100)
     readonly property int termPadding: Prefs.get("look.terminal_padding", 12)
     readonly property int border: Prefs.get("look.border", 2)
-    readonly property int rounding: Prefs.get("look.rounding", 14)
-    readonly property bool blur: Prefs.get("look.blur", true)
+    readonly property int rounding: Prefs.get("look.rounding", 0)
+    readonly property bool blur: Prefs.get("look.blur", false)
     readonly property bool animations: Prefs.get("look.animations", true)
 
     // Two windows on a small screen, with the real gaps, border and corners

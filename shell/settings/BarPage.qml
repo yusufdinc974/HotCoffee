@@ -10,15 +10,15 @@ Page {
     blurb: "Where the bar sits, its shape, and the island in the middle of it."
     keys: ["bar.position", "bar.shape", "bar.height", "bar.margin", "bar.radius", "bar.workspaces", "bar.clock24h", "bar.tray", "bar.system"]
 
-    readonly property int barHeight: Prefs.get("bar.height", 34)
-    readonly property int barMargin: Prefs.get("bar.margin", 8)
-    readonly property int barRadius: Prefs.get("bar.radius", 17)
+    readonly property int barHeight: Prefs.get("bar.height", 28)
+    readonly property int barMargin: Prefs.get("bar.margin", 6)
+    readonly property int barRadius: Prefs.get("bar.radius", 0)
     readonly property int dots: Prefs.get("bar.workspaces", 9)
     readonly property bool clock24h: Prefs.get("bar.clock24h", true)
     readonly property bool tray: Prefs.get("bar.tray", true)
     readonly property bool system: Prefs.get("bar.system", false)
     readonly property string position: Prefs.get("bar.position", "top")
-    readonly property string shape: Prefs.get("bar.shape", "island")
+    readonly property string shape: Prefs.get("bar.shape", "strip")
     readonly property var shapeHints: ({
         island: "Chips at the two ends and the island between them.",
         strip: "A classic bar from edge to edge.",

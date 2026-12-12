@@ -39,5 +39,5 @@ Rectangle {
         color: Theme.muted
     }
     HoverHandler { cursorShape: Qt.IBeamCursor }
-    FocusRing { target: input; x: -gap - 16; width: field.width + gap * 2 }
+    FocusRing { target: input; x: -gap; y: -gap; width: field.width + gap * 2; height: field.height + gap * 2 }
 }
