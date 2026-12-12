@@ -330,6 +330,9 @@ desktop back. The backups, the repo folder and the packages are never removed.
 | Super + Shift + A | Party (your agents) |
 | Super + O | Quest log |
 | Super + C | Calendar |
+| Super + P | Media: what is playing |
+| Super + Shift + G | Games shelf |
+| Super + V | Cinema PiP: the window becomes small and pinned in a corner, or goes back |
 | Super + , | Settings |
 | Super + N | Notification centre |
 | Super + M | Mode menu (Super + F1…F6) |
@@ -343,6 +346,23 @@ hotcoffee theme sakura
 ```
 
 Your own Hyprland tweaks go in `~/.config/hypr/user.lua`.
+
+## Media and Games
+
+Super + P opens the Media window: what is playing, large, with its cover (or
+a cassette when the player has none), a progress line you can click, the
+controls and stacked level bars (real ones when `cava` is installed). On the
+right: every open player, what comes next when the player says, and music or
+video apps to start, YouTube Music in your browser among them. The window
+takes the colour of the album cover; `hotcoffee set media.artColours false`
+keeps the theme's.
+
+The Games tab (Super + Shift + G) is one shelf for Steam, Heroic, Lutris,
+Prism Launcher and apps in the Game category: covers, newest played first,
+a chip per launcher and a search. A click starts the game through its own
+launcher, and switches to Gaming mode first (`hotcoffee set games.gameMode
+false` to skip that). From a terminal: `hotcoffee games` and
+`hotcoffee games launch steam:620`.
 
 ## Settings
 
@@ -377,7 +397,7 @@ the colour theme, and it changes at once, without a restart:
 
 ```sh
 hotcoffee set bar.position left                    # top (default), bottom, left, right
-hotcoffee set bar.shape capsule                    # island (default), strip, segmented, pill, capsule, line
+hotcoffee set bar.shape capsule                    # strip (default), island, segmented, pill, capsule, line
 hotcoffee set bar.position bottom bar.shape pill   # a dock
 hotcoffee unset bar.position bar.shape             # back to the chips and the island at the top
 ```

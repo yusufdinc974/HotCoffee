@@ -15,6 +15,7 @@ import qs.retro
 import qs.game
 import qs.wallpapers
 import qs.modes
+import qs.media
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
@@ -24,6 +25,7 @@ ShellRoot {
     SettingsWindow {}   // one for the whole desktop, on the default screen
     Party { id: party; onNewAgent: launchPad.open("", "", "") }   // the agents, in a real window you can move
     QuestLog {}           // quests, XP, badges (or a plain to-do list with the game off)
+    MediaWindow {}        // what is playing, and the games shelf
     CalendarWindow {}     // the calendar, over khal
     Lock { id: lock }
     PowerMenu { onLock: lock.lock() }

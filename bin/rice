@@ -1501,6 +1501,70 @@ def cmd_toolkit(args):
         else:
             sys.exit(str(error))
 
+# ---------- games and media ----------
+
+COMMANDS = set()   # the subcommands this tool has; filled in main()
+
+
+def launch(command, what):
+    """Start an app or a game. With HOTCOFFEE_DRY_RUN=1 it is only written down (for tests)."""
+    dry = os.environ.get("HOTCOFFEE_DRY_RUN") == "1"
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        with open(STATE_DIR / "launch.log", "a") as log:
+            log.write(f"{int(time.time())} {'dry-run ' if dry else ''}{what}: {' '.join(command)}\n")
+    except OSError:
+        pass
+    if dry:
+        print(f"dry run, would start {what}: {' '.join(command)}")
+    elif shutil.which(command[0]):
+        spawn(command)
+    else:
+        sys.exit(f"{command[0]} is not installed, so {what} cannot start.")
+
+
+def cmd_games(args):
+    from library import games
+    found = games.scan()
+    if args.action == "launch":
+        game = next((g for g in found if g["id"] == args.target), None)
+        if not game:
+            sys.exit(f"No game with the id {args.target!r}. `{RICE_ID} games` lists them.")
+        # Game mode belongs to another part of the desktop; use it only if it is there
+        if load_settings().get("games", {}).get("gameMode", True) and "mode" in COMMANDS:
+            if os.environ.get("HOTCOFFEE_DRY_RUN") == "1":
+                print("dry run, would switch to game mode")
+            else:
+                subprocess.run([sys.argv[0], "mode", "game"], capture_output=True)
+        launch(game["command"], game["name"])
+    elif args.json:
+        print(json.dumps(found, indent=1))
+    else:
+        print(games.table(found))
+
+
+def cmd_media(args):
+    from library import games, media
+    if args.action in ("toggle", "open", "close", "playing", "games"):
+        subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "media", args.action], capture_output=True)
+    elif args.action == "queue":
+        print(json.dumps(media.queue(args.target or "")))
+    elif args.target == "youtube-music":
+        launch([load_settings()["apps"]["browser"], "https://music.youtube.com"], "YouTube Music")
+    else:
+        entry = games.find_entry(args.target or "")
+        command = games.exec_words(entry.get("Exec", "")) if entry else []
+        if not command:
+            sys.exit(f"No app called {args.target!r}.")
+        launch(command, entry.get("Name") or args.target)
+
+
+def cmd_pip(args):
+    from library import media
+    if not in_hyprland():
+        sys.exit("Cinema PiP needs Hyprland.")
+    print(media.pip(load_settings().get("pip", {}), STATE_DIR / "pip.json"))
+
 
 def main():
     parser = argparse.ArgumentParser(prog=RICE_ID, description=f"{BRAND['RICE_NAME']} desktop tool")
@@ -1618,6 +1682,18 @@ def main():
     kit.add_argument("--json", action="store_true")
     kit.set_defaults(func=cmd_toolkit)
 
+    games = sub.add_parser("games", help="list your games across launchers, or start one")
+    games.add_argument("action", nargs="?", choices=["list", "launch"], default="list")
+    games.add_argument("target", nargs="?", help="launch: a game id from the list, e.g. steam:620")
+    games.add_argument("--json", action="store_true", help="machine readable (for the Games tab)")
+    games.set_defaults(func=cmd_games)
+    media = sub.add_parser("media", help="the Media window (toggle, playing, games), or its helpers")
+    media.add_argument("action", choices=["toggle", "open", "close", "playing", "games", "queue", "launch"])
+    media.add_argument("target", nargs="?", help="queue: a player's bus name; launch: an app id or youtube-music")
+    media.set_defaults(func=cmd_media)
+    sub.add_parser("pip", help="Cinema PiP: the focused window becomes a small pinned window in a corner, or goes back").set_defaults(func=cmd_pip)
+
+    COMMANDS.update(sub.choices)
     if sys.argv[1:2] == ["setup"]:  # its options belong to the wizard, not to this parser
         cmd_setup(argparse.Namespace(options=sys.argv[2:]))
     args = parser.parse_args()

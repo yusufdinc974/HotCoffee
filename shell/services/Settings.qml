@@ -21,6 +21,11 @@ Singleton {
     readonly property bool clock24h:  bar.clock24h ?? true
     // Bar layout: which edge it sits on and what it looks like there
     readonly property string barPosition: ["top", "bottom", "left", "right"].includes(bar.position) ? bar.position : "top"
+    // Media (what is playing) and Games (your library) are windows
+    readonly property var media: all.media ?? ({})
+    readonly property bool mediaArtColours: media.artColours ?? true   // tint the window with the album cover
+    readonly property var games: all.games ?? ({})
+    readonly property bool gamesGameMode: games.gameMode ?? true    // switch to game mode before a game starts
     readonly property string barShape: ["island", "strip", "segmented", "pill", "capsule", "line"].includes(bar.shape) ? bar.shape : "strip"
     readonly property bool barVertical: barPosition === "left" || barPosition === "right"
     // how much of that edge windows must keep free
