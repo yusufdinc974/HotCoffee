@@ -1,0 +1,38 @@
+{
+  "name": "Peach Soda",
+  "group": "light",
+  "mode": "light",
+  "description": "Warm peach stripes, like an old cassette label.",
+  "ink": "#3a1a0c",
+  "paper": "#fffaf2",
+  "muted": "#7a4a30",
+  "shadow": "#3a1a0c",
+  "title": "#ffcfa8",
+  "fills": [
+    "#ffeeda",
+    "#fff4c2",
+    "#e3f6e8",
+    "#ffdcd2",
+    "#ffe3c8"
+  ],
+  "desk": "#ffb38a",
+  "pattern": {
+    "kind": "stripes",
+    "color": "#ffffff",
+    "alpha": 0.4,
+    "size": 14
+  },
+  "screen": "#3a1a0c",
+  "screen_text": "#ffd9b8",
+  "accent": "#d4541c",
+  "working": "#3f8fff",
+  "needs": "#e83a5f",
+  "done": "#2f9f5f",
+  "bg": "#ffb38a",
+  "surface": "#fffaf2",
+  "text": "#3a1a0c",
+  "wallpapers": [
+    "1k2q5g",
+    "zpxjjo"
+  ]
+}

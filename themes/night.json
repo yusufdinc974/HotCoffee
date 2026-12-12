@@ -1,33 +1,39 @@
 {
-  "name": "Night",
-  "group": "classic",
+  "name": "Night Shift",
+  "group": "dark",
   "mode": "dark",
-  "description": "Deep blue-black glass, cool blue and pink.",
-  "bg": "#090c14",
-  "surface": "#0f1420",
-  "text": "#e8ecf5",
-  "muted": "#8f99ad",
-  "accent": "#5e9bff",
-  "working": "#5e9bff",
-  "needs": "#ff6fae",
-  "done": "#5fe0a0",
-  "terminal": {
-    "yellow": "#ffd166",
-    "cyan": "#5fd8f0",
-    "magenta": "#b48cff"
+  "description": "Late hours: violet grid, dim windows, soft glow.",
+  "ink": "#efe9ff",
+  "paper": "#221b40",
+  "muted": "#b5a9d8",
+  "shadow": "#000000",
+  "title": "#4a3a96",
+  "fills": [
+    "#2a2250",
+    "#3a2f20",
+    "#1c3a33",
+    "#3a1f33",
+    "#2f2760"
+  ],
+  "desk": "#15112b",
+  "pattern": {
+    "kind": "grid",
+    "color": "#a98bff",
+    "alpha": 0.28,
+    "size": 24
   },
+  "screen": "#0c0920",
+  "screen_text": "#c8ffe0",
+  "accent": "#b79cff",
+  "working": "#7fb8ff",
+  "needs": "#ff6fa5",
+  "done": "#5fe0a8",
+  "bg": "#15112b",
+  "surface": "#221b40",
+  "text": "#efe9ff",
   "wallpapers": [
-    "jel1jq",
-    "13m9z9",
-    "96yqy1",
-    "lq7vor",
-    "k7825m",
-    "2e56em",
-    "m93z2y",
-    "01vy5g",
-    "e89vrw",
-    "8ge2x1",
-    "mlz139",
-    "9orv7w"
+    "ymgkyl",
+    "d6e1pg",
+    "pomo69"
   ]
 }

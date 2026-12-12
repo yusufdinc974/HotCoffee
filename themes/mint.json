@@ -1,0 +1,39 @@
+{
+  "name": "Mint Soda",
+  "group": "light",
+  "mode": "light",
+  "description": "Fizzy mint checks and cool cream windows.",
+  "ink": "#0f2e26",
+  "paper": "#f6fffb",
+  "muted": "#2f5d50",
+  "shadow": "#0f2e26",
+  "title": "#a8f0d0",
+  "fills": [
+    "#dffff3",
+    "#fff4c2",
+    "#ffe0ea",
+    "#d4ecff",
+    "#c6f5e2"
+  ],
+  "desk": "#6fd9b6",
+  "pattern": {
+    "kind": "check",
+    "color": "#ffffff",
+    "alpha": 0.28,
+    "size": 24
+  },
+  "screen": "#0f2e26",
+  "screen_text": "#a8f0d0",
+  "accent": "#0f8f6c",
+  "working": "#3f9cff",
+  "needs": "#ff5f87",
+  "done": "#1faa6f",
+  "bg": "#6fd9b6",
+  "surface": "#f6fffb",
+  "text": "#0f2e26",
+  "wallpapers": [
+    "dpd8rm",
+    "72ywpv",
+    "lmk1vq"
+  ]
+}

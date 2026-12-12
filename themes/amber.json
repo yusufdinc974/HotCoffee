@@ -1,0 +1,35 @@
+{
+  "name": "Amber Terminal",
+  "group": "dark",
+  "mode": "dark",
+  "description": "One colour on black, with scan lines.",
+  "ink": "#ffb000",
+  "paper": "#1c1407",
+  "muted": "#c98a00",
+  "shadow": "#000000",
+  "title": "#3a2a08",
+  "fills": [
+    "#1c1407",
+    "#241a08",
+    "#2a1f0a",
+    "#2e2008",
+    "#221806"
+  ],
+  "desk": "#120d04",
+  "pattern": {
+    "kind": "lines",
+    "color": "#ffb000",
+    "alpha": 0.16,
+    "size": 4
+  },
+  "screen": "#000000",
+  "screen_text": "#ffb000",
+  "accent": "#ffb000",
+  "working": "#ffcf5a",
+  "needs": "#ff6a3d",
+  "done": "#9fdc6a",
+  "bg": "#120d04",
+  "surface": "#1c1407",
+  "text": "#ffb000",
+  "wallpapers": []
+}

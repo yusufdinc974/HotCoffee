@@ -38,6 +38,12 @@ PanelWindow {
     readonly property real inset: BarLayout.gap + 4                   // free space at both ends of the edge
     readonly property real pad: shape === "strip" ? 6 : 4             // from the end of a plate to the first piece
 
+    // The plate's hard shadow (not for the edge-to-edge strip)
+    Rectangle {
+        visible: plate.visible && bar.shape !== "strip"
+        x: plate.x + 3; y: plate.y + 3; width: plate.width; height: plate.height
+        color: Theme.shadow
+    }
     // Strip, capsule and pill: one plate under all the pieces
     Rectangle {
         id: plate
@@ -53,7 +59,7 @@ PanelWindow {
         height: bar.v ? len : BarLayout.thick
         radius: bar.shape === "strip" ? 0 : Math.min(Settings.barRadius, BarLayout.thick / 2)
         color: Theme.panel
-        border.width: bar.shape === "strip" ? 0 : 1
+        border.width: bar.shape === "strip" ? 0 : Theme.line
         border.color: Theme.outline
 
         // An edge-to-edge strip only needs a line on the side that faces the windows

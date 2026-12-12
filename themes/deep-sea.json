@@ -1,0 +1,39 @@
+{
+  "name": "Deep Sea",
+  "group": "dark",
+  "mode": "dark",
+  "description": "Navy weave and cool cyan, quiet as the ocean floor.",
+  "ink": "#e6f6ff",
+  "paper": "#12344d",
+  "muted": "#9fc4d9",
+  "shadow": "#000000",
+  "title": "#1f5a7a",
+  "fills": [
+    "#174560",
+    "#1d3f52",
+    "#14485a",
+    "#1f3a5a",
+    "#16405a"
+  ],
+  "desk": "#0b2233",
+  "pattern": {
+    "kind": "weave",
+    "color": "#6ec8ff",
+    "alpha": 0.22,
+    "size": 10
+  },
+  "screen": "#061521",
+  "screen_text": "#a8e8ff",
+  "accent": "#6ec8ff",
+  "working": "#6ec8ff",
+  "needs": "#ff7aa0",
+  "done": "#5fe0b8",
+  "bg": "#0b2233",
+  "surface": "#12344d",
+  "text": "#e6f6ff",
+  "wallpapers": [
+    "ml1yp8",
+    "dgp9pl",
+    "gwmzzq"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "Lavender",
+  "group": "light",
+  "mode": "light",
+  "description": "Lilac desk on graph paper, cream windows, ink outlines.",
+  "ink": "#1d1730",
+  "paper": "#fffdf6",
+  "muted": "#4a3f6b",
+  "shadow": "#1d1730",
+  "title": "#c9b8ff",
+  "fills": [
+    "#eafff4",
+    "#fff1c9",
+    "#ffd9e8",
+    "#d9ccff",
+    "#c9f5e0"
+  ],
+  "desk": "#a996e8",
+  "pattern": {
+    "kind": "grid",
+    "color": "#ffffff",
+    "alpha": 0.45,
+    "size": 24
+  },
+  "screen": "#1d1730",
+  "screen_text": "#c8ffe0",
+  "accent": "#6a4fd8",
+  "working": "#6fb7ff",
+  "needs": "#ff6f9f",
+  "done": "#5fdc9e",
+  "bg": "#a996e8",
+  "surface": "#fffdf6",
+  "text": "#1d1730",
+  "wallpapers": [
+    "1q83qg",
+    "jeeq3q"
+  ]
+}

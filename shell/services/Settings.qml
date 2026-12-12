@@ -14,17 +14,20 @@ Singleton {
     property var all: ({})
     readonly property var bar: all.bar ?? ({})
 
-    readonly property int barHeight:  bar.height ?? 34     // thickness of chips and island
-    readonly property int barMargin:  bar.margin ?? 8      // gap to the screen edge
-    readonly property int barRadius:  bar.radius ?? 17
+    readonly property int barHeight:  bar.height ?? 28     // thickness of chips and island
+    readonly property int barMargin:  bar.margin ?? 6      // gap to the screen edge
+    readonly property int barRadius:  bar.radius ?? 0      // square, in the retro look
     readonly property int workspaces: bar.workspaces ?? 9
     readonly property bool clock24h:  bar.clock24h ?? true
     // Bar layout: which edge it sits on and what it looks like there
     readonly property string barPosition: ["top", "bottom", "left", "right"].includes(bar.position) ? bar.position : "top"
-    readonly property string barShape: ["island", "strip", "segmented", "pill", "capsule", "line"].includes(bar.shape) ? bar.shape : "island"
+    readonly property string barShape: ["island", "strip", "segmented", "pill", "capsule", "line"].includes(bar.shape) ? bar.shape : "strip"
     readonly property bool barVertical: barPosition === "left" || barPosition === "right"
     // how much of that edge windows must keep free
     readonly property int barZone: barShape === "line" ? 4 : barShape === "strip" ? barHeight : barHeight + barMargin
+
+    // Behind the windows: the theme's wallpaper, or its drawn pattern (also while no wallpaper is downloaded)
+    readonly property string background: (all.look ?? ({})).background === "pattern" ? "pattern" : "wallpaper"
 
     readonly property var agents: all.agents ?? ({})
     readonly property string agentsStyle: agents.style ?? "cafe"      // cafe | studio

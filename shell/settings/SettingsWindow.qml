@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
 import qs.agents
+import qs.retro
 
 // The settings window (Super + comma): a friendly face for settings.json.
 // Nothing is kept here: every control writes to the file and reads it back.
@@ -51,14 +52,15 @@ PanelWindow {
         TapHandler { onTapped: win.shown = false }
     }
 
-    Rectangle {
+    Window {
         id: card
         anchors.centerIn: parent
         width: Math.min(1000, parent.width - 80)
         height: Math.min(680, parent.height - 80)
-        radius: 26
-        color: Theme.alpha(Theme.surface, 0.97)
-        border.width: 1; border.color: Theme.outline
+        title: "Settings"
+        fill: Theme.paper
+        padding: 0
+        onClosed: win.shown = false
         opacity: win.shown ? 1 : 0
         scale: win.shown ? 1 : 0.96
         Behavior on opacity { NumberAnimation { duration: 180 } }
@@ -74,29 +76,29 @@ PanelWindow {
         // Left: the sections
         Rectangle {
             id: nav
-            x: 10; y: 10
-            width: 212; height: parent.height - 20
-            radius: 18
-            color: Theme.mix(Theme.surface, Theme.bg, 0.6)
+            x: 0; y: 0
+            width: 212; height: parent.height
+            color: Theme.fill(3)
+            Rectangle { anchors.right: parent.right; width: Theme.line; height: parent.height; color: Theme.ink }
 
             Text {
-                x: 20; y: 22
+                x: 20; y: 16
                 text: "Settings"
-                font.family: Theme.uiFont; font.pixelSize: 22; font.weight: Font.DemiBold
-                color: Theme.text
+                font.family: Theme.uiFont; font.pixelSize: 18; font.weight: Font.DemiBold
+                color: Theme.ink
             }
             Column {
-                x: 10; y: 70
+                x: 10; y: 56
                 width: parent.width - 20
-                spacing: 4
+                spacing: 2
                 Repeater {
                     model: win.pages
                     Rectangle {
                         id: item
                         required property var modelData
                         readonly property bool on: win.current === modelData
-                        width: parent.width; height: 40; radius: 14
-                        color: on ? Theme.accent : (hover.hovered ? Theme.faint : "transparent")
+                        width: parent.width; height: 34
+                        color: on ? Theme.ink : (hover.hovered ? Theme.alpha(Theme.ink, 0.1) : "transparent")
                         Behavior on color { ColorAnimation { duration: 160 } }
                         Text {
                             x: 14; width: 20
@@ -104,14 +106,14 @@ PanelWindow {
                             horizontalAlignment: Text.AlignHCenter
                             text: item.modelData.icon
                             font.family: Theme.iconFont; font.pixelSize: 15
-                            color: item.on ? Theme.bg : Theme.muted
+                            color: item.on ? Theme.paper : Theme.ink
                         }
                         Text {
                             x: 46
                             anchors.verticalCenter: parent.verticalCenter
                             text: item.modelData.title
                             font.family: Theme.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold
-                            color: item.on ? Theme.bg : Theme.text
+                            color: item.on ? Theme.paper : Theme.ink
                         }
                         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: win.page = item.modelData.name }

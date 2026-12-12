@@ -15,7 +15,7 @@ shape, modules, gaps, motion) is a setting.
 | Piece | State |
 | --- | --- |
 | Hyprland config (Lua) | working |
-| Theme switcher, 22 themes | working: Hyprland, kitty, shell, wallpaper |
+| Retro look, 8 themes with drawn patterns | working: Hyprland, kitty, shell, wallpaper |
 | Quickshell bar and island | first version |
 | Wallpapers from wallhaven, downloaded on demand | working |
 | Agents: live status in the island, border tint, Agents workspace in two styles | first version (Claude Code, Codex, plus a generic adapter) |
@@ -24,36 +24,30 @@ shape, modules, gaps, motion) is a setting.
 
 ## Themes
 
-22 themes in three families. A theme only changes the colours and the
-wallpaper pool; `hotcoffee theme list` shows them all.
+HotCoffee has a retro look: flat windows with an ink outline, a striped title
+bar and a hard shadow, plain mono text, pastel fills, and a desk behind the
+windows that is either a drawn pattern or a wallpaper. Eight themes,
+`hotcoffee theme list` shows them:
 
-| Family | Themes |
+| Light | Dark |
 | --- | --- |
-| Pastel | Lavender Haze (default), Sakura, Mint Soda, Peach Cream, Cotton Candy, Sorbet, Catppuccin Mocha, Catppuccin Latte, Rosé Pine, Rosé Pine Dawn |
-| Neon | Arcade, Synthwave, Cyber Lime |
-| Classic | Night, Ink, Paper, Nord, Everforest, Tidepool, Ember, Gruvbox, Kanagawa |
+| Lavender (default, graph paper), Sakura Milk (dots), Mint Soda (checks), Peach Soda (stripes), Classic Mono (fine checks) | Night Shift (grid), Amber Terminal (scan lines), Deep Sea (weave) |
 
-Sakura, Mint Soda, Peach Cream, Cotton Candy, Catppuccin Latte, Rosé Pine Dawn
-and Paper are light. Catppuccin, Rosé Pine, Nord, Everforest, Gruvbox and
-Kanagawa use the colours of those community palettes.
-
-![Lavender Haze desktop with the island open](docs/screenshots/lavender-haze-desktop.jpg)
-
-| Sakura | Night |
-| --- | --- |
-| ![Sakura](docs/screenshots/sakura.jpg) | ![Night](docs/screenshots/night.jpg) |
-
-| Lavender Haze | Ink |
-| --- | --- |
-| ![Lavender Haze](docs/screenshots/lavender-haze.jpg) | ![Ink](docs/screenshots/ink.jpg) |
-
-A theme is one small JSON file in `themes/`: eight colour tokens (`bg`,
-`surface`, `text`, `muted`, `accent`, `working`, `needs`, `done`), a `mode`
-(`dark` or `light`), a `group` for the list, a few terminal colours and a list
-of wallhaven wallpaper ids. Wallpapers are not stored in
-this repo; they are downloaded from wallhaven to
-`~/.local/share/hotcoffee/wallpapers/` and belong to their artists. Drop your own into
+A theme is one small JSON file in `themes/`: `ink` (outlines and text),
+`paper` (window background), `shadow`, `title` (title bars), five `fills` for
+windows, `desk` and `pattern` (what is behind the windows), `screen` and
+`screen_text` (terminals and agent monitors), the state colours `accent`,
+`working`, `needs` and `done`, a `mode` (`light` or `dark`) and a list of
+wallhaven wallpaper ids. `bg`, `surface` and `text` repeat `desk`, `paper` and
+`ink` for older parts of the shell. Drop your own into
 `~/.config/hotcoffee/themes/`.
+
+Behind the windows is the theme's wallpaper, or its drawn pattern:
+`hotcoffee set look.background pattern` (or `wallpaper`), also on the Theme
+page of the settings. The pattern shows while a wallpaper is still being
+downloaded. Wallpapers are not stored in this repo; they are downloaded from
+wallhaven to `~/.local/share/hotcoffee/wallpapers/` and belong to their
+artists.
 
 ## Agents
 

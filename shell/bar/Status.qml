@@ -31,13 +31,12 @@ Grid {
 
     component Glyph: Text {
         font.family: Theme.iconFont
-        font.pixelSize: 15
+        font.pixelSize: 13
         color: Theme.text
     }
     component Label: Text {
         font.family: Theme.uiFont
-        font.pixelSize: root.vertical ? 10 : 13
-        font.weight: Font.Medium
+        font.pixelSize: root.vertical ? 10 : 12
         color: Theme.text
     }
 

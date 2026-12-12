@@ -18,7 +18,7 @@ Singleton {
     property var themes: []          // [{ id, name, mode, bg, surface, ... }]
     property string version: ""
     property string wallpaper: ""    // file name, empty when none is downloaded
-    readonly property string theme: get("theme", "lavender-haze")
+    readonly property string theme: get("theme", "lavender")
 
     // Value of a dotted key: a change still on its way wins, then the file.
     function get(key, fallback) {

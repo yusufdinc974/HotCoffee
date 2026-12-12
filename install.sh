@@ -54,7 +54,7 @@ path, layout, variant = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 try:
     settings = json.loads(path.read_text())
 except (OSError, ValueError):
-    settings = {"theme": "lavender-haze"}
+    settings = {"theme": "lavender"}
 settings["keyboard"] = {"layout": layout, "variant": variant}
 settings.setdefault("setup", {})["keyboard"] = {"layout": layout, "variant": variant}   # what "reset" returns to
 path.write_text(json.dumps(settings, indent=2) + "\n")

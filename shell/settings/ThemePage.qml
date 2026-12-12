@@ -1,12 +1,13 @@
 import QtQuick
 import qs.services
 import qs.agents
+import qs.settings.controls
 
 Page {
     name: "theme"; icon: ""
     title: "Theme"
-    blurb: "Colours and wallpaper. A theme never moves things around."
-    keys: ["theme"]   // reset: back to the default theme; each theme keeps the wallpaper you picked
+    blurb: "Colours, pattern and wallpaper. A theme never moves things around."
+    keys: ["theme", "look.background"]   // reset: back to the default theme; each theme keeps the wallpaper you picked
 
     Grid {
         id: grid
@@ -26,6 +27,15 @@ Page {
     }
 
     Section {
+        SettingRow {
+            title: "Behind the windows"
+            hint: "The theme's picture, or its drawn pattern. The pattern also shows while a picture is still downloading."
+            Segmented {
+                model: [{ value: "wallpaper", label: "Wallpaper" }, { value: "pattern", label: "Pattern" }]
+                value: Prefs.get("look.background", "wallpaper")
+                onPicked: v => Prefs.set("look.background", v)
+            }
+        }
         SettingRow {
             title: "Wallpaper"
             hint: Prefs.wallpaper !== "" ? Prefs.wallpaper

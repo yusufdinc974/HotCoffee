@@ -1,0 +1,101 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+
+// A retro window: a title bar with ruled stripes and two little boxes, an
+// optional row of tabs under it, then the content. Everything that opens
+// on the desktop (Party, Quest log, Menu, ...) is drawn in one of these.
+Box {
+    id: win
+    property string title
+    property color titleFill: Theme.titleFill
+    property var tabs: []                 // words shown under the title bar
+    property int tab: 0                   // the one that is picked
+    property int padding: 10
+    property bool closable: true
+    signal closed()
+    signal tabPicked(int index)
+    default property alias content: body.data
+    readonly property int titleHeight: 22
+
+    fill: Theme.fill(0)
+
+    // Title bar
+    Rectangle {
+        id: bar
+        x: Theme.line; y: Theme.line
+        width: win.width - Theme.line * 2; height: win.titleHeight
+        color: win.titleFill
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.line; color: Theme.ink }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 7; anchors.rightMargin: 7; anchors.bottomMargin: Theme.line
+            spacing: 8
+            Rectangle {   // close box
+                implicitWidth: 11; implicitHeight: 11
+                color: closeHover.hovered && win.closable ? Theme.ink : Theme.paper
+                border.width: Theme.line; border.color: Theme.ink
+                HoverHandler { id: closeHover; cursorShape: win.closable ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                TapHandler { enabled: win.closable; onTapped: win.closed() }
+            }
+            Stripes { Layout.fillWidth: true }
+            Text {
+                text: win.title
+                font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
+                color: Theme.ink
+            }
+            Stripes { Layout.fillWidth: true }
+            Rectangle {   // zoom box, drawn only
+                implicitWidth: 11; implicitHeight: 11
+                color: Theme.paper
+                border.width: Theme.line; border.color: Theme.ink
+                Rectangle { x: 1; y: 1; width: 5; height: 5; color: "transparent"; border.width: Theme.line; border.color: Theme.ink }
+            }
+        }
+    }
+
+    // Tabs
+    Rectangle {
+        id: tabRow
+        visible: win.tabs.length > 0
+        x: Theme.line; y: bar.y + bar.height
+        width: win.width - Theme.line * 2; height: visible ? 22 : 0
+        color: Theme.paper
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.line; color: Theme.ink }
+        Row {
+            x: 8; height: parent.height - Theme.line
+            spacing: 6
+            Repeater {
+                model: win.tabs
+                Rectangle {
+                    required property var modelData
+                    required property int index
+                    readonly property bool on: index === win.tab
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: word.implicitWidth + 12; height: 16
+                    color: on ? Theme.ink : "transparent"
+                    Text {
+                        id: word
+                        anchors.centerIn: parent
+                        text: parent.modelData
+                        font.family: Theme.uiFont; font.pixelSize: 12
+                        font.weight: parent.on ? Font.DemiBold : Font.Normal
+                        color: parent.on ? Theme.paper : Theme.ink
+                    }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: { win.tab = parent.index; win.tabPicked(parent.index) } }
+                }
+            }
+        }
+    }
+
+    Item {
+        id: body
+        x: Theme.line + win.padding
+        y: tabRow.y + tabRow.height + win.padding
+        width: win.width - (Theme.line + win.padding) * 2
+        height: win.height - y - Theme.line - win.padding
+        clip: true
+    }
+}

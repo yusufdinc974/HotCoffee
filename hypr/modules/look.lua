@@ -1,5 +1,8 @@
--- Gaps, borders, rounding, blur and motion. Colours come from the theme.
+-- Gaps, borders, corners and motion. Colours come from the theme.
+-- The retro look: square corners, a solid ink outline and a hard shadow
+-- offset to the bottom right, like a window from an old desktop.
 local t, look, rgba = RICE.theme, RICE.look, RICE.rgba
+local ink, shade = t.ink or t.text, t.shadow or t.ink or t.text
 
 hl.config({
     general = {
@@ -7,8 +10,8 @@ hl.config({
         gaps_out    = look.gaps_out,
         border_size = look.border,
         col = {
-            active_border   = rgba(t.accent, 1),   -- one solid colour: the theme's accent
-            inactive_border = rgba(t.muted, 0.25),
+            active_border   = rgba(ink, 1),        -- one solid colour: the theme's ink
+            inactive_border = rgba(ink, 0.55),
         },
         resize_on_border = true,
         layout = "dwindle",
@@ -16,14 +19,16 @@ hl.config({
 
     decoration = {
         rounding       = look.rounding,
-        rounding_power = 2.4,
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
         shadow = {
             enabled      = true,
-            range        = 18,
-            render_power = 3,
-            color        = rgba("000000", t.mode == "light" and 0.18 or 0.45),
+            range        = 1,
+            render_power = 1,
+            sharp        = true,
+            offset       = "5 5",
+            color        = rgba(shade, 1),
+            color_inactive = rgba(shade, 0.6),
         },
         blur = {
             enabled  = look.blur,

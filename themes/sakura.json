@@ -1,30 +1,39 @@
 {
-  "name": "Sakura",
-  "group": "pastel",
+  "name": "Sakura Milk",
+  "group": "light",
   "mode": "light",
-  "description": "Cherry blossom: vivid petal pink on soft blush, with leaf green and sunlight.",
-  "bg": "#fce3ea",
-  "surface": "#fff4f7",
-  "text": "#4a2434",
-  "muted": "#a7758a",
-  "accent": "#f0528c",
-  "working": "#f0528c",
-  "needs": "#f08a00",
-  "done": "#4fa63a",
-  "terminal": {
-    "yellow": "#d98200",
-    "cyan": "#1f9d9d",
-    "magenta": "#a445b8",
-    "red": "#d81b43"
+  "description": "Strawberry milk pink with polka dots.",
+  "ink": "#3b0f22",
+  "paper": "#fff7fa",
+  "muted": "#7d3b55",
+  "shadow": "#3b0f22",
+  "title": "#ffb3cf",
+  "fills": [
+    "#ffe3ee",
+    "#fff1c9",
+    "#e3fff2",
+    "#ffd0e3",
+    "#efe3ff"
+  ],
+  "desk": "#ff9ec4",
+  "pattern": {
+    "kind": "dots",
+    "color": "#ffffff",
+    "alpha": 0.6,
+    "size": 16
   },
+  "screen": "#3b0f22",
+  "screen_text": "#ffd0e0",
+  "accent": "#d6246a",
+  "working": "#8f7bff",
+  "needs": "#e0245e",
+  "done": "#2fbf86",
+  "bg": "#ff9ec4",
+  "surface": "#fff7fa",
+  "text": "#3b0f22",
   "wallpapers": [
-    "q6go6l",
-    "powjde",
-    "9o6py8",
-    "9mjoy1",
-    "3z939y",
-    "73kkov",
-    "k8w561",
-    "gwdvxq"
+    "3zp6o9",
+    "57eey1",
+    "g771we"
   ]
 }

@@ -2,45 +2,45 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.services
 
-// One dot per workspace: a long accent pill for the current one,
-// a solid dot when it has windows, a faint dot when it is empty.
-// On a left or right bar the dots stack and the pill stands upright.
+// Workspace numbers: the current one printed in reverse (paper on ink),
+// one with windows in ink, an empty one faint. On a left or right bar they stack.
 Grid {
     id: root
     property bool vertical: BarLayout.vertical
     rows: vertical ? -1 : 1
     columns: vertical ? 1 : -1
-    spacing: 7
+    spacing: 2
 
     Repeater {
         model: Settings.workspaces
 
-        Item {
-            id: dot
+        Rectangle {
+            id: cell
             required property int index
             readonly property int wsId: index + 1
             readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId) ?? null
             readonly property bool current: Hyprland.focusedWorkspace?.id === wsId
             readonly property bool occupied: ws !== null
-            property real stretch: current ? 24 : 8     // the long side of the dot
-            Behavior on stretch { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+            implicitWidth: 18; implicitHeight: 18
+            color: current ? Theme.ink : hover.hovered ? Theme.alpha(Theme.ink, 0.12) : "transparent"
 
-            implicitHeight: root.vertical ? stretch : 16
-            implicitWidth: root.vertical ? 16 : stretch
-
-            Rectangle {
+            Text {
                 anchors.centerIn: parent
-                height: root.vertical ? dot.stretch : 8
-                width: root.vertical ? 8 : dot.stretch
-                radius: 4
-                color: dot.current ? Theme.accent
-                     : dot.occupied ? Theme.text
-                     : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, hover.hovered ? 0.8 : 0.4)
-                Behavior on color { ColorAnimation { duration: 180 } }
+                text: cell.wsId
+                font.family: Theme.uiFont; font.pixelSize: 12
+                font.weight: cell.current || cell.occupied ? Font.DemiBold : Font.Normal
+                color: cell.current ? Theme.paper : cell.occupied ? Theme.ink : Theme.alpha(Theme.ink, 0.4)
+            }
+            // a window is here: a small mark under the number
+            Rectangle {
+                visible: cell.occupied && !cell.current
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                width: 6; height: 1; color: Theme.ink
             }
 
             HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: Hyprland.dispatch("hl.dsp.focus({ workspace = " + dot.wsId + " })") }
+            TapHandler { onTapped: Hyprland.dispatch("hl.dsp.focus({ workspace = " + cell.wsId + " })") }
         }
     }
 }

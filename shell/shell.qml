@@ -12,6 +12,7 @@ import qs.power
 import qs.desk
 import qs.notifications
 import qs.osd
+import qs.retro
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
@@ -24,6 +25,7 @@ ShellRoot {
         Scope {
             id: perScreen
             required property var modelData
+            Backdrop { screen: perScreen.modelData }   // first: the pages are drawn over it
             Bar    { screen: perScreen.modelData }
             Desk   { screen: perScreen.modelData }
             HomePage     { screen: perScreen.modelData }

@@ -25,9 +25,25 @@ Singleton {
     property color needs:   tokens.needs   ?? "#ff7ab0"
     property color done:    tokens.done    ?? "#6fe3b4"
 
+    // The retro look: ink outlines, paper windows, pastel fills, a hard shadow,
+    // a desk colour with a drawn pattern, and the "screen" of terminals and monitors.
+    property color ink:     tokens.ink     ?? text
+    property color paper:   tokens.paper   ?? surface
+    property color shadow:  tokens.shadow  ?? ink
+    property color titleFill: tokens.title ?? accent
+    property color desk:    tokens.desk    ?? bg
+    property color screen:  tokens.screen  ?? "#1d1730"
+    property color screenText: tokens.screen_text ?? "#c8ffe0"
+    readonly property var fills: tokens.fills ?? ["#eafff4", "#fff1c9", "#ffd9e8", "#d9ccff", "#c9f5e0"]
+    function fill(i) { return fills[((i % fills.length) + fills.length) % fills.length] }
+    readonly property var pattern: tokens.pattern ?? ({ kind: "grid", color: "#ffffff", alpha: 0.4, size: 24 })
+    readonly property string wallpaper: tokens.wallpaper ?? ""
+    readonly property int line: 1           // outline width
+    readonly property int drop: 4           // how far the hard shadow falls
+
     // Derived colours used by every panel
-    readonly property color panel:   Qt.rgba(surface.r, surface.g, surface.b, 0.86)
-    readonly property color outline: Qt.rgba(text.r, text.g, text.b, dark ? 0.10 : 0.14)
+    readonly property color panel:   tokens.paper ? paper : Qt.rgba(surface.r, surface.g, surface.b, 0.86)
+    readonly property color outline: tokens.ink ? ink : Qt.rgba(text.r, text.g, text.b, dark ? 0.10 : 0.14)
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     readonly property color faint:   Qt.rgba(text.r, text.g, text.b, 0.08)
@@ -41,8 +57,11 @@ Singleton {
     Behavior on working { ColorAnimation { duration: root.fade } }
     Behavior on needs   { ColorAnimation { duration: root.fade } }
     Behavior on done    { ColorAnimation { duration: root.fade } }
+    Behavior on ink     { ColorAnimation { duration: root.fade } }
+    Behavior on paper   { ColorAnimation { duration: root.fade } }
+    Behavior on desk    { ColorAnimation { duration: root.fade } }
 
-    readonly property string uiFont: "Inter"
+    readonly property string uiFont: "JetBrainsMono Nerd Font"     // one plain mono face everywhere
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
 

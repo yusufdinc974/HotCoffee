@@ -1,98 +1,123 @@
 import QtQuick
 import qs.services
-import qs.settings.controls
 
-// A theme you can pick: a tiny desktop drawn in the theme's own colours.
-// These colours come from the theme's file, not from the theme in use.
-Rectangle {
+// A theme you can pick: a tiny retro desktop drawn in the theme's own colours
+// (its desk and pattern, two windows, its fills). These colours come from the
+// theme's file, not from the theme in use.
+Item {
     id: card
     property var theme: ({})
     property bool current: false
     signal picked()
+    readonly property color ink: theme.ink ?? theme.text ?? "#000000"
+    readonly property color paper: theme.paper ?? theme.surface ?? "#ffffff"
+    readonly property color shade: theme.shadow ?? ink
+    readonly property var fills: theme.fills ?? [paper, paper, paper, paper, paper]
+    readonly property var pat: theme.pattern ?? ({ kind: "grid", color: "#ffffff", alpha: 0.3, size: 12 })
 
-    height: 184
-    radius: 18
-    color: Theme.mix(Theme.surface, Theme.bg, 0.45)
-    border.width: current ? 3 : 1
-    border.color: current ? Theme.accent : Theme.outline
-    scale: hover.hovered && !current ? 1.02 : 1
-    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-    Behavior on border.color { ColorAnimation { duration: 160 } }
+    height: 168
 
+    // the card's own shadow, in the theme in use
+    Rectangle { x: card.current ? 5 : 3; y: x; width: parent.width; height: parent.height; color: Theme.shadow }
     Rectangle {
-        id: scene
-        x: 11; y: 11
-        width: parent.width - 22; height: 100
-        radius: 10
-        color: card.theme.bg
-        border.width: 1; border.color: Theme.outline
+        id: face
+        anchors.fill: parent
+        color: Theme.paper
+        border.width: card.current ? 2 : Theme.line; border.color: Theme.ink
 
-        // The corner chips and the island, with the three agent lights
-        Rectangle { x: 8; y: 8; width: 30; height: 9; radius: 4.5; color: card.theme.surface }
-        Rectangle { x: parent.width - 38; y: 8; width: 30; height: 9; radius: 4.5; color: card.theme.surface }
         Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 8; width: 44; height: 9; radius: 4.5
-            color: card.theme.surface
-            Row {
-                anchors.centerIn: parent
-                spacing: 4
-                Repeater {
-                    model: [card.theme.working, card.theme.needs, card.theme.done]
-                    Rectangle { required property var modelData; width: 5; height: 5; radius: 2.5; color: modelData }
+            id: scene
+            x: 8; y: 8
+            width: parent.width - 16; height: 110
+            color: card.theme.desk ?? card.theme.bg ?? "#888888"
+            border.width: 1; border.color: Theme.ink
+            clip: true
+
+            Canvas {   // the theme's pattern, at half size
+                anchors.fill: parent
+                readonly property string key: JSON.stringify(card.pat) + width
+                onKeyChanged: requestPaint()
+                onPaint: {
+                    const c = getContext("2d"); c.reset()
+                    const p = card.pat, s = Math.max(2, (p.size ?? 24) / 2)
+                    c.fillStyle = p.color ?? "#fff"; c.strokeStyle = p.color ?? "#fff"; c.globalAlpha = p.alpha ?? 0.4
+                    const k = p.kind ?? "grid"
+                    if (k === "grid" || k === "lines") {
+                        for (let y = 0; y < height; y += s) c.fillRect(0, y, width, 1)
+                        if (k === "grid") for (let x = 0; x < width; x += s) c.fillRect(x, 0, 1, height)
+                    } else if (k === "dots") {
+                        for (let y = s / 2; y < height; y += s) for (let x = s / 2; x < width; x += s) c.fillRect(x, y, 2, 2)
+                    } else if (k === "check") {
+                        for (let y = 0, r = 0; y < height; y += s, r++) for (let x = (r % 2) * s; x < width; x += s * 2) c.fillRect(x, y, s, s)
+                    } else {
+                        c.beginPath()
+                        for (let d = -height; d < width; d += s) {
+                            c.moveTo(d, height); c.lineTo(d + height, 0)
+                            if (k === "weave") { c.moveTo(d, 0); c.lineTo(d + height, height) }
+                        }
+                        c.stroke()
+                    }
                 }
             }
-        }
-        // Two windows: the focused one wears the accent
-        Rectangle {
-            x: 8; y: 24; width: (parent.width - 22) * 0.58; height: 68; radius: 6
-            color: card.theme.surface
-            border.width: 2; border.color: card.theme.accent
-            Column {
-                x: 8; y: 9; spacing: 5
-                Rectangle { width: 46; height: 4; radius: 2; color: card.theme.text }
-                Rectangle { width: 64; height: 4; radius: 2; color: card.theme.muted }
-                Rectangle { width: 34; height: 4; radius: 2; color: card.theme.muted }
-                Rectangle { width: 52; height: 4; radius: 2; color: card.theme.done }
+            // the menu bar
+            Rectangle {
+                width: parent.width; height: 9; color: card.paper
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: card.ink }
+                Rectangle { x: 4; y: 2; width: 18; height: 4; color: card.ink }
+                Rectangle { x: parent.width - 22; y: 2; width: 18; height: 4; color: card.ink }
             }
-        }
-        Rectangle {
-            x: 8 + (parent.width - 22) * 0.58 + 6; y: 24
-            width: (parent.width - 22) * 0.42; height: 68; radius: 6
-            color: card.theme.surface
-            Column {
-                x: 8; y: 9; spacing: 5
-                Rectangle { width: 30; height: 4; radius: 2; color: card.theme.muted }
-                Rectangle { width: 40; height: 4; radius: 2; color: card.theme.needs }
+            component Mini: Item {
+                property color fill
+                property color bar
+                Rectangle { x: 2; y: 2; width: parent.width; height: parent.height; color: card.shade }
+                Rectangle {
+                    anchors.fill: parent; color: parent.fill
+                    border.width: 1; border.color: card.ink
+                    Rectangle {
+                        x: 1; y: 1; width: parent.width - 2; height: 7; color: parent.parent.bar
+                        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: card.ink }
+                    }
+                    Column {
+                        x: 6; y: 13; spacing: 4
+                        Rectangle { width: 30; height: 3; color: card.ink }
+                        Rectangle { width: 42; height: 3; color: card.theme.muted ?? card.ink }
+                        Rectangle { width: 22; height: 3; color: card.theme.needs ?? card.ink }
+                    }
+                }
             }
+            Mini { x: 10; y: 20; width: parent.width * 0.5; height: 56; fill: card.fills[0]; bar: card.theme.title ?? card.paper }
+            Mini { x: parent.width * 0.42; y: 44; width: parent.width * 0.5; height: 52; fill: card.fills[1]; bar: card.fills[3] }
         }
-    }
 
-    Text {
-        x: 14; y: 121
-        width: parent.width - 28 - tag.width - 8
-        elide: Text.ElideRight
-        text: card.theme.name ?? ""
-        font.family: Theme.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold
-        color: Theme.text
-    }
-    Rectangle {
-        id: tag
-        anchors.right: parent.right; anchors.rightMargin: 14
-        y: 120; height: 20; width: tagText.implicitWidth + 16; radius: 10
-        color: card.current ? Theme.accent : Theme.faint
         Text {
-            id: tagText
-            anchors.centerIn: parent
-            text: card.current ? "in use" : (card.theme.mode ?? "dark")
-            font.family: Theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold
-            color: card.current ? Theme.bg : Theme.muted
+            x: 10; y: 126
+            width: parent.width - 20 - tag.width - 8
+            elide: Text.ElideRight
+            text: card.theme.name ?? ""
+            font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold
+            color: Theme.ink
         }
-    }
-    Swatches {
-        x: 14; y: 150
-        rim: Theme.mix(card.color, Theme.text, 0.3)   // so a dot the colour of the card still shows
-        colors: [card.theme.bg, card.theme.surface, card.theme.accent, card.theme.working, card.theme.needs, card.theme.done]
+        Rectangle {
+            id: tag
+            anchors.right: parent.right; anchors.rightMargin: 10
+            y: 125; height: 18; width: tagText.implicitWidth + 12
+            color: card.current ? Theme.ink : "transparent"
+            border.width: Theme.line; border.color: Theme.ink
+            Text {
+                id: tagText
+                anchors.centerIn: parent
+                text: card.current ? "in use" : (card.theme.mode ?? "dark")
+                font.family: Theme.uiFont; font.pixelSize: 11
+                color: card.current ? Theme.paper : Theme.ink
+            }
+        }
+        Row {   // its fills
+            x: 10; y: 148; spacing: 3
+            Repeater {
+                model: card.fills
+                Rectangle { required property var modelData; width: 14; height: 10; color: modelData; border.width: 1; border.color: card.ink }
+            }
+        }
     }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }

@@ -1,0 +1,35 @@
+{
+  "name": "Classic Mono",
+  "group": "light",
+  "mode": "light",
+  "description": "Black, white and grey, like a desktop from 1987.",
+  "ink": "#000000",
+  "paper": "#ffffff",
+  "muted": "#4a4a4a",
+  "shadow": "#000000",
+  "title": "#ffffff",
+  "fills": [
+    "#ffffff",
+    "#f0f0f0",
+    "#ffffff",
+    "#e4e4e4",
+    "#ffffff"
+  ],
+  "desk": "#a8a8a8",
+  "pattern": {
+    "kind": "check",
+    "color": "#000000",
+    "alpha": 0.35,
+    "size": 4
+  },
+  "screen": "#000000",
+  "screen_text": "#ffffff",
+  "accent": "#000000",
+  "working": "#6a6a6a",
+  "needs": "#d0021b",
+  "done": "#b4b4b4",
+  "bg": "#a8a8a8",
+  "surface": "#ffffff",
+  "text": "#000000",
+  "wallpapers": []
+}

@@ -80,15 +80,21 @@ PanelWindow {
     // The middle, on whole pixels the way an anchor would do it
     function centred(room, size) { return room / 2 - (Math.floor(size) % 2 ? (size + 1) / 2 : size / 2) }
 
+    Rectangle {   // the hard shadow
+        visible: !win.hidden
+        x: pill.x + (win.open ? Theme.drop : 3); y: pill.y + (win.open ? Theme.drop : 3)
+        width: pill.width; height: pill.height
+        color: Theme.shadow
+    }
     Rectangle {
         id: pill
         x: win.vertical ? (win.far ? win.width - win.gap - width : win.gap) : win.centred(win.width, width) + win.shift
         y: win.vertical ? win.centred(win.height, height) + win.shift : (win.far ? win.height - win.gap - height : win.gap)
         width: win.open ? 440 : win.vertical ? win.restThick : win.restLen
         height: win.open ? expanded.implicitHeight + 28 : win.vertical ? win.restLen : win.restThick
-        radius: win.open ? 24 : Math.min(Settings.barRadius, win.restThick / 2)
+        radius: win.open ? 0 : Math.min(Settings.barRadius, win.restThick / 2)
         color: win.hidden ? "transparent" : Theme.panel
-        border.width: win.hidden ? 0 : win.asking ? 2 : 1
+        border.width: win.hidden ? 0 : win.asking ? 2 : Theme.line
         border.color: win.asking ? Theme.needs : Theme.outline
         clip: true
 
