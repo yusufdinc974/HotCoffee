@@ -8,7 +8,8 @@ Page {
     title: "Windows"
     blurb: "Space, borders and motion of your windows. The desktop reloads a moment after you let go."
     keys: ["look.scale", "look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.opacity", "look.opacity_inactive",
-           "look.shadow", "look.blur", "look.animations", "look.terminal_opacity", "look.terminal_padding"]
+           "look.shadow", "look.blur", "look.animations", "look.terminal_opacity", "look.terminal_padding",
+           "look.terminal_font_size", "look.focus_follows_mouse"]
 
     readonly property int gapsIn: Prefs.get("look.gaps_in", 0)
     readonly property int gapsOut: Prefs.get("look.gaps_out", 0)
@@ -17,6 +18,8 @@ Page {
     readonly property bool shadow: Prefs.get("look.shadow", true)
     readonly property int termOpacity: Prefs.get("look.terminal_opacity", 100)
     readonly property int termPadding: Prefs.get("look.terminal_padding", 12)
+    readonly property int termFont: Prefs.get("look.terminal_font_size", 12)
+    readonly property bool followMouse: Prefs.get("look.focus_follows_mouse", false)
     readonly property int border: Prefs.get("look.border", 2)
     readonly property int rounding: Prefs.get("look.rounding", 0)
     readonly property bool blur: Prefs.get("look.blur", false)
@@ -108,6 +111,11 @@ Page {
             Slider { from: 30; to: 100; suffix: " %"; value: page.opacityInactive; onMoved: v => Prefs.set("look.opacity_inactive", v) }
         }
         SettingRow {
+            title: "Focus follows the mouse"
+            hint: "Off: the keys stay with the window you clicked, so a pop-up keeps them while the mouse is elsewhere."
+            Toggle { on: page.followMouse; onToggled: v => Prefs.set("look.focus_follows_mouse", v) }
+        }
+        SettingRow {
             title: "Hard shadow"
             hint: "The ink shadow at the bottom right of each window."
             Toggle { on: page.shadow; onToggled: v => Prefs.set("look.shadow", v) }
@@ -128,8 +136,13 @@ Page {
     // A mode changes gaps, dimming, the bar and notifications together (Super + M, Super + F1...F6)
     Section {
         SettingRow {
+            title: "Terminal text size"
+            hint: "Points. The terminal's colours are always kept readable against its background."
+            Slider { from: 8; to: 20; suffix: " pt"; value: page.termFont; onMoved: v => Prefs.set("look.terminal_font_size", v) }
+        }
+        SettingRow {
             title: "Terminal background opacity"
-            hint: "Only the terminal's background: the text stays solid."
+            hint: "Only the background: the text stays solid, and what shows through is blurred."
             Slider { from: 30; to: 100; suffix: " %"; value: page.termOpacity; onMoved: v => Prefs.set("look.terminal_opacity", v) }
         }
         SettingRow {
