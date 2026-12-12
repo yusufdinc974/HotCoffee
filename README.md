@@ -82,6 +82,18 @@ what.
 to-do list with no XP. From a terminal: `hotcoffee quest add water the plants`,
 `hotcoffee quest done 3`, `hotcoffee quest list`, `hotcoffee game`.
 
+### Wallpapers and the Auto theme
+
+Super + W opens the wallpaper picker: the theme's pictures as a strip along
+the bottom of the screen, so a click shows one on the desktop before you
+decide. "Get the rest" downloads the ones still missing, "Open the folder"
+lets you add your own, and "Change it by itself" shuffles every few minutes.
+
+The **Auto** theme makes its colours from the wallpaper you are looking at:
+the desk, paper, ink, title bars and fills all follow the picture, while the
+agent colours stay blue, pink and green so they can never be mixed up. Its
+pictures are your own (in its folder) plus every theme's.
+
 ### GitHub
 
 If you are signed in with `gh auth login`, the Quest log reads GitHub through
@@ -199,7 +211,8 @@ screen.
 | Super + F | Fullscreen |
 | Super + G | Float or tile |
 | Super + T | Next theme |
-| Super + W | Next wallpaper of the theme |
+| Super + W | Wallpaper picker |
+| Super + Shift + W | Next wallpaper of the theme |
 | Super + Space | App launcher |
 | Super + A | Open or close the island |
 | Super + Shift + A | Party (your agents) |

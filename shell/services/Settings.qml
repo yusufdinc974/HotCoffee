@@ -54,6 +54,8 @@ Singleton {
     readonly property int notifTimeout: notifications.timeout ?? 6     // seconds a pop-up stays
     readonly property string osdBacklight: (all.osd ?? ({})).backlight ?? ""   // "" = first one in /sys/class/backlight
 
+    readonly property int wallpaperShuffleMinutes: (all.wallpaper ?? ({})).shuffle_minutes ?? 0   // 0 = never change by itself
+
     function set(key, value) { Quickshell.execDetached([riceId, "set", key, String(value)]) }
 
     FileView {

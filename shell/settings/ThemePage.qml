@@ -43,6 +43,7 @@ Page {
             line: false
             PillButton { text: "‹  Previous wallpaper"; implicitHeight: 34; radius: 17; onPressed: Prefs.stepWallpaper("prev") }
             PillButton { text: "Next wallpaper  ›"; implicitHeight: 34; radius: 17; onPressed: Prefs.stepWallpaper("next") }
+            PillButton { text: "Choose…"; primary: true; implicitHeight: 34; onPressed: Prefs.run([Prefs.cli, "wallpaper", "pick", "open"]) }
         }
     }
 }

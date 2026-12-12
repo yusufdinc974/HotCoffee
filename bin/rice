@@ -6,8 +6,10 @@ called as `hotcoffee theme next` and so on. Only the Python standard library
 is used.
 """
 import argparse
+import hashlib
 import json
 import os
+import random
 import shutil
 import signal
 import subprocess
@@ -40,6 +42,8 @@ CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / RICE_ID
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / RICE_ID
 DATA_DIR = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / RICE_ID
 WALL_DIR = DATA_DIR / "wallpapers"
+THUMB_DIR = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / RICE_ID / "thumbs"
+AUTO = "auto"  # the theme whose colours are made from the wallpaper
 SHELL_DIR = REPO / "shell"
 SETTINGS = CONFIG_DIR / "settings.json"
 THEME_DIRS = [CONFIG_DIR / "themes", REPO / "themes"]  # user themes win
@@ -57,7 +61,7 @@ DEFAULT_SETTINGS = {
     "github": {"enabled": True},
 }
 # Themes are shown in this order first (light, then dark); any others follow alphabetically.
-THEME_ORDER = ["lavender", "sakura", "mint", "peach", "classic", "night", "amber", "deep-sea"]
+THEME_ORDER = ["lavender", "sakura", "mint", "peach", "classic", "night", "amber", "deep-sea", AUTO]
 
 
 # ---------- settings and themes ----------
@@ -109,7 +113,34 @@ def load_theme(theme_id):
     theme = json.loads(files[theme_id].read_text())
     theme["id"] = theme_id
     theme.setdefault("accent", theme["working"])  # the theme's signature colour
+    if theme.get("auto"):
+        theme.update(auto_palette())
     return theme
+
+
+def auto_palette():
+    """Auto theme: the colours of the current wallpaper, remembered until the picture changes."""
+    wallpaper = current_wallpaper(load_settings(), AUTO)
+    if not wallpaper:
+        return {}                                        # no picture yet: the theme file's own colours
+    sys.path.insert(0, str(REPO / "bin"))
+    import auto_theme
+    stat = wallpaper.stat()
+    key = f"{wallpaper}|{stat.st_mtime_ns}|{stat.st_size}|{auto_theme.VERSION}"
+    cache = STATE_DIR / "auto-palette.json"
+    try:
+        saved = json.loads(cache.read_text())
+        if saved["key"] == key:
+            return saved["palette"]
+    except (OSError, ValueError, KeyError):
+        pass
+    palette = auto_theme.generate(wallpaper)
+    if not palette:
+        return {}
+    palette["description"] = f"Colours made from {wallpaper.name}."
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"key": key, "palette": palette}, indent=1) + "\n")
+    return palette
 
 
 # ---------- colour helpers ----------
@@ -215,20 +246,33 @@ def write_kitty(theme):
 
 
 # ---------- wallpapers ----------
+IMAGES = (".png", ".jpg", ".jpeg", ".webp")
 # Images are never stored in the repo. A theme lists wallhaven ids and the
 # files are downloaded once into ~/.local/share/<id>/wallpapers/<theme>/.
 
 def theme_wallpapers(theme_id):
+    """The pictures of a theme: the downloaded ones and any image you put in its folder."""
     folder = WALL_DIR / theme_id
+    if theme_id == AUTO:  # Auto has no pool of its own: your own pictures first, then every theme's
+        ids = theme_ids()
+        # only the folders of today's themes: pictures left from removed themes stay out
+        others = [name for name in ids if name != AUTO and (WALL_DIR / name).is_dir()]
+        mine = sorted(p for p in folder.iterdir() if p.suffix.lower() in IMAGES) if folder.is_dir() else []
+        return mine + [p for name in others for p in theme_wallpapers(name)]
     if not folder.is_dir():
         return []
-    files = [p for p in folder.iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
+    files = [p for p in folder.iterdir() if p.suffix.lower() in IMAGES]
     try:  # the theme's own order first, then anything the user added
         order = load_theme(theme_id).get("wallpapers", [])
     except SystemExit:
         order = []
     rank = {wall_id: i for i, wall_id in enumerate(order)}
     return sorted(files, key=lambda p: (rank.get(p.stem, len(rank)), p.name))
+
+
+def wall_key(theme_id, path):
+    """How settings.json remembers a picture. Auto mixes folders, so it keeps the folder too."""
+    return f"{path.parent.name}/{path.name}" if theme_id == AUTO else path.name
 
 
 def http_get(url):
@@ -270,9 +314,81 @@ def current_wallpaper(settings, theme_id):
         return None
     chosen = settings.get("wallpaper", {}).get(theme_id)
     for path in files:
-        if path.name == chosen:
+        if chosen in (wall_key(theme_id, path), path.name):
             return path
     return files[0]
+
+
+def thumbnail(path):
+    """A small copy of a picture for the picker, made once and kept in the cache folder.
+    The originals are up to 4K: far too heavy to show a whole row of."""
+    stat = path.stat()
+    thumb = THUMB_DIR / (hashlib.sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}".encode()).hexdigest()[:20] + ".jpg")
+    if not thumb.exists():
+        THUMB_DIR.mkdir(parents=True, exist_ok=True)
+        part = thumb.with_name(f"{thumb.stem}.{os.getpid()}.part.jpg")
+        subprocess.run(["gm", "convert", "-size", "960x540", f"{path}[0]", "-resize", "480x270^", "-gravity", "center",
+                        "-extent", "480x270", "-quality", "86", str(part)], capture_output=True)
+        if part.exists():
+            part.replace(thumb)                          # never a half-written file under the final name
+    return thumb if thumb.exists() else None
+
+
+def wallpaper_credits(folder):
+    """Who uploaded what: {wallhaven id: (page, uploader)} from the folder's SOURCES.txt."""
+    found = {}
+    try:
+        for line in (folder / "SOURCES.txt").read_text().splitlines():
+            wall_id, _, rest = line.strip().partition("  ")
+            url, _, user = rest.partition("  uploaded by ")
+            if wall_id:
+                found[wall_id] = (url.strip(), user.strip())
+    except OSError:
+        pass
+    return found
+
+
+def fetch_marker():
+    return STATE_DIR / "wallpaper-fetch.pid"
+
+
+def fetching():
+    """True while a `wallpaper fetch` is still downloading."""
+    try:
+        os.kill(int(fetch_marker().read_text()), 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def wallpaper_json(settings, theme_id):
+    """For the picker: one line about the theme, then one line per picture as its thumbnail is ready."""
+    from concurrent.futures import ThreadPoolExecutor
+    theme = load_theme(theme_id)
+    files = theme_wallpapers(theme_id)
+    current = current_wallpaper(settings, theme_id)
+    pool = theme.get("wallpapers", [])
+    if theme_id == AUTO and not files:                   # nothing anywhere yet: offer the default theme's pictures
+        pool = load_theme(DEFAULT_SETTINGS["theme"]).get("wallpapers", [])
+    have = {p.stem for p in files}
+    (WALL_DIR / theme_id).mkdir(parents=True, exist_ok=True)   # so "add your own" has a folder to open
+    print(json.dumps({
+        "theme": theme_id, "name": theme["name"], "auto": theme_id == AUTO, "folder": str(WALL_DIR / theme_id),
+        "current": wall_key(theme_id, current) if current else "", "count": len(files),
+        "total": len(pool), "missing": len([w for w in pool if w not in have]), "fetching": fetching(),
+    }), flush=True)
+    credits = {}
+
+    def describe(path):
+        folder = path.parent
+        if folder not in credits:
+            credits[folder] = wallpaper_credits(folder)
+        url, user = credits[folder].get(path.stem, ("", ""))
+        return {"key": wall_key(theme_id, path), "name": path.name, "path": str(path), "from": folder.name,
+                "thumb": str(thumbnail(path) or ""), "url": url, "by": user}
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        for item in workers.map(describe, files):
+            print(json.dumps(item), flush=True)
 
 
 def set_wallpaper(path, first=False):
@@ -316,7 +432,7 @@ def apply(reload=True, first=False):
         subprocess.run(["pkill", "-USR1", "-x", "kitty"], capture_output=True)  # kitty re-reads its config
         wallpaper = current_wallpaper(settings, theme["id"])
         set_wallpaper(wallpaper, first=first)
-        if not wallpaper and theme.get("wallpapers") and in_hyprland() and not os.environ.get("HOTCOFFEE_FETCHING"):
+        if not wallpaper and (theme.get("wallpapers") or theme.get("auto")) and in_hyprland() and not os.environ.get("HOTCOFFEE_FETCHING"):
             # a theme used for the first time: get its wallpapers in the background
             subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "wallpaper", "fetch", theme["id"]],
                              env=dict(os.environ, HOTCOFFEE_FETCHING="1"), start_new_session=True,
@@ -513,17 +629,35 @@ def cmd_notify(args):
 def cmd_wallpaper(args):
     settings = load_settings()
     theme_id = settings["theme"]
+    if args.action == "pick":                            # the picker overlay
+        subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "wallpapers", args.name or "toggle"], capture_output=True)
+        return
     if args.action == "fetch":
         targets = theme_ids() if args.name == "all" else [args.name or theme_id]
         def show():                                      # only if you are still on that theme
             now = load_settings()
-            if now["theme"] == target:
-                set_wallpaper(current_wallpaper(now, target))
-                write_theme_state(now, load_theme(target))
-        for target in targets:
-            fetch_wallpapers(target, on_first=show)
+            if now["theme"] != wanted:
+                return
+            if wanted == AUTO:
+                apply()                                  # the first picture also brings the first colours
+            else:
+                set_wallpaper(current_wallpaper(now, wanted))
+                write_theme_state(now, load_theme(wanted))
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        fetch_marker().write_text(str(os.getpid()))      # the picker shows "getting..." while this file names a live process
+        try:
+            for wanted in targets:
+                target = wanted
+                if wanted == AUTO and not theme_wallpapers(AUTO):
+                    target = DEFAULT_SETTINGS["theme"]   # Auto borrows: start it off with the default pictures
+                fetch_wallpapers(target, on_first=show)
+        finally:
+            fetch_marker().unlink(missing_ok=True)
         if not os.environ.get("HOTCOFFEE_FETCHING"):
             apply()
+        return
+    if args.action == "json":
+        wallpaper_json(settings, theme_id)
         return
     files = theme_wallpapers(theme_id)
     if args.action == "list":
@@ -539,21 +673,25 @@ def cmd_wallpaper(args):
     if args.action in ("next", "prev"):
         index = files.index(current)
         chosen = files[(index + (1 if args.action == "next" else -1)) % len(files)]
+    elif args.action == "shuffle":                       # any other one
+        chosen = random.choice([p for p in files if p != current] or files)
     else:  # set <file name or id>
-        matches = [p for p in files if args.name in (p.name, p.stem)]
+        matches = [p for p in files if args.name in (p.name, p.stem, wall_key(theme_id, p))]
         if not matches:
             sys.exit(f"No wallpaper named {args.name} in {WALL_DIR / theme_id}")
         chosen = matches[0]
-    settings.setdefault("wallpaper", {})[theme_id] = chosen.name
     user = {}
     try:
         user = json.loads(SETTINGS.read_text())
     except (OSError, ValueError):
         pass
-    user.setdefault("wallpaper", {})[theme_id] = chosen.name
+    user.setdefault("wallpaper", {})[theme_id] = wall_key(theme_id, chosen)
     save_settings(user)
-    set_wallpaper(chosen)
-    write_theme_state(settings, load_theme(theme_id))
+    if theme_id == AUTO:
+        apply()                                          # new picture, new colours
+    else:
+        set_wallpaper(chosen)
+        write_theme_state(load_settings(), load_theme(theme_id))
     print(chosen.name)
 
 
@@ -1004,8 +1142,8 @@ def main():
     shot.set_defaults(func=cmd_shot)
 
     wall = sub.add_parser("wallpaper", help="download or change the wallpaper")
-    wall.add_argument("action", choices=["fetch", "list", "current", "next", "prev", "set"])
-    wall.add_argument("name", nargs="?", help="fetch: a theme id or 'all'; set: a file name")
+    wall.add_argument("action", choices=["pick", "fetch", "list", "json", "current", "next", "prev", "shuffle", "set"])
+    wall.add_argument("name", nargs="?", help="fetch: a theme id or 'all'; set: a file name; pick: toggle | open | close")
     wall.set_defaults(func=cmd_wallpaper)
 
     shell = sub.add_parser("shell", help="start, stop or restart the bar and island")

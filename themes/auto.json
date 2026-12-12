@@ -1,0 +1,36 @@
+{
+  "name": "Auto",
+  "group": "dark",
+  "mode": "dark",
+  "auto": true,
+  "description": "Colours made from the wallpaper you are looking at.",
+  "ink": "#e9ecfb",
+  "paper": "#1c2030",
+  "muted": "#a0a8cc",
+  "shadow": "#05060c",
+  "title": "#3d3f73",
+  "fills": [
+    "#23283d",
+    "#2b2742",
+    "#1f3138",
+    "#2f2a2a",
+    "#232f2a"
+  ],
+  "desk": "#2c3257",
+  "pattern": {
+    "kind": "grid",
+    "color": "#e9ecfb",
+    "alpha": 0.12,
+    "size": 24
+  },
+  "screen": "#0b0d16",
+  "screen_text": "#c8d4ff",
+  "accent": "#8fa6ff",
+  "working": "#6fb4ff",
+  "needs": "#ff8fa6",
+  "done": "#4fd97c",
+  "bg": "#2c3257",
+  "surface": "#1c2030",
+  "text": "#e9ecfb",
+  "wallpapers": []
+}
