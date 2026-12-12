@@ -520,7 +520,10 @@ While a song plays, the desktop moves with it (Settings > Music, or
   the bar;
 - the beat: the bar's and the island's hard shadows jump on each kick;
 - a "Now playing" card that slides in from a corner when the song changes
-  (a click opens Media).
+  (a click opens Media);
+- a record player on the desktop with the song's cover as the record's
+  label: it turns while the song plays, the arm lifts when you pause, and it
+  goes away when the player stops.
 
 The levels come from `cava`, and only while something plays and an effect
 shows them; with nothing playing nothing runs. Game and cinema modes pause
@@ -605,7 +608,7 @@ hotcoffee settings windows             # open it on a page
 | `idle.dim`, `idle.off`, `idle.suspend` (seconds, 0 never), `idle.suspendOnAC` | when the screen dims, turns off and the laptop sleeps |
 | `power.batteryLow`, `power.batteryCritical`, `night.temperature`, `notifications.timeout` | warnings, night light warmth, pop-up seconds |
 | `wallpaper.shuffle_minutes`, `weather.city`, `bar.tray`, `bar.system`, `media.artColours`, `games.gameMode` | everything else on the System and Bar pages |
-| `music.effects`, `music.desktop` (`bottom`, `top`, `off`), `music.style` (`blocks`, `bars`, `peaks`), `music.height` (percent), `music.intensity` (percent), `music.colour` (`theme`, `fills`, `cover`), `music.meter` (`island`, `bar`, `off`), `music.pulse`, `music.card` (a corner or `off`), `music.fps` (15, 24 by default, 30, 60) | the music effects (Settings > Music) |
+| `music.effects`, `music.desktop` (`bottom`, `top`, `off`), `music.style` (`blocks`, `bars`, `peaks`), `music.height` (percent), `music.intensity` (percent), `music.colour` (`theme`, `fills`, `cover`), `music.meter` (`island`, `bar`, `off`), `music.pulse`, `music.card` (a corner or `off`), `music.fps` (15, 24 by default, 30, 60), `music.record` (a corner or `off`), `music.record_size` (px) | the music effects (Settings > Music) |
 | `keyboard.layout`, `keyboard.variant` | the keyboard |
 
 ### Bar layouts

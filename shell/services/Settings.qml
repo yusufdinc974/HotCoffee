@@ -36,6 +36,9 @@ Singleton {
     readonly property real musicIntensity: Math.max(10, Math.min(100, music.intensity ?? 60)) / 100
     readonly property bool musicPulse: music.pulse ?? true                              // outlines and shadows kick on the beat
     readonly property string musicCard: pick(music.card, ["top-right", "bottom-right", "bottom-left", "top-left", "off"], "bottom-right")
+    // a record player on the desktop, with the cover as the label: a corner or off
+    readonly property string musicRecord: pick(music.record, ["bottom-left", "bottom-right", "top-left", "top-right", "off"], "bottom-left")
+    readonly property int musicRecordSize: Math.max(120, Math.min(420, music.record_size ?? 220))
     readonly property string musicColour: pick(music.colour, ["theme", "cover", "fills"], "theme")
     readonly property int musicFps: pick(music.fps, [15, 24, 30, 60], 24)   // 24: smooth enough, light on the laptop
     readonly property bool musicNeedsLevels: musicMeter !== "off" || musicDesktop !== "off" || musicPulse

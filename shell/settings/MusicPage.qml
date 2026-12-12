@@ -11,7 +11,7 @@ Page {
     title: "Music"
     blurb: "Effects that move while a song plays. They stop by themselves when the music stops."
     keys: ["music.effects", "music.desktop", "music.style", "music.height", "music.intensity", "music.colour",
-           "music.meter", "music.pulse", "music.card", "music.fps"]
+           "music.meter", "music.pulse", "music.card", "music.fps", "music.record", "music.record_size"]
 
     readonly property bool on: Prefs.get("music.effects", true)
     readonly property string desktop: Prefs.get("music.desktop", "bottom")
@@ -23,6 +23,8 @@ Page {
     readonly property bool pulse: Prefs.get("music.pulse", true)
     readonly property string card: Prefs.get("music.card", "bottom-right")
     readonly property int fps: Prefs.get("music.fps", 24)
+    readonly property string record: Prefs.get("music.record", "bottom-left")
+    readonly property int recordSize: Prefs.get("music.record_size", 220)
 
     Section {
         SettingRow {
@@ -87,6 +89,28 @@ Page {
             line: false
             enabled: page.on && page.desktop !== "off"
             Slider { from: 5; to: 60; suffix: " %"; value: page.height_; onMoved: v => Prefs.set("music.height", v) }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Record player"
+            hint: "A turntable on the desktop, behind your windows, with the song's cover as the label. It turns while the song plays."
+            enabled: page.on
+            Dropdown {
+                model: [{ value: "bottom-left", label: "Bottom left" }, { value: "bottom-right", label: "Bottom right" },
+                        { value: "top-left", label: "Top left" }, { value: "top-right", label: "Top right" },
+                        { value: "off", label: "Off" }]
+                value: page.record
+                onPicked: v => Prefs.set("music.record", v)
+            }
+        }
+        SettingRow {
+            title: "Record size"
+            hint: "How wide the record is."
+            line: false
+            enabled: page.on && page.record !== "off"
+            Slider { from: 120; to: 420; step: 10; suffix: " px"; value: page.recordSize; onMoved: v => Prefs.set("music.record_size", v) }
         }
     }
 
