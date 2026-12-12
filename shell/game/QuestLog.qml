@@ -19,7 +19,7 @@ FloatingWindow {
     property bool shown: false
     property int tab: 0
     readonly property var tabs: Game.on ? ["Quests", "Today", "Worlds", "Badges", "Log"] : (GitHub.ready ? ["To-do", "Repos"] : ["To-do"])
-    readonly property string page_: ["quests", "today", "worlds", "badges", "log"][Game.on ? tab : [0, 2][tab]]
+    readonly property string page_: ["quests", "today", "worlds", "badges", "log"][Game.on ? tab : ([0, 2][tab] ?? 0)] ?? "quests"
     onTabsChanged: if (tab >= tabs.length) tab = 0
 
     IpcHandler {
