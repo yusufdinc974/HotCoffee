@@ -341,7 +341,11 @@ and Ctrl + Shift + Tab (or Ctrl + Page Down / Page Up) switch a window's tabs,
 or the pages of Settings. Settings needs only the arrows: Up and Down pick a page in
 the list on the left, Right goes into it, then the arrows move to the nearest
 control in that direction (Left and Right also change a slider, switch or
-choice). Left with nothing further left goes back to the list. Esc closes or goes back one step. In quick settings
+choice). Left with nothing further left goes back to the list.
+Every other window works the same way: its tabs along the top take the focus
+when it opens, Left and Right pick a tab, Down goes in, the arrows move between
+the things inside, and Up with nothing above goes back to the tabs. In the
+calendar, Page Up and Page Down change the month. Esc closes or goes back one step. In quick settings
 the arrows change a level, Enter mutes it, Right opens a tile's list.
 
 Super + / opens the key sheet: every key below, with a search. It is read from

@@ -30,6 +30,52 @@ Box {
         tab = (i + tabs.length) % tabs.length
         tabPicked(tab)
     }
+    // Arrows: in the tab row Left / Right pick a tab and Down goes in. Inside, the arrows
+    // move to the nearest control in that direction (a control that uses an arrow itself
+    // keeps it), and Up with nothing above goes back to the tabs.
+    function focusTabs() { if (tabs.length > 0) tabRow.forceActiveFocus(); else enterContent() }
+    function inBody(item) { for (let p = item; p; p = p.parent) if (p === body) return true; return false }
+    function contentItems() {
+        const out = []
+        let i = body.nextItemInFocusChain(true)
+        for (let n = 0; i && n < 600; i = i.nextItemInFocusChain(true), n++) {
+            if (!inBody(i)) { if (out.length > 0) break; else continue }
+            if (i.visible && i.width > 0 && i.activeFocusOnTab && !out.includes(i)) out.push(i)
+        }
+        return out
+    }
+    function enterContent() { const items = contentItems(); if (items.length > 0) items[0].forceActiveFocus() }
+    function box(item) { const p = item.mapToItem(win, 0, 0); return { y: p.y, h: item.height, cx: p.x + item.width / 2, cy: p.y + item.height / 2 } }
+    function arrow(dir) {
+        const items = contentItems()
+        const from = items.find(i => i.activeFocus)
+        if (!from) {                               // on the content itself: the first control
+            if (items.length === 0) return false
+            items[0].forceActiveFocus(); return true
+        }
+        const a = box(from)
+        let best = null, bestScore = Infinity
+        for (const item of items) {
+            if (item === from) continue
+            const b = box(item)
+            const sameRow = b.y < a.y + a.h && b.y + b.h > a.y
+            let score
+            if (dir === "left" && sameRow && b.cx < a.cx - 1) score = a.cx - b.cx
+            else if (dir === "right" && sameRow && b.cx > a.cx + 1) score = b.cx - a.cx
+            else if (dir === "up" && !sameRow && b.cy < a.cy - 1) score = (a.cy - b.cy) + 2 * Math.abs(a.cx - b.cx)
+            else if (dir === "down" && !sameRow && b.cy > a.cy + 1) score = (b.cy - a.cy) + 2 * Math.abs(a.cx - b.cx)
+            else continue
+            if (score < bestScore) { bestScore = score; best = item }
+        }
+        if (best) { best.forceActiveFocus(); return true }
+        if (dir === "up" && tabs.length > 0) { tabRow.forceActiveFocus(); return true }
+        return false
+    }
+    Keys.onUpPressed: event => { if (!arrow("up")) event.accepted = false }
+    Keys.onDownPressed: event => { if (!arrow("down")) event.accepted = false }
+    Keys.onLeftPressed: event => { if (!arrow("left")) event.accepted = false }
+    Keys.onRightPressed: event => { if (!arrow("right")) event.accepted = false }
+
     Keys.onPressed: event => {
         const ctrl = event.modifiers & Qt.ControlModifier
         const next = ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_PageDown)
@@ -89,6 +135,16 @@ Box {
         width: win.width - win.outline * 2; height: visible ? 22 : 0
         color: Theme.paper
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.line; color: Theme.ink }
+        // The tab row takes the keys as one control: Left / Right pick, Down or Enter go in.
+        activeFocusOnTab: visible
+        Keys.onPressed: event => {
+            const k = event.key
+            if (k === Qt.Key_Left || k === Qt.Key_Right) win.pickTab(win.tab + (k === Qt.Key_Left ? -1 : 1))
+            else if (k === Qt.Key_Down || k === Qt.Key_Return || k === Qt.Key_Enter) win.enterContent()
+            else return
+            event.accepted = true
+        }
+        FocusRing { gap: 1 }
         Row {
             x: 8; height: parent.height - Theme.line
             spacing: 6

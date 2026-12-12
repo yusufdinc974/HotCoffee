@@ -184,5 +184,5 @@ FloatingWindow {
             }
         }
     }
-    onVisibleChanged: if (visible) body.forceActiveFocus()
+    onVisibleChanged: if (visible) { if (party.asking) body.forceActiveFocus(); else frame.focusTabs() }
 }

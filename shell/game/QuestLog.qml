@@ -34,6 +34,7 @@ FloatingWindow {
     readonly property var agentQuests: Agents.sessions.filter(s => !s.helper && (s.state === "working" || s.state === "needs"))
 
     Window {
+        id: frame
         anchors.fill: parent
         framed: false
         title: Game.word("Quest log", "To-do")
@@ -284,7 +285,7 @@ FloatingWindow {
             }
         }
     }
-    onVisibleChanged: if (visible) body.forceActiveFocus()
+    onVisibleChanged: if (visible) frame.focusTabs()
 
     component Heading: RowLayout {
         property alias text: label.text

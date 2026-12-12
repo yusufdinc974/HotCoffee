@@ -54,8 +54,15 @@ FloatingWindow {
             anchors.fill: parent
             focus: true
             Keys.onEscapePressed: cal.shown = false
-            Keys.onLeftPressed: cal.shift(-1)
-            Keys.onRightPressed: cal.shift(1)
+            // months: PgUp / PgDn anywhere, or Left / Right before a day is picked
+            Keys.onLeftPressed: event => { if (body.activeFocus) cal.shift(-1); else event.accepted = false }
+            Keys.onRightPressed: event => { if (body.activeFocus) cal.shift(1); else event.accepted = false }
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_PageUp) cal.shift(-1)
+                else if (event.key === Qt.Key_PageDown) cal.shift(1)
+                else return
+                event.accepted = true
+            }
 
             RowLayout {
                 anchors.fill: parent; anchors.margins: 14

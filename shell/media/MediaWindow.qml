@@ -42,7 +42,7 @@ FloatingWindow {
         if (g !== lookingGames) { lookingGames = g; Games.viewers += g ? 1 : -1 }
         if (m) sampler.read()
     }
-    onVisibleChanged: { look(); if (visible) body.forceActiveFocus() }
+    onVisibleChanged: { look(); if (visible) frame.focusTabs() }
     onTabChanged: look()
     Component.onDestruction: { if (lookingMedia) Media.viewers -= 1; if (lookingGames) Games.viewers -= 1 }
 
@@ -68,6 +68,7 @@ FloatingWindow {
     }
 
     Window {
+        id: frame
         anchors.fill: parent
         framed: false
         title: win.tab === 0 ? "Media" : "Games"
