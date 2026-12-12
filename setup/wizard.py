@@ -110,6 +110,8 @@ DEPS = [
     ("tesseract", "copying the text in a part of the screen", False, {"commands": ["tesseract"]}),
     ("hyprpicker", "the colour picker", False, {"commands": ["hyprpicker"]}),
     ("gpu-screen-recorder", "recording the screen", False, {"commands": ["gpu-screen-recorder"]}),
+    ("adw-gtk-theme", "GTK 3 apps in the theme's colours", False, {"file": "/usr/share/themes/adw-gtk3/index.theme"}),
+    ("qt6ct", "Qt apps in the theme's colours", False, {"commands": ["qt6ct"]}),
     ("power-profiles-daemon", "power profiles in quick settings", False, {"commands": ["powerprofilesctl"]}),
 ]
 
@@ -204,6 +206,8 @@ def check_deps(which=shutil.which, fonts=None):
         if "font" in how:
             wanted = how["font"]
             found = any(f == wanted or f.startswith(wanted + " ") or (" " in wanted and wanted in f) for f in families)
+        elif "file" in how:
+            found = Path(how["file"]).exists()
         else:
             found = any(which(command) for command in how["commands"])
         rows.append({"package": package, "purpose": purpose, "required": required, "found": found})
@@ -1212,6 +1216,24 @@ def cmd_uninstall(args, rice):
             note(f"include line taken out of {kitty}", f"would take the include line out of {kitty}")
             if not dry:
                 kitty.write_text(cleaned)
+
+    # The GTK and Qt colour files: ours go, yours come back
+    marker = "HotCoffee: made from the theme"
+    for target in (paths.config / "gtk-3.0" / "gtk.css", paths.config / "gtk-4.0" / "gtk.css",
+                   paths.config / "qt6ct" / "colors" / "hotcoffee.conf", paths.config / "qt6ct" / "qt6ct.conf"):
+        saved = target.with_name(target.name + ".hotcoffee-backup")
+        try:
+            ours = marker in target.read_text(errors="replace")
+        except OSError:
+            ours = False
+        if saved.exists():
+            note(f"restored {target}", f"would restore {target} from {saved.name}")
+            if not dry:
+                shutil.move(saved, target)
+        elif ours:
+            note(f"removed {target}", f"would remove {target}")
+            if not dry:
+                target.unlink()
 
     if args.purge:
         for target in (paths.settings, paths.manifest, paths.state, paths.data / "wallpapers"):

@@ -343,7 +343,6 @@ prints it in a terminal.
 | Super + arrows | Focus the window that way |
 | Super + Shift + arrows | Move the window that way |
 | Super + Ctrl + arrows | Resize the window |
-| Alt + Tab | Next window |
 | Super + left drag | Drag to move a window |
 | Super + right drag | Drag to resize a window |
 
@@ -373,6 +372,9 @@ prints it in a terminal.
 | Super + O | Quest log |
 | Super + , | Settings |
 | Super + N | Notification centre |
+| Super + Tab | Overview: every workspace and its windows |
+| Alt + Tab | Switch windows (keep Alt down, Tab again) |
+| Alt + Shift + Tab | Switch windows, backwards |
 | Super + I | Quick settings: Wi-Fi, Bluetooth, sound, night light |
 | Super + V | Cinema PiP: small pinned window in a corner |
 | Super + Shift + V | Clipboard history |
@@ -605,6 +607,28 @@ shot draw <picture>`, `hotcoffee record [--region] [--no-audio]`. Recording
 uses `gpu-screen-recorder`. On Intel without `intel-media-driver` it
 encodes on the processor, which works but runs warmer: `sudo pacman -S
 intel-media-driver` lets the graphics chip do it.
+
+### Overview and Alt + Tab
+
+**Super + Tab** shows workspaces 1 to 9 side by side, each with its windows
+where they are. Click a window to go to it, click a workspace to go there, or
+drag a window onto another workspace to send it there. Arrows and Enter, or a
+number key, work too.
+
+**Alt + Tab** shows the open windows, the most recently used first. Keep Alt
+down and press Tab to move along (Shift + Tab goes back), then let go of Alt.
+Esc leaves everything as it was.
+
+### Apps in the theme's colours
+
+Changing the theme also colours GTK apps (Files, Settings, most GNOME and GTK
+apps, through `adw-gtk-theme` and libadwaita's colour names) and Qt apps
+(through `qt6ct`), and switches them between light and dark with the theme.
+Open apps pick up the colours when they start again. The files are
+`~/.config/gtk-3.0/gtk.css`, `~/.config/gtk-4.0/gtk.css` and
+`~/.config/qt6ct/`. A file of yours that was already there is kept next to
+it as `<name>.hotcoffee-backup`, and `uninstall.sh` puts it back.
+`hotcoffee set look.app_colours false` leaves your apps alone.
 
 ### Quick settings
 

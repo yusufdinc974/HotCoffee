@@ -53,7 +53,7 @@ DEFAULT_SETTINGS = {
     "keyboard": {"layout": "us", "variant": ""},
     # background: "wallpaper" shows the theme's picture once it is downloaded, "pattern" the drawn one
     "look": {"gaps_in": 6, "gaps_out": 14, "border": 2, "rounding": 0, "blur": False, "animations": True,
-             "scale": "fit", "background": "wallpaper"},
+             "scale": "fit", "background": "wallpaper", "app_colours": True},
     "apps": {"terminal": "kitty", "files": "nautilus", "browser": "firefox"},
     # the game layer: XP, levels with titles, a streak and badges. Off: plain names, no XP.
     "game": {"enabled": True},
@@ -200,6 +200,7 @@ def write_hypr(settings, theme):
     data = {
         "id": RICE_ID,
         "cli": RICE_ID,
+        "shell": str(SHELL_DIR),
         "theme": colours,
         "keyboard": settings["keyboard"],
         "look": {**settings["look"], "scale": screen_scale(settings["look"].get("scale", "fit"))},
@@ -426,6 +427,12 @@ def apply(reload=True, first=False):
     write_hypr(settings, theme)
     write_kitty(theme)
     write_theme_state(settings, theme)
+    if settings["look"].get("app_colours", True):   # GTK and Qt apps, and light or dark
+        from hub import apptheme
+        try:
+            apptheme.apply(dict(theme, id=settings["theme"]), CONFIG_DIR.parent, desktop=in_hyprland())
+        except OSError:
+            pass
     if reload:
         if in_hyprland() and shutil.which("hyprctl"):
             subprocess.run(["hyprctl", "reload"], capture_output=True)
@@ -1947,6 +1954,12 @@ def main():
     night = sub.add_parser("night", help="night light: on, off, toggle, status, or a temperature such as 3500")
     night.add_argument("action", nargs="?", default="status")
     night.set_defaults(func=cmd_night)
+    overview = sub.add_parser("overview", help="open or close the workspace overview")
+    overview.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")
+    overview.set_defaults(func=cmd_ipc, target="overview")
+    switch = sub.add_parser("switch", help="the Alt + Tab window switcher: next, prev, done, cancel")
+    switch.add_argument("action", choices=["next", "prev", "done", "cancel"], nargs="?", default="next")
+    switch.set_defaults(func=cmd_ipc, target="switcher")
     quick = sub.add_parser("quick", help="open or close quick settings (Wi-Fi, Bluetooth, sound, night light...)")
     quick.add_argument("action", choices=["toggle", "open", "close"], nargs="?", default="toggle")
     quick.set_defaults(func=cmd_ipc, target="quick")

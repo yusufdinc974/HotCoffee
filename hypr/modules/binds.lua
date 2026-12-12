@@ -6,6 +6,11 @@ local apps = RICE.apps
 local cli  = RICE.cli
 
 local function run(cmd) return hl.dsp.exec_cmd(cmd) end
+-- Straight to the shell, for keys pressed many times in a row (Alt + Tab)
+local function shell(target, action)
+    if RICE.shell then return run("qs -p '" .. RICE.shell .. "' ipc call " .. target .. " " .. action) end
+    return run(cli .. " " .. (target == "switcher" and "switch" or target) .. " " .. action)
+end
 
 -- Apps
 hl.bind(mod .. " + Return", run(apps.terminal),            { desc = "Terminal" })
@@ -28,7 +33,6 @@ hl.bind(mod .. " + CTRL + left",  hl.dsp.window.resize({ x = -40, y = 0,   relat
 hl.bind(mod .. " + CTRL + right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })
 hl.bind(mod .. " + CTRL + up",    hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })
 hl.bind(mod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
-hl.bind("ALT + Tab", hl.dsp.window.cycle_next())
 
 -- Workspaces 1-9: plain workspaces, for any windows
 for i = 1, 9 do
@@ -58,6 +62,10 @@ hl.bind(mod .. " + C",         run(cli .. " cal toggle"),     { desc = "Calendar
 hl.bind(mod .. " + O",         run(cli .. " quest toggle"),   { desc = "Quest log" })
 hl.bind(mod .. " + comma",     run(cli .. " settings"),       { desc = "Settings" })
 hl.bind(mod .. " + N",         run(cli .. " notify toggle"),  { desc = "Notification centre" })
+hl.bind(mod .. " + Tab",       shell("overview", "toggle"),   { desc = "Overview: every workspace and its windows" })
+hl.bind("ALT + Tab",           shell("switcher", "next"),     { desc = "Switch windows (keep Alt down, Tab again)" })
+hl.bind("ALT + SHIFT + Tab",   shell("switcher", "prev"),     { desc = "Switch windows, backwards" })
+hl.bind("ALT + Alt_L",         shell("switcher", "done"),     { release = true, transparent = true })
 hl.bind(mod .. " + I",         run(cli .. " quick toggle"),   { desc = "Quick settings: Wi-Fi, Bluetooth, sound, night light" })
 hl.bind(mod .. " + V",         run(cli .. " pip"),            { desc = "Cinema PiP: small pinned window in a corner" })
 hl.bind(mod .. " + SHIFT + V", run(cli .. " launcher clip"), { desc = "Clipboard history" })

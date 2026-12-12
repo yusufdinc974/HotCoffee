@@ -18,6 +18,7 @@ import qs.modes
 import qs.media
 import qs.places
 import qs.quick
+import qs.overview
 
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
@@ -35,6 +36,8 @@ ShellRoot {
     SchoolWindow {}
     ReadWindow {}
     NoteWindow {}
+    Overview {}          // Super + Tab
+    Switcher {}          // Alt + Tab
     QuickSettings {}      // Wi-Fi, Bluetooth, sound, night light: Super + I
     KeysWindow {}         // the key sheet, Super + /
     CalendarWindow {}     // the calendar, over khal
