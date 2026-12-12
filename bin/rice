@@ -911,6 +911,13 @@ def cmd_session_start(args):
         from hub import helpers
         helpers.start_all(load_settings(), STATE_DIR, RICE_ID)
         helpers.set_hold(STATE_DIR, "")   # a hold left over from a lock the last session never opened
+        limit = (load_settings().get("battery") or {}).get("limit", 100)
+        if limit and limit < 100:        # some laptops forget the charge limit at boot
+            from hub import battery
+            try:
+                battery.set_limit(limit)
+            except (RuntimeError, PermissionError, OSError):
+                pass
 
 
 # ---------- helpers: polkit, idle, clipboard, USB; keep awake ----------
@@ -1153,6 +1160,46 @@ def cmd_bt(args):
         except Exception as e:   # no bluetoothd, no system bus: say so once and stop
             print(json.dumps({"id": 0, "kind": "error", "text": str(e).splitlines()[0][:200]}), flush=True)
             sys.exit(1)
+
+
+def cmd_battery(args):
+    """Battery health and the charge limit: status [--json] | limit <50..100|off>."""
+    from hub import battery
+    if args.action == "limit":
+        user = read_user_settings()
+        if args.value in (None, "off", "100"):
+            user.setdefault("battery", {})["limit"] = 100
+            save_settings(user)
+            try:
+                battery.set_limit(100)
+            except (RuntimeError, PermissionError, OSError):
+                pass
+            print("charge limit off")
+            return
+        try:
+            n = battery.set_limit(int(args.value))
+        except ValueError:
+            sys.exit("Usage: battery limit <50..100|off>")
+        except PermissionError as e:
+            sys.exit(str(e))
+        except (RuntimeError, OSError) as e:
+            sys.exit(str(e))
+        user.setdefault("battery", {})["limit"] = n
+        save_settings(user)
+        print("charging stops at %d%%" % n)
+        return
+    now = battery.info()
+    if args.json:
+        print(json.dumps(now))
+        return
+    if not now["present"]:
+        print("No battery.")
+        return
+    print("battery     %s%%, %s%s" % (now["percent"], now["status"].lower(), (", %.1f W" % now["watts"]) if now["watts"] else ""))
+    if now["health"]:
+        print("health      holds %d%% of what it held new" % now["health"] + (", %d charges" % now["cycles"] if now["cycles"] else ""))
+    print("limit       " + ("stops at %d%%" % now["limit"] if now["limit_supported"] and now["limit"] is not None and now["limit"] < 100
+                            else "none" if now["limit_supported"] else "not offered by this laptop (Settings > Battery has an unplug reminder)"))
 
 
 def cmd_hold(args):
@@ -2554,6 +2601,11 @@ def main():
     bt = sub.add_parser("bt", help="Bluetooth: agent (the pairing helper the shell runs)")
     bt.add_argument("action", choices=["agent"])
     bt.set_defaults(func=cmd_bt)
+    bat = sub.add_parser("battery", help="battery health and the charge limit: status, limit <50..100|off>")
+    bat.add_argument("action", choices=["status", "limit"], nargs="?", default="status")
+    bat.add_argument("value", nargs="?")
+    bat.add_argument("--json", action="store_true")
+    bat.set_defaults(func=cmd_battery)
     hold = sub.add_parser("hold", help="no sleep while agents work behind the lock: off, sleep, sleep:idle or status")
     hold.add_argument("what", choices=["off", "sleep", "sleep:idle", "status"], nargs="?", default="status")
     hold.set_defaults(func=cmd_hold)

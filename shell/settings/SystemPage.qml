@@ -9,7 +9,7 @@ Page {
     name: "system"; icon: String.fromCodePoint(0xf013)
     title: "System"
     blurb: "When the screen dims and sleeps, warnings, night light, pop-ups, wallpapers and weather."
-    keys: ["idle.dim", "idle.off", "idle.suspend", "idle.suspendOnAC", "power.batteryLow", "power.batteryCritical",
+    keys: ["idle.dim", "idle.off", "idle.suspend", "idle.suspendOnAC", 
            "night.temperature", "notifications.timeout", "wallpaper.shuffle_minutes", "weather.city",
            "media.artColours", "games.gameMode", "vpn.provider", "bar.vpn"]
 
@@ -18,8 +18,6 @@ Page {
     readonly property int offMin: Math.round(Prefs.get("idle.off", 480) / 60)
     readonly property int sleepMin: Math.round(Prefs.get("idle.suspend", 1200) / 60)
     readonly property bool sleepOnAC: Prefs.get("idle.suspendOnAC", false)
-    readonly property int batLow: Prefs.get("power.batteryLow", 15)
-    readonly property int batCritical: Prefs.get("power.batteryCritical", 7)
     readonly property int nightK: Prefs.get("night.temperature", 4000)
     readonly property int popupSec: Prefs.get("notifications.timeout", 6)
     readonly property int shuffle: Prefs.get("wallpaper.shuffle_minutes", 0)
@@ -54,16 +52,6 @@ Page {
     }
 
     Section {
-        SettingRow {
-            title: "Low battery notice"
-            hint: "A notice when the battery falls to this."
-            Slider { from: 5; to: 50; suffix: " %"; value: page.batLow; onMoved: v => Prefs.set("power.batteryLow", v) }
-        }
-        SettingRow {
-            title: "Critical battery warning"
-            hint: "An urgent warning that stays until you plug in."
-            Slider { from: 3; to: 30; suffix: " %"; value: page.batCritical; onMoved: v => Prefs.set("power.batteryCritical", v) }
-        }
         SettingRow {
             title: "Night light warmth"
             hint: "Lower is warmer and more orange. Used the next time the night light comes on."

@@ -81,6 +81,9 @@ Singleton {
     readonly property string weatherCity: String((all.weather ?? ({})).city ?? "").trim()       // "" keeps weather off
     readonly property bool barSystem: (all.bar ?? ({})).system ?? false                 // CPU, memory, temperature in the bar
     readonly property int batteryLow: (all.power ?? ({})).batteryLow ?? 15              // percent: a notice
+    readonly property int unplugAt: (all.power ?? ({})).unplugAt ?? 0                   // percent: "unplug now" while charging (0 off)
+    readonly property string profileOnBattery: (all.power ?? ({})).profileOnBattery ?? "keep"   // keep | saver | balanced | performance
+    readonly property string profileOnAC: (all.power ?? ({})).profileOnAC ?? "keep"
     readonly property int batteryCritical: (all.power ?? ({})).batteryCritical ?? 7     // percent: an urgent one
     readonly property bool barVpn: (all.bar ?? ({})).vpn ?? true                         // a shield in the bar while a VPN is on
     readonly property bool trayShown: (all.bar ?? ({})).tray ?? true                    // app icons (Steam, Discord) in the bar

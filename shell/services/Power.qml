@@ -73,7 +73,7 @@ Singleton {
     property int warned: 0        // 0 none yet, 1 low, 2 critical: reset when plugged in
 
     onDischargingChanged: if (!discharging) warned = 0
-    onPercentChanged: check()
+    onPercentChanged: { check(); checkUnplug() }
     Component.onCompleted: check()
     function check() {
         if (!discharging) return
@@ -86,5 +86,26 @@ Singleton {
             Quickshell.execDetached(["notify-send", "-a", "Battery", "-i", "battery-low",
                 "Battery at " + percent + "%", "Time to find the charger."])
         }
+    }
+
+    // ---------- a soft charge limit: a notice to unplug (power.unplugAt) ----------
+    readonly property bool charging: hasBattery && battery.state === UPowerDeviceState.Charging
+    property bool toldUnplug: false
+    onChargingChanged: { if (!charging) toldUnplug = false; checkUnplug() }
+    function checkUnplug() {
+        if (!charging || toldUnplug || Settings.unplugAt <= 0 || percent < Settings.unplugAt) return
+        toldUnplug = true
+        Quickshell.execDetached(["notify-send", "-a", "Battery", "-i", "battery-full-charging",
+            "Battery at " + percent + "%", "You can unplug now: stopping at " + Settings.unplugAt + "% keeps the battery healthy longer."])
+    }
+
+    // ---------- power profile by power source (power.profileOnBattery / profileOnAC) ----------
+    readonly property bool onBattery: UPower.onBattery
+    onOnBatteryChanged: applyProfile()
+    function applyProfile() {
+        const want = onBattery ? Settings.profileOnBattery : Settings.profileOnAC
+        const map = { saver: PowerProfile.PowerSaver, balanced: PowerProfile.Balanced, performance: PowerProfile.Performance }
+        if (!(want in map) || (want === "performance" && !PowerProfiles.hasPerformanceProfile)) return
+        PowerProfiles.profile = map[want]
     }
 }
