@@ -21,6 +21,7 @@ ShellRoot {
     SettingsWindow {}   // one for the whole desktop, on the default screen
     Party { id: party }   // the agents, in a real window you can move
     QuestLog {}           // quests, XP, badges (or a plain to-do list with the game off)
+    CalendarWindow {}     // the calendar, over khal
     Lock { id: lock }
     PowerMenu { onLock: lock.lock() }
     Variants {

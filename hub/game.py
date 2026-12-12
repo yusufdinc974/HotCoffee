@@ -13,7 +13,7 @@ from pathlib import Path
 
 TITLES = [t.strip() for t in (Path(__file__).with_name("titles.txt")).read_text().splitlines() if t.strip()]
 
-XP = {"agent_done": 10, "call": 5, "quest": 20, "streak": 5, "pr_merged": 15, "issue_closed": 10}
+XP = {"agent_done": 10, "call": 5, "quest": 20, "streak": 5, "pr_merged": 15, "issue_closed": 10, "meeting": 10}
 
 # Badges: (id, name, what earns it). Checked after every event.
 BADGES = [
@@ -31,6 +31,8 @@ BADGES = [
     ("first-merge",  "Shipped it",       "A pull request of yours got merged"),
     ("ten-merges",   "Merge train",      "10 pull requests merged"),
     ("bug-squasher", "Bug squasher",     "10 issues closed"),
+    ("first-meeting", "Could have been an email", "Sat through your first meeting"),
+    ("ten-meetings", "Calendar Tetris",  "10 meetings done"),
     ("party-of-3",   "Party of three",   "Three agents working at the same time"),
 ]
 
@@ -150,6 +152,8 @@ class Game:
         if c.get("pr_merged", 0) >= 1: self._badge(data, "first-merge", now)
         if c.get("pr_merged", 0) >= 10: self._badge(data, "ten-merges", now)
         if c.get("issue_closed", 0) >= 10: self._badge(data, "bug-squasher", now)
+        if c.get("meeting", 0) >= 1: self._badge(data, "first-meeting", now)
+        if c.get("meeting", 0) >= 10: self._badge(data, "ten-meetings", now)
         streak = self.streak(data["days"], now)
         if streak >= 3: self._badge(data, "streak-3", now)
         if streak >= 7: self._badge(data, "streak-7", now)

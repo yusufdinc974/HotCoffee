@@ -112,6 +112,8 @@ Grid {
         visible: root.has("clock") && !root.vertical
         text: Qt.formatDateTime(clock.date, Settings.clock24h ? "HH:mm" : "h:mm AP")
         font.weight: Font.DemiBold
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "cal", "toggle"]) }
     }
     // Upright: hours over minutes
     Column {

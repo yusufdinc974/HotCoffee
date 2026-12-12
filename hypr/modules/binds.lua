@@ -53,6 +53,7 @@ hl.bind(mod .. " + W",         run(cli .. " wallpaper next"), { desc = "Next wal
 hl.bind(mod .. " + A",         run(cli .. " island toggle"),  { desc = "Open / close the island" })
 hl.bind(mod .. " + Space",     run(cli .. " launcher toggle"), { desc = "App launcher" })
 hl.bind(mod .. " + SHIFT + A", run(cli .. " agent board"),    { desc = "Agents view" })
+hl.bind(mod .. " + C",         run(cli .. " cal toggle"),     { desc = "Calendar" })
 hl.bind(mod .. " + O",         run(cli .. " quest toggle"),   { desc = "Quest log" })
 hl.bind(mod .. " + comma",     run(cli .. " settings"),       { desc = "Settings" })
 hl.bind(mod .. " + N",         run(cli .. " notify toggle"),  { desc = "Notification centre" })

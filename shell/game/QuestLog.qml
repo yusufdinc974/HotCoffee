@@ -113,6 +113,21 @@ FloatingWindow {
                             font.family: Theme.uiFont; font.pixelSize: 12; color: Theme.muted
                         }
 
+                        Heading { visible: Calendar.today.length > 0; text: Game.word("Today's meetings", "Today"); count: Calendar.today.length; Layout.topMargin: 8 }
+                        Repeater {
+                            model: Calendar.today
+                            QuestRow {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                text: Calendar.when(modelData) + "  ·  " + modelData.title
+                                agent: true
+                                done: Calendar.over(modelData)
+                                tint: Theme.fill(1)
+                                status: modelData.all_day ? "all day" : ""
+                                reward: Game.on && !modelData.all_day && !Calendar.over(modelData) ? "+10 XP" : ""
+                            }
+                        }
+
                         Heading { visible: GitHub.ready; text: "GitHub"; count: GitHub.quests.length; Layout.topMargin: 8 }
                         Repeater {
                             model: GitHub.quests

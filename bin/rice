@@ -653,6 +653,41 @@ def cmd_github(args):
         sys.exit(f"GitHub sync failed: {e}")
 
 
+def cmd_cal(args):
+    """The calendar over khal: refresh | add | delete | sync | toggle | open | close."""
+    from hub import calendar as cal
+    if args.action in ("toggle", "open", "close"):
+        subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "calendar", args.action], capture_output=True)
+        return
+    if not cal.khal_bin():
+        cal.fail(STATE_DIR, "khal is not installed: sudo pacman -S khal")
+        sys.exit("khal is not installed: sudo pacman -S khal")
+    conf = cal.config(CONFIG_DIR, DATA_DIR)
+    try:
+        if args.action == "add":
+            # add <date> [<start> [<end>]] <title...>   e.g. add 2026-12-14 15:00 16:00 Team sync
+            words = list(args.words)
+            when = []
+            while words and len(when) < 3 and any(ch.isdigit() for ch in words[0]) and ("-" in words[0] or ":" in words[0]):
+                when.append(words.pop(0))
+            if not when or not words:
+                sys.exit("Usage: hotcoffee cal add 2026-12-14 [15:00 [16:00]] what it is")
+            cal.khal(conf, "new", "-a", "local", *when, " ".join(words))
+        elif args.action == "delete":
+            # delete <uid>: remove the event's .ics file from our own calendar
+            uid = (args.words or [""])[0]
+            for f in (DATA_DIR / "calendar").glob("*/*.ics"):
+                if f"UID:{uid}" in f.read_text(errors="ignore"):
+                    f.unlink()
+        elif args.action == "sync":
+            if shutil.which("vdirsyncer") and (CONFIG_DIR / "vdirsyncer.conf").exists():
+                subprocess.run(["vdirsyncer", "-c", str(CONFIG_DIR / "vdirsyncer.conf"), "sync"], capture_output=True, timeout=120)
+        cal.refresh(STATE_DIR, conf, lambda kind, text: game_award(kind, text))
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as e:
+        cal.fail(STATE_DIR, str(e))
+        sys.exit(f"Calendar: {e}")
+
+
 def cmd_game(args):
     if args.action in ("on", "off"):
         user = read_user_settings()
@@ -1012,6 +1047,10 @@ def main():
     gh = sub.add_parser("github", help="GitHub through the signed-in gh (read-only): sync, status, on, off")
     gh.add_argument("action", choices=["sync", "status", "on", "off"], nargs="?", default="status")
     gh.set_defaults(func=cmd_github)
+    cal = sub.add_parser("cal", help="calendar over khal: refresh, add, delete, sync, or open the window")
+    cal.add_argument("action", choices=["refresh", "add", "delete", "sync", "toggle", "open", "close"], nargs="?", default="toggle")
+    cal.add_argument("words", nargs="*")
+    cal.set_defaults(func=cmd_cal)
     gm = sub.add_parser("game", help="the game layer: status, on, off")
     gm.add_argument("action", choices=["status", "on", "off"], nargs="?", default="status")
     gm.set_defaults(func=cmd_game)

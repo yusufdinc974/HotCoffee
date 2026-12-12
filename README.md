@@ -93,6 +93,19 @@ that gets merged gives +15 XP, an issue that gets closed +10; the first sync
 only remembers what was already done. It syncs every ten minutes;
 `hotcoffee github sync` does it now, `hotcoffee github off` turns it off.
 
+### Calendar
+
+Super + C (or a click on the clock) opens the Calendar: the month on the
+left, the picked day on the right with a small form to add something (no
+time means all day). It is plain .ics files through
+[khal](https://github.com/pimutils/khal), kept in
+`~/.local/share/hotcoffee/calendar/local/` with HotCoffee's own khal config,
+so a khal setup you already have is left alone. Today's meetings show in the
+Quest log, and one that was on the calendar before it ended counts as done
+(+10 XP). Other calendars (Google, Nextcloud, any CalDAV) can be synced into
+their own folder there with vdirsyncer; `hotcoffee cal sync` runs it.
+From a terminal: `hotcoffee cal add 2026-12-14 15:00 16:00 Team sync`.
+
 ### When an agent needs you, stops, or finishes
 
 - **Allow or Deny from the desktop.** When Claude Code or Codex asks for permission, the
@@ -186,7 +199,8 @@ Needs Arch Linux with Hyprland 0.55 or newer (Lua config) and Python 3.
 
 ```sh
 sudo pacman -S --needed hyprland kitty quickshell awww grim slurp wl-clipboard \
-    brightnessctl playerctl ttf-jetbrains-mono-nerd inter-font
+    brightnessctl playerctl ttf-jetbrains-mono-nerd inter-font \
+    github-cli khal vdirsyncer noto-fonts-cjk
 git clone https://github.com/yusufdinc974/HotCoffee
 cd HotCoffee
 ./install.sh                    # asks for your keyboard layout
@@ -213,6 +227,7 @@ screen.
 | Super + A | Open or close the island |
 | Super + Shift + A | Party (your agents) |
 | Super + O | Quest log |
+| Super + C | Calendar |
 | Super + , | Settings |
 | Super + N | Notification centre |
 | Print | Screenshot a region |
