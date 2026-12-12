@@ -8,7 +8,7 @@ Page {
     title: "Windows"
     blurb: "Space, borders and motion of your windows. The desktop reloads a moment after you let go."
     keys: ["look.scale", "look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.opacity", "look.opacity_inactive",
-           "look.shadow", "look.blur", "look.animations", "look.terminal_opacity", "look.terminal_padding",
+           "look.shadow", "look.blur", "look.animations", "look.terminal_opacity", "look.blur_strength", "look.backdrop_dim", "look.terminal_padding",
            "look.terminal_font_size", "look.focus_follows_mouse"]
 
     readonly property int gapsIn: Prefs.get("look.gaps_in", 0)
@@ -18,6 +18,8 @@ Page {
     readonly property bool shadow: Prefs.get("look.shadow", true)
     readonly property int termOpacity: Prefs.get("look.terminal_opacity", 100)
     readonly property int termPadding: Prefs.get("look.terminal_padding", 12)
+    readonly property int blurStrength: Prefs.get("look.blur_strength", 30)
+    readonly property int backdropDim: Prefs.get("look.backdrop_dim", 30)
     readonly property int termFont: Prefs.get("look.terminal_font_size", 12)
     readonly property bool followMouse: Prefs.get("look.focus_follows_mouse", true)
     readonly property int border: Prefs.get("look.border", 2)
@@ -142,8 +144,18 @@ Page {
         }
         SettingRow {
             title: "Terminal background opacity"
-            hint: "Only the background: the text stays solid, and what shows through is blurred."
-            Slider { from: 30; to: 100; suffix: " %"; value: page.termOpacity; onMoved: v => Prefs.set("look.terminal_opacity", v) }
+            hint: "Only the background: the text stays solid."
+            Slider { from: 0; to: 100; suffix: " %"; value: page.termOpacity; onMoved: v => Prefs.set("look.terminal_opacity", v) }
+        }
+        SettingRow {
+            title: "Blur behind see-through windows"
+            hint: "How blurred the desktop looks through a see-through terminal or window. 0: no blur, a clear view."
+            Slider { from: 0; to: 100; step: 5; suffix: " %"; value: page.blurStrength; onMoved: v => Prefs.set("look.blur_strength", v) }
+        }
+        SettingRow {
+            title: "Dim behind see-through windows"
+            hint: "Darkens what shows through a dark terminal (lightens it behind a light one) so text reads well. 0: as it is."
+            Slider { from: 0; to: 100; step: 5; suffix: " %"; value: page.backdropDim; onMoved: v => Prefs.set("look.backdrop_dim", v) }
         }
         SettingRow {
             title: "Terminal padding"

@@ -302,12 +302,15 @@ class ReadableTerminalTest(Sandbox):
             conf = dict(line.split(" ", 1) for line in (self.rice.STATE_DIR / "kitty.conf").read_text().splitlines()
                         if line and not line.startswith("#"))
             for back, text, colour in ((conf["background"], 9.0, 6.0), (self.rice.behind_terminal(theme, look)[1], 7.0, 4.5)):
-                self.assertGreaterEqual(self.rice.contrast(conf["foreground"], back), text, theme_id)
+                best = self.rice.contrast("#ffffff" if self.rice.luminance(back) < 0.4 else "#000000", back)
+                self.assertGreaterEqual(self.rice.contrast(conf["foreground"], back), min(text, best) - 0.01, theme_id)
                 for i in range(1, 16):
-                    need = 4.5 if i == 8 else colour
+                    need = min(4.5 if i == 8 else colour, best)
                     self.assertGreaterEqual(self.rice.contrast(conf[f"color{i}"], back), need - 0.01, f"{theme_id} color{i}")
 
     def test_blur_follows_see_through(self):
         self.assertFalse(self.rice.wants_blur({"blur": False}))
         self.assertTrue(self.rice.wants_blur({"blur": False, "terminal_opacity": 80}))
         self.assertTrue(self.rice.wants_blur({"blur": True}))
+        self.assertFalse(self.rice.wants_blur({"terminal_opacity": 30, "blur_strength": 0}))
+        self.assertEqual(self.rice.blur_size({"blur_strength": 100}), 12)

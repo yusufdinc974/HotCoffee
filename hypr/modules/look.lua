@@ -32,7 +32,7 @@ hl.config({
         },
         blur = {
             enabled  = look.blur,
-            size     = 6,
+            size     = math.max(1, look.blur_size or 4),   -- Settings > Windows: blur strength
             passes   = 2,          -- kept light for the GTX 1650 / Iris Xe
             vibrancy = 0.17,
             -- darker behind a dark see-through terminal, lighter behind a light one

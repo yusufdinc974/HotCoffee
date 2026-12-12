@@ -575,6 +575,7 @@ hotcoffee settings windows             # open it on a page
 | `look.scale` (`fit`, `auto` or a number such as `1.25`), `look.gaps_in`, `look.gaps_out`, `look.border`, `look.rounding`, `look.blur`, `look.animations` | windows |
 | `look.opacity`, `look.opacity_inactive` (percent), `look.shadow` | how solid the focused and other windows are, the hard shadow |
 | `look.terminal_opacity` (percent), `look.terminal_padding` | the terminal's background and the space around its text |
+| `look.blur_strength`, `look.backdrop_dim` (percent, 30 each) | how blurred, and how darkened (or lightened behind a light terminal), the desktop looks through a see-through terminal or window; 0 is a clear, untouched view |
 | `look.terminal_font_size` (points) | the terminal's text size; its colours are always kept readable against its background, and a see-through terminal gets blur behind it |
 | `look.focus_follows_mouse` | on by default; off keeps the keys with the window you clicked. Either way a shell pop-up (Settings, the launcher, menus) and a floating dialog keep the keys while the mouse rests elsewhere |
 | `look.tint_terminal`, `look.tint_shell`, `look.tint_apps` (percent) | how strong the theme's colours are in the terminal, the desktop and GTK/Qt apps: 100 as made, 0 grey |

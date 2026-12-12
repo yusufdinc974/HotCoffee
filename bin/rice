@@ -58,6 +58,7 @@ DEFAULT_SETTINGS = {
     "look": {"gaps_in": 0, "gaps_out": 0, "border": 2, "rounding": 0, "blur": False, "animations": True,
              "opacity": 100, "opacity_inactive": 100, "shadow": True,
              "terminal_opacity": 100, "terminal_padding": 12, "terminal_font_size": 12,
+             "blur_strength": 30, "backdrop_dim": 30,
              "focus_follows_mouse": True,   # shell pop-ups keep the keyboard either way
              # how much of the theme's colour shows, in percent: 100 full, 0 grey
              "tint_terminal": 100, "tint_shell": 100, "tint_apps": 100,
@@ -221,19 +222,28 @@ def readable(fg, bg, ratio):
     return target
 
 
+def strength(look, key, fallback):
+    """A 0 to 100 setting as 0.0 to 1.0."""
+    try:
+        return max(0.0, min(100.0, float(look.get(key, fallback)))) / 100
+    except (TypeError, ValueError):
+        return fallback / 100
+
+
 def behind_terminal(theme, look):
     """How Hyprland treats what shows through a see-through terminal, and the colour the text
     really sits on. Behind a dark terminal the blurred desktop is darkened (and lightened behind
     a light one), so the text keeps its contrast however see-through the terminal is."""
     back = theme.get("screen", theme["bg"])
     try:
-        opacity = percent(look.get("terminal_opacity", 100))
+        opacity = percent(look.get("terminal_opacity", 100), low=0)
     except (TypeError, ValueError):
         opacity = 1.0
     dark = luminance(back) < 0.4
-    brightness = 0.5 if dark else 1.3
+    dim = strength(look, "backdrop_dim", 30)
+    brightness = round(1 - 0.7 * dim if dark else 1 + 0.6 * dim, 2)
     desk = theme.get("desk", theme["bg"])
-    shown = mix(desk, "#000000", 1 - brightness) if dark else mix(desk, "#ffffff", 0.3)
+    shown = mix(desk, "#000000" if dark else "#ffffff", 0.7 * dim)
     return brightness, mix(back, shown, 1 - opacity)
 
 
@@ -304,7 +314,8 @@ def write_hypr(settings, theme):
         "keyboard": settings["keyboard"],
         "look": {**safe_look(settings["look"]), "scale": screen_scale(settings["look"].get("scale", "fit")),
                  "blur": wants_blur(settings["look"]),   # see-through windows are blurred behind
-                 "blur_brightness": behind_terminal(theme, settings["look"])[0]},
+                 "blur_brightness": behind_terminal(theme, settings["look"])[0],
+                 "blur_size": blur_size(settings["look"])},
         "apps": settings["apps"],
     }
     (STATE_DIR / "hypr.lua").write_text(
@@ -344,7 +355,7 @@ def write_kitty(theme, look=None):
         f"font_size {max(6, min(30, float(look.get('terminal_font_size', 12))))}",
         "text_composition_strategy 1.0 40",            # heavier and crisper than the default
         f"window_padding_width {int(look.get('terminal_padding', 12))}",
-        f"background_opacity {percent(look.get('terminal_opacity', 100))}",
+        f"background_opacity {percent(look.get('terminal_opacity', 100), low=0)}",
         f"foreground {fore}",
         f"background {t.get('screen', t['bg'])}",
         f"selection_foreground {t.get('screen', t['bg'])}",
@@ -1003,7 +1014,12 @@ def wants_blur(look):
                           float(look.get("opacity_inactive", 100))) < 100
     except (TypeError, ValueError):
         see_through = False
-    return bool(look.get("blur")) or see_through
+    return blur_size(look) > 0 and (bool(look.get("blur")) or see_through)
+
+
+def blur_size(look):
+    """Blur strength 0 to 100 as Hyprland's blur radius (0 is no blur, 100 is 12)."""
+    return round(strength(look, "blur_strength", 30) * 12)
 
 
 def mode_look(mode, look):
