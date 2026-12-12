@@ -275,6 +275,36 @@ def theme_wallpapers(theme_id):
     return sorted(files, key=lambda p: (rank.get(p.stem, len(rank)), p.name))
 
 
+# The drawn backgrounds, offered beside the pictures. Each is drawn in the
+# theme's own pattern colour; the size suits the kind.
+PATTERN_SIZES = {"grid": 24, "dots": 16, "check": 24, "stripes": 14, "lines": 4, "weave": 10}
+PATTERN_NAMES = {"grid": "Grid", "dots": "Dots", "check": "Checks", "stripes": "Stripes", "lines": "Scan lines", "weave": "Weave"}
+
+
+def theme_pattern(settings, theme):
+    """The pattern this theme draws: its own, or the kind you picked for it (look.patterns.<theme>)."""
+    own = dict(theme.get("pattern") or {"kind": "grid", "color": "#ffffff", "alpha": 0.4, "size": 24})
+    kind = ((settings.get("look", {}).get("patterns") or {}).get(theme.get("id", "")) or own.get("kind"))
+    if kind not in PATTERN_SIZES or kind == own.get("kind"):
+        return own
+    return dict(own, kind=kind, size=PATTERN_SIZES[kind])
+
+
+def theme_patterns(settings, theme):
+    """Every pattern kind in this theme's colours, its own kind first."""
+    own = dict(theme.get("pattern") or {"kind": "grid", "color": "#ffffff", "alpha": 0.4, "size": 24})
+    kinds = [own.get("kind")] + [k for k in PATTERN_SIZES if k != own.get("kind")]
+    return [own if k == own.get("kind") else dict(own, kind=k, size=PATTERN_SIZES[k]) for k in kinds if k in PATTERN_SIZES]
+
+
+def background_key(settings, theme_id):
+    """What is behind the windows now: "pattern:<kind>", or the picture's key ("" when there is none)."""
+    current = current_wallpaper(settings, theme_id)
+    if settings.get("look", {}).get("background") == "pattern" or not current:
+        return "pattern:" + theme_pattern(settings, dict(load_theme(theme_id), id=theme_id)).get("kind", "grid")
+    return wall_key(theme_id, current)
+
+
 def wall_key(theme_id, path):
     """How settings.json remembers a picture. Auto mixes folders, so it keeps the folder too."""
     return f"{path.parent.name}/{path.name}" if theme_id == AUTO else path.name
@@ -379,9 +409,15 @@ def wallpaper_json(settings, theme_id):
     (WALL_DIR / theme_id).mkdir(parents=True, exist_ok=True)   # so "add your own" has a folder to open
     print(json.dumps({
         "theme": theme_id, "name": theme["name"], "auto": theme_id == AUTO, "folder": str(WALL_DIR / theme_id),
-        "current": wall_key(theme_id, current) if current else "", "count": len(files),
+        "current": background_key(settings, theme_id), "count": len(files),
         "total": len(pool), "missing": len([w for w in pool if w not in have]), "fetching": fetching(),
     }), flush=True)
+    own = (theme.get("pattern") or {}).get("kind")
+    for pattern in theme_patterns(settings, dict(theme, id=theme_id)):  # the drawn ones first
+        kind = pattern["kind"]
+        print(json.dumps({"key": "pattern:" + kind, "name": PATTERN_NAMES.get(kind, kind) + " pattern",
+                          "pattern": pattern, "desk": theme.get("desk", theme.get("bg", "#000000")),
+                          "own": kind == own, "thumb": "", "path": "", "from": theme_id, "url": "", "by": ""}), flush=True)
     credits = {}
 
     def describe(path):
@@ -426,7 +462,9 @@ def bar_tone(settings, theme_id):
 def write_theme_state(settings, theme):
     """theme.json, read by the shell: the theme plus the wallpaper in use ("" when none is downloaded)."""
     wallpaper = current_wallpaper(settings, theme["id"])
-    state = dict(theme, wallpaper=str(wallpaper) if wallpaper else "", bar_tone=bar_tone(settings, theme["id"]))
+    state = dict(theme, wallpaper=str(wallpaper) if wallpaper else "", bar_tone=bar_tone(settings, theme["id"]),
+                 pattern=theme_pattern(settings, theme))
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
     (STATE_DIR / "theme.json").write_text(json.dumps(state, indent=2) + "\n")
 
 
@@ -988,6 +1026,27 @@ def cmd_wallpaper(args):
         for path in files:
             print(path)
         return
+    if args.action == "pattern" or (args.action == "set" and (args.name or "").startswith("pattern")):
+        # A drawn pattern instead of a picture: `wallpaper pattern dots`, or `wallpaper set pattern:dots`
+        kind = (args.name or "").partition(":")[2] if args.action == "set" else (args.name or "")
+        theme = dict(load_theme(theme_id), id=theme_id)
+        kind = kind or (theme.get("pattern") or {}).get("kind", "grid")
+        if kind not in PATTERN_SIZES:
+            sys.exit(f"No pattern named {kind}. Choose one of: {', '.join(PATTERN_SIZES)}")
+        user = read_user_settings()
+        look = user.setdefault("look", {})
+        look["background"] = "pattern"
+        patterns = look.setdefault("patterns", {})
+        if kind == (theme.get("pattern") or {}).get("kind"):
+            patterns.pop(theme_id, None)                 # the theme's own: nothing to remember
+        else:
+            patterns[theme_id] = kind
+        if not patterns:
+            look.pop("patterns")
+        save_settings(user)
+        write_theme_state(load_settings(), theme)
+        print(PATTERN_NAMES[kind] + " pattern")
+        return
     if not files:
         sys.exit(f"No wallpapers for {theme_id} yet. Run: {RICE_ID} wallpaper fetch")
     current = current_wallpaper(settings, theme_id)
@@ -998,6 +1057,9 @@ def cmd_wallpaper(args):
         index = files.index(current)
         chosen = files[(index + (1 if args.action == "next" else -1)) % len(files)]
     elif args.action == "shuffle":                       # any other one
+        if settings["look"].get("background") == "pattern":
+            print("A pattern is showing: shuffle changes pictures only")   # it never swaps your pattern away
+            return
         chosen = random.choice([p for p in files if p != current] or files)
     else:  # set <file name or id>
         matches = [p for p in files if args.name in (p.name, p.stem, wall_key(theme_id, p))]
@@ -1010,6 +1072,7 @@ def cmd_wallpaper(args):
     except (OSError, ValueError):
         pass
     user.setdefault("wallpaper", {})[theme_id] = wall_key(theme_id, chosen)
+    user.setdefault("look", {})["background"] = "wallpaper"   # picking a picture shows it, even after a pattern
     save_settings(user)
     if theme_id == AUTO:
         apply()                                          # new picture, new colours
@@ -1987,8 +2050,9 @@ def main():
     sub.add_parser("emoji", help="every emoji with its name, as JSON (for the launcher)").set_defaults(func=cmd_emoji)
 
     wall = sub.add_parser("wallpaper", help="download or change the wallpaper")
-    wall.add_argument("action", choices=["pick", "fetch", "list", "json", "current", "next", "prev", "shuffle", "set"])
-    wall.add_argument("name", nargs="?", help="fetch: a theme id or 'all'; set: a file name; pick: toggle | open | close")
+    wall.add_argument("action", choices=["pick", "fetch", "list", "json", "current", "next", "prev", "shuffle", "set", "pattern"])
+    wall.add_argument("name", nargs="?", help="fetch: a theme id or 'all'; set: a file name or pattern:<kind>; "
+                                              "pattern: grid | dots | check | stripes | lines | weave; pick: toggle | open | close")
     wall.set_defaults(func=cmd_wallpaper)
 
     shell = sub.add_parser("shell", help="start, stop or restart the bar and island")

@@ -9,8 +9,8 @@ import qs.retro
 import qs.agents
 import qs.settings.controls
 
-// The wallpaper picker (Super + W): this theme's pictures as a filmstrip along
-// the bottom of the screen. The desktop stays visible above it, so a click
+// The wallpaper picker (Super + W): this theme's drawn patterns and its
+// pictures as one filmstrip along the bottom of the screen. The desktop stays visible above it, so a click
 // shows the picture for real before you decide.
 PanelWindow {
     id: win
@@ -24,7 +24,7 @@ PanelWindow {
 
     property bool shown: false
     property var head: ({})          // about the theme: name, folder, how many are still to download
-    property var items: []           // [{ key, name, thumb, from, url, by }]
+    property var items: []           // [{ key, name, thumb, from, url, by }]; patterns carry { pattern, desk, own }
     property int sel: 0
     property bool fresh: true        // first listing since opening: pictures appear one by one
     property var incoming: []
@@ -33,6 +33,7 @@ PanelWindow {
     readonly property bool busy: (head.fetching ?? false) || fetchProc.running
     readonly property int missing: head.missing ?? 0
     readonly property var picked: items[sel] ?? null
+    readonly property int pictures: items.filter(i => !i.pattern).length
     readonly property int minutes: Settings.wallpaperShuffleMinutes
     readonly property var steps: [5, 10, 15, 30, 60, 120, 240]
     property int lastMinutes: 30     // what the switch turns back on to
@@ -226,7 +227,7 @@ PanelWindow {
                         Text {
                             id: poolText
                             anchors.centerIn: parent
-                            text: (win.head.name ?? "") + "  ·  " + (win.items.length === 1 ? "1 picture" : win.items.length + " pictures")
+                            text: (win.head.name ?? "") + "  ·  " + (win.pictures === 1 ? "1 picture" : win.pictures + " pictures") + " and 6 patterns"
                             font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
                             color: Theme.muted
                         }
@@ -275,6 +276,14 @@ PanelWindow {
                         scale: tile.chosen ? 1.0 : (tileHover.hovered ? 0.96 : 0.92)
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
 
+                        // A drawn pattern: the theme's desk colour with the pattern on top
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: Theme.line
+                            visible: !!tile.modelData.pattern
+                            color: tile.modelData.desk ?? Theme.desk
+                            Pattern { anchors.fill: parent; pattern: tile.modelData.pattern ?? ({}) }
+                        }
                         Image {
                             anchors.fill: parent
                             source: tile.modelData.thumb ? "file://" + tile.modelData.thumb : ""
@@ -287,7 +296,7 @@ PanelWindow {
                         // No small copy could be made: at least say which file it is
                         Text {
                             anchors.centerIn: parent
-                            visible: !tile.modelData.thumb
+                            visible: !tile.modelData.thumb && !tile.modelData.pattern
                             text: tile.modelData.name
                             font.family: Theme.uiFont; font.pixelSize: 12
                             color: Theme.muted
@@ -329,7 +338,7 @@ PanelWindow {
             // Nothing downloaded yet
             Item {
                 width: parent.width; height: 150
-                visible: win.items.length === 0
+                visible: win.pictures === 0 && (win.busy || win.missing > 0 || (lister.running && win.fresh))
                 Row {
                     anchors.centerIn: parent
                     spacing: 22
@@ -373,7 +382,8 @@ PanelWindow {
                     Text {
                         // Where it came from, when SOURCES.txt knows
                         readonly property var p: win.picked ?? ({})
-                        text: (p.url ? p.url.replace("https://", "") + (p.by && p.by !== "?" ? "   uploaded by " + p.by : "")
+                        text: (p.pattern ? "Drawn in " + (win.head.name ?? "the theme") + "'s colours" + (p.own ? ", the theme's own" : "")
+                               : p.url ? p.url.replace("https://", "") + (p.by && p.by !== "?" ? "   uploaded by " + p.by : "")
                                      : "Your own picture")
                             + (win.head.auto && p.from !== "auto" ? "   ·   from " + win.titleOf(p.from) : "")
                         font.family: Theme.uiFont; font.pixelSize: 13
@@ -406,7 +416,7 @@ PanelWindow {
                         visible: win.missing > 0 && !win.busy
                         primary: true
                         implicitHeight: 36
-                        text: win.items.length === 0 ? "Get this theme's pictures  (" + win.missing + ")"
+                        text: win.pictures === 0 ? "Get this theme's pictures  (" + win.missing + ")"
                                                      : "Get the rest  (" + win.missing + " more)"
                         onPressed: win.fetch()
                     }

@@ -42,9 +42,11 @@ wallhaven wallpaper ids. `bg`, `surface` and `text` repeat `desk`, `paper` and
 `ink` for older parts of the shell. Drop your own into
 `~/.config/hotcoffee/themes/`.
 
-Behind the windows is the theme's wallpaper, or its drawn pattern:
-`hotcoffee set look.background pattern` (or `wallpaper`), also on the Theme
-page of the settings. The pattern shows while a wallpaper is still being
+Behind the windows is the theme's wallpaper, or a drawn pattern (grid, dots,
+checks, stripes, scan lines or weave, in the theme's colours). Both are in the
+wallpaper picker (Super + W); from a terminal: `hotcoffee wallpaper pattern
+dots`, or `hotcoffee set look.background pattern` (or `wallpaper`), also on
+the Theme page of the settings. The pattern shows while a wallpaper is still being
 downloaded. Wallpapers are not stored in this repo; they are downloaded from
 wallhaven to `~/.local/share/hotcoffee/wallpapers/` and belong to their
 artists.
@@ -145,8 +147,8 @@ which one is on. A new session always starts in Normal.
 
 ### Wallpapers and the Auto theme
 
-Super + W opens the wallpaper picker: the theme's pictures as a strip along
-the bottom of the screen, so a click shows one on the desktop before you
+Super + W opens the wallpaper picker: the theme's six drawn patterns and its
+pictures as a strip along the bottom of the screen, so a click shows one on the desktop before you
 decide. "Get the rest" downloads the ones still missing, "Open the folder"
 lets you add your own, and "Change it by itself" shuffles every few minutes.
 
