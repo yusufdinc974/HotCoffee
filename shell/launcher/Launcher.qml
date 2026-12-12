@@ -151,10 +151,34 @@ PanelWindow {
         for (const ch of name) if (ch === q[at]) at++
         return at === q.length ? 20 : 0
     }
+    // HotCoffee's own windows, found by name like any app. Each opens the way its key does.
+    readonly property var builtins: [
+        ["settings",  "Settings",            "Theme, bar, windows, system, keyboard", "preferences config options", "preferences-system", ["settings"]],
+        ["party",     "Party",               "Your agents",                     "agents claude codex",        "system-users",       ["agent", "board"]],
+        ["quests",    "Quest log",           "Quests and progress",             "game xp issues",             "view-list-text",     ["quest", "toggle"]],
+        ["calendar",  "Calendar",            "Days and events",                 "date month",                 "x-office-calendar",  ["cal", "toggle"]],
+        ["notify",    "Notification centre", "Notifications you missed",        "messages",                   "preferences-system-notifications", ["notify", "toggle"]],
+        ["quick",     "Quick settings",      "Wi-Fi, Bluetooth, sound, night light", "wifi bluetooth volume", "preferences-system-network", ["quick", "toggle"]],
+        ["media",     "Media",               "What is playing",                 "music player",               "multimedia-player",  ["media", "playing"]],
+        ["games",     "Games shelf",         "Your games",                      "steam play",                 "applications-games", ["media", "games"]],
+        ["projects",  "Projects",            "Your project folders",            "code repos",                 "folder",             ["show", "projects"]],
+        ["school",    "School",              "Courses and homework",            "study",                      "accessories-dictionary", ["show", "school"]],
+        ["read",      "Read",                "Things to read",                  "books articles",             "accessories-text-editor", ["show", "read"]],
+        ["note",      "Quick note",          "Write something down",            "notes",                      "accessories-text-editor", ["show", "note"]],
+        ["keys",      "Key sheet",           "Every keyboard shortcut",         "shortcuts keybinds help",    "input-keyboard",     ["keys", "toggle"]],
+        ["themes",    "Choose a theme",      "Colours and pattern",             "theme colours look",         "preferences-desktop-theme", ["theme", "pick"]],
+        ["walls",     "Choose a wallpaper",  "Pictures for the theme",          "background picture",         "preferences-desktop-wallpaper", ["wallpaper", "pick"]],
+        ["power",     "Power menu",          "Lock, log out, restart, shut down", "shutdown reboot logout",  "system-shutdown",    ["power", "toggle"]]
+    ].map(b => ({ id: "hotcoffee:" + b[0], name: b[1], genericName: "", comment: b[2], keywords: b[3], icon: b[4], args: b[5] }))
+
     function appResults() {
         const q = arg.toLowerCase()
         const used = id => counts[id] ?? 0
         const rows = []
+        for (const entry of builtins) {
+            const s = q === "" ? 0 : score(entry, q)   // only when asked for by name
+            if (s > 0) rows.push({ entry: entry, rank: s + 1 + Math.min(used(entry.id), 15) })
+        }
         for (const entry of DesktopEntries.applications.values) {
             if (entry.noDisplay) continue
             const s = q === "" ? 1 : score(entry, q)
@@ -169,8 +193,15 @@ PanelWindow {
             sub: r.entry.comment || r.entry.genericName || "Application",
             icon: Quickshell.iconPath(r.entry.icon, true),
             tint: Theme.accent,
-            act: () => { win.bump(r.entry.id); r.entry.execute() }
+            act: () => { win.bump(r.entry.id); win.launch(r.entry) }
         }))
+    }
+    function launch(entry) {
+        if (entry.args) Quickshell.execDetached([Theme.riceId].concat(entry.args))
+        // GNOME's own Settings only opens when it believes it runs in GNOME
+        else if (entry.id.startsWith("org.gnome.Settings") || entry.id.startsWith("gnome-control-center"))
+            Quickshell.execDetached(["env", "XDG_CURRENT_DESKTOP=GNOME", "gnome-control-center"])
+        else entry.execute()
     }
     function runResults() {
         const cmd = arg
