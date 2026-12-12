@@ -9,10 +9,10 @@ import qs.settings.controls
 Page {
     id: page
     name: "lock"; icon: String.fromCodePoint(0xf023)
-    title: "Lock"
-    blurb: "The lock screen, and the agents board it can show while you are away."
+    title: "Lock & login"
+    blurb: "The lock screen, the agents board it can show while you are away, and the login screen."
     keys: ["lock.enabled", "lock.mode", "lock.backdrop", "lock.showProjects", "lock.screenOn",
-           "power.lockOnSuspend", "power.agentsKeepAwake"]
+           "power.lockOnSuspend", "power.agentsKeepAwake", "greeter.session", "greeter.backdrop"]
 
     readonly property bool enabled_: Prefs.get("lock.enabled", false)
     readonly property string mode: Prefs.get("lock.mode", "auto")
@@ -22,6 +22,8 @@ Page {
     readonly property bool screenOn: Prefs.get("lock.screenOn", true)
     readonly property bool onSuspend: Prefs.get("power.lockOnSuspend", false)
     readonly property bool agentsAwake: Prefs.get("power.agentsKeepAwake", true)
+    readonly property string greeterSession: Prefs.get("greeter.session", "hyprland")
+    readonly property string greeterBackdrop: Prefs.get("greeter.backdrop", "wallpaper")
 
     // The lock only goes on after your password has opened it once, here,
     // through the same PAM check the lock uses. Nothing is stored.
@@ -107,6 +109,32 @@ Page {
             line: false
             enabled: page.agentsAwake
             Toggle { on: page.screenOn; onToggled: v => Prefs.set("lock.screenOn", v) }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Login screen"
+            hint: "A HotCoffee login screen instead of GDM. Run " + Settings.riceId + " greeter install, then test, then enable: each prints the commands. "
+                + Settings.riceId + " greeter disable brings GDM back."
+        }
+        SettingRow {
+            title: "Desktop picked at login"
+            hint: "Left / Right on the login screen picks another for one time."
+            Segmented {
+                model: [{ value: "hyprland", label: "Hyprland" }, { value: "gnome", label: "GNOME" }]
+                value: page.greeterSession
+                onPicked: v => Prefs.set("greeter.session", v)
+            }
+        }
+        SettingRow {
+            title: "Behind the login"
+            line: false
+            Segmented {
+                model: [{ value: "wallpaper", label: "Wallpaper" }, { value: "pattern", label: "Pattern" }]
+                value: page.greeterBackdrop
+                onPicked: v => Prefs.set("greeter.backdrop", v)
+            }
         }
     }
 }

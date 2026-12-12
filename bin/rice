@@ -915,6 +915,11 @@ def refresh_idle(keys):
     if in_hyprland() and any(k.split(".")[0] in ("idle", "lock", "power") for k in keys):
         from hub import helpers
         helpers.start_idle(load_settings(), STATE_DIR, RICE_ID, restart=True)
+    if any(k.split(".")[0] in ("greeter", "keyboard") or k in ("lock.backdrop", "bar.clock24h") for k in keys):
+        from hub import greeter      # the login screen's copy of these
+        if greeter.ready():
+            settings = load_settings()
+            write_theme_state(settings, load_theme(settings["theme"]))
 
 
 def cmd_helpers(args):

@@ -81,67 +81,6 @@ Item {
         NumberAnimation { target: shove; property: "x"; to: 0;   duration: 90; easing.type: Easing.OutBack }
     }
 
-    // The field as you see it: a dark screen with a square for each letter.
-    component PasswordScreen: Rectangle {
-        implicitHeight: 46
-        color: Theme.screen
-        border.width: surface.bad ? 2 : Theme.line
-        border.color: surface.bad ? Theme.needs : Theme.ink
-        transform: shove
-        Text {
-            anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
-            text: ""
-            color: surface.bad ? Theme.needs : Theme.screenText
-            font.family: Theme.iconFont; font.pixelSize: 16
-        }
-        Text {
-            anchors.centerIn: parent
-            visible: surface.typed === 0
-            text: surface.lockRoot.checking ? "checking…" : "type your password"
-            color: Theme.screenText; opacity: 0.6
-            font.family: Theme.monoFont; font.pixelSize: 14
-        }
-        Row {
-            anchors.centerIn: parent
-            spacing: 8
-            opacity: surface.lockRoot.checking ? 0.45 : 1
-            Repeater {
-                model: Math.min(surface.typed, 16)
-                Rectangle {
-                    width: 10; height: 10
-                    color: Theme.screenText
-                    NumberAnimation on scale { from: 0; to: 1; duration: 140; easing.type: Easing.OutBack }
-                }
-            }
-        }
-        Rectangle {   // a blinking block cursor after the squares
-            anchors.verticalCenter: parent.verticalCenter
-            x: parent.width / 2 + (Math.min(surface.typed, 16) * 18 - 8) / 2 + 6
-            visible: surface.typed > 0 && !surface.lockRoot.checking
-            width: 3; height: 18
-            color: Theme.screenText
-            SequentialAnimation on opacity {
-                loops: Animation.Infinite
-                NumberAnimation { to: 0; duration: 500 }
-                NumberAnimation { to: 1; duration: 500 }
-            }
-        }
-    }
-    component Hint: Row {
-        property string keys
-        property string word
-        spacing: 6
-        Rectangle {
-            width: keyText.implicitWidth + 12; height: 20
-            color: Theme.paper
-            border.width: Theme.line; border.color: Theme.ink
-            Text { id: keyText; anchors.centerIn: parent; text: parent.parent.keys; color: Theme.ink
-                   font.family: Theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold }
-        }
-        Text { anchors.verticalCenter: parent.verticalCenter; text: parent.word; color: Theme.text
-               font.family: Theme.uiFont; font.pixelSize: 12 }
-    }
-
     // ---------- plain: one panel in the middle ----------
     LockPanel {
         id: plain
@@ -188,7 +127,7 @@ Item {
                 }
             }
             Item { width: 1; height: 18 }
-            PasswordScreen { width: parent.width }
+            PasswordScreen { width: parent.width; typed: surface.typed; bad: surface.bad; checking: surface.lockRoot.checking; transform: shove }
             Item {
                 width: parent.width; height: 34
                 Text {
@@ -204,9 +143,9 @@ Item {
         visible: !surface.watch
         anchors { horizontalCenter: parent.horizontalCenter; top: plain.bottom; topMargin: 22 }
         spacing: 22
-        Hint { keys: "Enter"; word: "unlock" }
-        Hint { keys: "Esc"; word: "clear" }
-        Hint { visible: Agents.count > 0; keys: "← →"; word: "agents board" }
+        KeyHint { keys: "Enter"; word: "unlock" }
+        KeyHint { keys: "Esc"; word: "clear" }
+        KeyHint { visible: Agents.count > 0; keys: "← →"; word: "agents board" }
     }
 
     // ---------- watch: the agents board ----------
@@ -349,7 +288,7 @@ Item {
         padding: 14
         title: "locked · " + surface.userName
         tag: ""
-        PasswordScreen { width: parent.width }
+        PasswordScreen { width: parent.width; typed: surface.typed; bad: surface.bad; checking: surface.lockRoot.checking; transform: shove }
         Text {
             anchors { left: parent.left; bottom: parent.bottom; bottomMargin: -4 }
             text: surface.lockRoot.note
@@ -361,8 +300,8 @@ Item {
         visible: surface.watch
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 18 }
         spacing: 22
-        Hint { keys: "Enter"; word: "unlock" }
-        Hint { keys: "Esc"; word: "clear" }
-        Hint { keys: "← →"; word: "clock" }
+        KeyHint { keys: "Enter"; word: "unlock" }
+        KeyHint { keys: "Esc"; word: "clear" }
+        KeyHint { keys: "← →"; word: "clock" }
     }
 }
