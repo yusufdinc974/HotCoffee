@@ -38,7 +38,8 @@ Page {
         }
         SettingRow {
             title: "Wallpaper"
-            hint: Prefs.wallpaper !== "" ? Prefs.wallpaper
+            hint: Prefs.get("look.background", "wallpaper") === "pattern" ? "A drawn pattern is showing. Choose… has the six patterns and the pictures; a picture shows at once."
+                : Prefs.wallpaper !== "" ? Prefs.wallpaper
                 : "None downloaded for this theme yet. Run: " + Prefs.cli + " wallpaper fetch"
             line: false
             PillButton { text: "‹  Previous wallpaper"; implicitHeight: 34; radius: 17; onPressed: Prefs.stepWallpaper("prev") }

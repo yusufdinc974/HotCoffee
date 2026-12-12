@@ -525,8 +525,12 @@ def cmd_theme(args):
         themes = []
         for i in ids:
             wall = current_wallpaper(settings, i)
+            if settings["look"].get("background") == "pattern":
+                wall = None                              # the picker shows the drawn pattern instead
             thumb = thumbnail(wall) if wall and shutil.which("gm") else None
-            themes.append(dict(load_theme(i), current=(i == settings["theme"]), bar_tone=bar_tone(settings, i),
+            theme = load_theme(i)
+            themes.append(dict(theme, current=(i == settings["theme"]), bar_tone=bar_tone(settings, i),
+                               pattern=theme_pattern(settings, theme),
                                thumb=str(thumb) if thumb else "", pictures=len(theme_wallpapers(i))))
         print(json.dumps(themes))
         return

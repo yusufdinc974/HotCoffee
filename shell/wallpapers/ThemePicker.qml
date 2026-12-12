@@ -208,6 +208,8 @@ PanelWindow {
                             color: tile.t.desk ?? tile.t.bg
                             border.width: tile.chosen ? 3 : Theme.line
                             border.color: Theme.ink
+                            // The drawn pattern, when that is what is behind the windows
+                            Pattern { anchors.fill: parent; visible: !tile.t.thumb; pattern: tile.t.pattern ?? ({}) }
                             Image {
                                 anchors.fill: parent
                                 source: tile.t.thumb ? "file://" + tile.t.thumb : ""
