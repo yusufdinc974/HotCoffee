@@ -67,6 +67,7 @@ hl.bind("ALT + Tab",           shell("switcher", "next"),     { desc = "Switch w
 hl.bind("ALT + SHIFT + Tab",   shell("switcher", "prev"),     { desc = "Switch windows, backwards" })
 hl.bind("ALT + Alt_L",         shell("switcher", "done"),     { release = true, transparent = true })
 hl.bind(mod .. " + I",         run(cli .. " quick toggle"),   { desc = "Quick settings: Wi-Fi, Bluetooth, sound, night light" })
+hl.bind(mod .. " + U",         run(cli .. " show updates"),   { desc = "Updates: what can be updated" })
 hl.bind(mod .. " + SHIFT + I", run(cli .. " show network"),   { desc = "Network: Wi-Fi and Bluetooth in full, pairing" })
 hl.bind(mod .. " + V",         run(cli .. " pip"),            { desc = "Cinema PiP: small pinned window in a corner" })
 hl.bind(mod .. " + SHIFT + V", run(cli .. " launcher clip"), { desc = "Clipboard history" })

@@ -11,7 +11,7 @@ Page {
     blurb: "When the screen dims and sleeps, warnings, night light, pop-ups, wallpapers and weather."
     keys: ["idle.dim", "idle.off", "idle.suspend", "idle.suspendOnAC", 
            "night.temperature", "notifications.timeout", "wallpaper.shuffle_minutes", "weather.city",
-           "media.artColours", "games.gameMode", "vpn.provider", "bar.vpn"]
+           "media.artColours", "games.gameMode", "vpn.provider", "bar.vpn", "updates.hours", "updates.notify", "bar.updates", "updates.flatpak", "updates.self"]
 
     // idle times are kept in seconds, shown in minutes
     readonly property int dimMin: Math.round(Prefs.get("idle.dim", 240) / 60)
@@ -24,6 +24,11 @@ Page {
     readonly property string city: Prefs.get("weather.city", "")
     readonly property bool artColours: Prefs.get("media.artColours", true)
     readonly property bool gameMode: Prefs.get("games.gameMode", true)
+    readonly property int updHours: Prefs.get("updates.hours", 6)
+    readonly property bool updNotify: Prefs.get("updates.notify", true)
+    readonly property bool updBar: Prefs.get("bar.updates", true)
+    readonly property bool updFlatpak: Prefs.get("updates.flatpak", true)
+    readonly property bool updSelf: Prefs.get("updates.self", true)
     readonly property string vpnProvider: Prefs.get("vpn.provider", "none")
     readonly property bool barVpn: Prefs.get("bar.vpn", true)
 
@@ -104,6 +109,33 @@ Page {
             hint: "A shield next to the network while a VPN is on."
             line: false
             Toggle { on: page.barVpn; onToggled: v => Prefs.set("bar.vpn", v) }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Look for updates every"
+            hint: "Hours. Packages, Flatpak apps and HotCoffee itself; nothing installs by itself. 0 checks only when you ask (Super + U)."
+            Slider { from: 0; to: 24; suffix: " h"; value: page.updHours; onMoved: v => Prefs.set("updates.hours", v) }
+        }
+        SettingRow {
+            title: "A notice for new updates"
+            Toggle { on: page.updNotify; onToggled: v => Prefs.set("updates.notify", v) }
+        }
+        SettingRow {
+            title: "Updates in the bar"
+            hint: "A box with how many wait, and a restart sign after a kernel update."
+            Toggle { on: page.updBar; onToggled: v => Prefs.set("bar.updates", v) }
+        }
+        SettingRow {
+            title: "Check Flatpak apps"
+            Toggle { on: page.updFlatpak; onToggled: v => Prefs.set("updates.flatpak", v) }
+        }
+        SettingRow {
+            title: "Check HotCoffee itself"
+            hint: "Looks at the HotCoffee repository for new changes."
+            line: false
+            Toggle { on: page.updSelf; onToggled: v => Prefs.set("updates.self", v) }
         }
     }
 }

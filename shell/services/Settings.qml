@@ -85,6 +85,7 @@ Singleton {
     readonly property string profileOnBattery: (all.power ?? ({})).profileOnBattery ?? "keep"   // keep | saver | balanced | performance
     readonly property string profileOnAC: (all.power ?? ({})).profileOnAC ?? "keep"
     readonly property int batteryCritical: (all.power ?? ({})).batteryCritical ?? 7     // percent: an urgent one
+    readonly property bool barUpdates: (all.bar ?? ({})).updates ?? true                 // a box with a count while updates wait
     readonly property bool barVpn: (all.bar ?? ({})).vpn ?? true                         // a shield in the bar while a VPN is on
     readonly property bool trayShown: (all.bar ?? ({})).tray ?? true                    // app icons (Steam, Discord) in the bar
     // Desktop pages: Home and Projects each live on one workspace, like the Agents deck

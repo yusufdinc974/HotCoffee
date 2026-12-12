@@ -411,6 +411,7 @@ prints it in a terminal.
 | Alt + Tab | Switch windows (keep Alt down, Tab again) |
 | Alt + Shift + Tab | Switch windows, backwards |
 | Super + I | Quick settings: Wi-Fi, Bluetooth, sound, night light |
+| Super + U | Updates: what can be updated |
 | Super + Shift + I | Network: Wi-Fi and Bluetooth in full, pairing |
 | Super + V | Cinema PiP: small pinned window in a corner |
 | Super + Shift + V | Clipboard history |

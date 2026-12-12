@@ -12,9 +12,9 @@ import qs.services
 Grid {
     id: root
     property bool vertical: BarLayout.vertical
-    property var parts: ["kbd", "sys", "weather", "vpn", "net", "vol", "bat", "clock"]
+    property var parts: ["kbd", "sys", "weather", "upd", "vpn", "net", "vol", "bat", "clock"]
     function has(part) { return parts.includes(part) }
-    readonly property bool shown: has("net") || has("vol") || has("clock") || vpn.visible || bat.visible || kbd.visible || sys.visible || weather.visible   // false: nothing to draw
+    readonly property bool shown: has("net") || has("vol") || has("clock") || upd.visible || vpn.visible || bat.visible || kbd.visible || sys.visible || weather.visible   // false: nothing to draw
 
     columns: vertical ? 1 : 64   // one row or one column; never rows and columns at once (Qt warns while they switch)
     spacing: vertical ? 10 : 14
@@ -92,6 +92,16 @@ Grid {
         Label { text: (Weather.now.temp ?? "") + (root.vertical ? "°" : (Weather.now.unit ?? "")) }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "quick", "toggle"]) }
+    }
+
+    // Updates: a box with a count while there are updates (bar.updates); a click shows them
+    Group {
+        id: upd
+        visible: root.has("upd") && Updates.any && Settings.barUpdates
+        Glyph { text: Updates.reboot && Updates.count === 0 ? "\uf2f9" : "\uf466" }
+        Label { visible: Updates.count + Updates.behind > 0; text: Updates.count + Updates.behind; font.weight: Font.DemiBold }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "show", "updates", "toggle"]) }
     }
 
     // VPN: a shield while one is on (bar.vpn); a click opens the VPN list

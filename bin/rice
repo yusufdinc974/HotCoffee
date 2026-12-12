@@ -1202,6 +1202,37 @@ def cmd_battery(args):
                             else "none" if now["limit_supported"] else "not offered by this laptop (Settings > Battery has an unplug reminder)"))
 
 
+def cmd_updates(args):
+    """Updates: check (packages, Flatpak, HotCoffee, restart needed) | status [--json] | apply (opens a terminal)."""
+    from hub import updates
+    if args.action == "check":
+        data = updates.check(STATE_DIR, REPO, load_settings())
+    else:
+        data = updates.load(STATE_DIR)
+    if args.action == "apply":
+        spawn(terminal_command(updates.update_line(data, REPO)))
+        return
+    if args.json:
+        print(json.dumps(data))
+        return
+    if not data:
+        print("Not checked yet: " + RICE_ID + " updates check")
+        return
+    if data.get("error"):
+        print("packages    " + data["error"])
+    else:
+        print("packages    %d to update" % len(data.get("packages", [])))
+    if data.get("flatpak"):
+        print("flatpak     %d to update" % len(data["flatpak"]))
+    hc = data.get("hotcoffee") or {}
+    if hc.get("behind"):
+        print("hotcoffee   %d new changes on main" % hc["behind"])
+    if data.get("reboot"):
+        print("restart     needed: the kernel was updated")
+    for p in data.get("packages", [])[:args.limit]:
+        print("  %s  %s -> %s" % (p["name"], p["old"], p["new"]))
+
+
 def cmd_hold(args):
     """The lock screen's hold on sleep while agents work: off | sleep | sleep:idle | status."""
     from hub import helpers
@@ -2261,7 +2292,7 @@ def cmd_projects(args):
 
 # ---------- places to work: layouts, Godot, reading, notes, and their windows ----------
 
-WINDOWS = ("projects", "school", "read", "note", "network")
+WINDOWS = ("projects", "school", "read", "note", "network", "updates")
 
 
 def ipc(target, action):
@@ -2606,6 +2637,11 @@ def main():
     bat.add_argument("value", nargs="?")
     bat.add_argument("--json", action="store_true")
     bat.set_defaults(func=cmd_battery)
+    up = sub.add_parser("updates", help="update checks: check, status, apply (opens a terminal)")
+    up.add_argument("action", choices=["check", "status", "apply"], nargs="?", default="status")
+    up.add_argument("--json", action="store_true")
+    up.add_argument("--limit", type=int, default=20)
+    up.set_defaults(func=cmd_updates)
     hold = sub.add_parser("hold", help="no sleep while agents work behind the lock: off, sleep, sleep:idle or status")
     hold.add_argument("what", choices=["off", "sleep", "sleep:idle", "status"], nargs="?", default="status")
     hold.set_defaults(func=cmd_hold)
