@@ -14,8 +14,9 @@ Box {
 
     implicitHeight: vertical ? row.implicitHeight + padding * 2 : Settings.barHeight
     implicitWidth: vertical ? Settings.barHeight : row.implicitWidth + padding * 2
-    fill: bare ? "transparent" : Theme.paper
+    fill: bare ? "transparent" : Theme.barPaper
     outline: bare ? 0 : Theme.line
+    outlineColor: Theme.barInk
     drop: bare ? 0 : 3
 
     Grid {

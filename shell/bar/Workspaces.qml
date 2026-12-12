@@ -22,21 +22,21 @@ Grid {
             readonly property bool current: Hyprland.focusedWorkspace?.id === wsId
             readonly property bool occupied: ws !== null
             implicitWidth: 18; implicitHeight: 18
-            color: current ? Theme.ink : hover.hovered ? Theme.alpha(Theme.ink, 0.12) : "transparent"
+            color: current ? Theme.barInk : hover.hovered ? Theme.alpha(Theme.barInk, 0.12) : "transparent"
 
             Text {
                 anchors.centerIn: parent
                 text: cell.wsId
                 font.family: Theme.uiFont; font.pixelSize: 12
                 font.weight: cell.current || cell.occupied ? Font.DemiBold : Font.Normal
-                color: cell.current ? Theme.paper : cell.occupied ? Theme.ink : Theme.alpha(Theme.ink, 0.4)
+                color: cell.current ? Theme.barPaper : cell.occupied ? Theme.barInk : Theme.alpha(Theme.barInk, 0.4)
             }
             // a window is here: a small mark under the number
             Rectangle {
                 visible: cell.occupied && !cell.current
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                width: 6; height: 1; color: Theme.ink
+                width: 6; height: 1; color: Theme.barInk
             }
 
             HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }

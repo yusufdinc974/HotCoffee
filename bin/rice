@@ -413,10 +413,16 @@ def in_hyprland():
     return bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
 
 
+def bar_tone(settings, theme_id):
+    """light | dark | theme: the bar's colours for this theme (bar.tones in settings)."""
+    tone = (settings.get("bar", {}).get("tones") or {}).get(theme_id, "theme")
+    return tone if tone in ("light", "dark") else "theme"
+
+
 def write_theme_state(settings, theme):
     """theme.json, read by the shell: the theme plus the wallpaper in use ("" when none is downloaded)."""
     wallpaper = current_wallpaper(settings, theme["id"])
-    state = dict(theme, wallpaper=str(wallpaper) if wallpaper else "")
+    state = dict(theme, wallpaper=str(wallpaper) if wallpaper else "", bar_tone=bar_tone(settings, theme["id"]))
     (STATE_DIR / "theme.json").write_text(json.dumps(state, indent=2) + "\n")
 
 
@@ -473,9 +479,33 @@ def cmd_theme(args):
             mark = "*" if theme_id == settings["theme"] else " "
             print(f"{mark} {theme_id:<17} {theme['name']:<17} {theme.get('mode', 'dark'):<6} {theme.get('description', '')}")
         return
-    if action == "json":  # for the launcher: every theme with its colours
-        themes = [dict(load_theme(i), current=(i == settings["theme"])) for i in ids]
+    if action == "json":  # for the launcher and the theme picker: every theme with its colours
+        themes = []
+        for i in ids:
+            wall = current_wallpaper(settings, i)
+            thumb = thumbnail(wall) if wall and shutil.which("gm") else None
+            themes.append(dict(load_theme(i), current=(i == settings["theme"]), bar_tone=bar_tone(settings, i),
+                               thumb=str(thumb) if thumb else "", pictures=len(theme_wallpapers(i))))
         print(json.dumps(themes))
+        return
+    if action == "pick":  # the theme picker overlay
+        subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "themes", args.name or "toggle"], capture_output=True)
+        return
+    if action == "bar":   # theme bar light|dark|theme [id]: the bar's own colours, per theme
+        tone, target = args.name, (args.extra or settings["theme"])
+        if tone not in ("light", "dark", "theme"):
+            sys.exit("Usage: theme bar light|dark|theme [<theme id>]")
+        load_theme(target)
+        user = read_user_settings()
+        tones = user.setdefault("bar", {}).setdefault("tones", {})
+        if tone == "theme":
+            tones.pop(target, None)
+        else:
+            tones[target] = tone
+        save_settings(user)
+        if target == settings["theme"]:
+            write_theme_state(load_settings(), load_theme(target))
+        print(f"Bar for {target}: {tone}")
         return
     if action == "current":
         print(settings["theme"])
@@ -1903,8 +1933,9 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
 
     theme = sub.add_parser("theme", help="list, show or switch the colour theme")
-    theme.add_argument("action", nargs="?", help="list | current | next | prev | set <id> | <id>")
+    theme.add_argument("action", nargs="?", help="list | current | next | prev | set <id> | <id> | pick | bar light|dark|theme [id]")
     theme.add_argument("name", nargs="?")
+    theme.add_argument("extra", nargs="?", help=argparse.SUPPRESS)
     theme.add_argument("--json", action="store_true", help="list: machine readable, with colours")
     theme.set_defaults(func=cmd_theme)
 

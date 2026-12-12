@@ -23,6 +23,7 @@ import qs.overview
 // One program draws the whole interface: the corner chips and the island.
 ShellRoot {
     Wallpapers {}   // the wallpaper picker, and the shuffle timer
+    ThemePicker {}  // the theme picker, Super + Shift + T
     Launcher {}   // one for all screens: it opens on the focused one
     LaunchPad { id: launchPad }  // "New agent": who, where, and a first prompt
     SettingsWindow {}   // one for the whole desktop, on the default screen

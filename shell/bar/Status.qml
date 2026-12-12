@@ -33,12 +33,12 @@ Grid {
     component Glyph: Text {
         font.family: Theme.iconFont
         font.pixelSize: 13
-        color: Theme.text
+        color: Theme.barInk
     }
     component Label: Text {
         font.family: Theme.uiFont
         font.pixelSize: root.vertical ? 10 : 12
-        color: Theme.text
+        color: Theme.barInk
     }
 
     // Keyboard layout: only with more than one; a click switches to the next
@@ -82,8 +82,8 @@ Grid {
         Label { text: Math.round(SysInfo.cpu * 100) + (root.vertical ? "" : "%") }
         Glyph { text: "\uefc5" }
         Label { text: SysInfo.memUsed.toFixed(1) + (root.vertical ? "" : "G") }
-        Glyph { visible: SysInfo.temp > 0; text: "\uf2c9"; color: SysInfo.temp >= 85 ? Theme.needs : Theme.text }
-        Label { visible: SysInfo.temp > 0; text: SysInfo.temp + (root.vertical ? "" : "°"); color: SysInfo.temp >= 85 ? Theme.needs : Theme.text }
+        Glyph { visible: SysInfo.temp > 0; text: "\uf2c9"; color: SysInfo.temp >= 85 ? Theme.needs : Theme.barInk }
+        Label { visible: SysInfo.temp > 0; text: SysInfo.temp + (root.vertical ? "" : "°"); color: SysInfo.temp >= 85 ? Theme.needs : Theme.barInk }
     }
 
     // Weather (weather.city set): a click opens quick settings, where the rest of it is
@@ -103,7 +103,7 @@ Grid {
         property string kind: "none"      // wifi | ethernet | none
         Glyph {
             text: net.kind === "wifi" ? "" : net.kind === "ethernet" ? "" : ""
-            color: net.kind === "none" ? Theme.muted : Theme.text
+            color: net.kind === "none" ? Theme.barMuted : Theme.barInk
         }
         Process {
             id: nmcli
@@ -131,9 +131,9 @@ Grid {
         PwObjectTracker { objects: [vol.sink] }
         Glyph {
             text: vol.muted || vol.level === 0 ? "" : vol.level < 0.5 ? "" : ""
-            color: vol.muted ? Theme.muted : Theme.text
+            color: vol.muted ? Theme.barMuted : Theme.barInk
         }
-        Label { text: Math.round(vol.level * 100) + (root.vertical ? "" : "%"); color: vol.muted ? Theme.muted : Theme.text }
+        Label { text: Math.round(vol.level * 100) + (root.vertical ? "" : "%"); color: vol.muted ? Theme.barMuted : Theme.barInk }
         TapHandler { onTapped: if (vol.sink?.audio) vol.sink.audio.muted = !vol.sink.audio.muted }
         WheelHandler {
             onWheel: event => {
@@ -154,7 +154,7 @@ Grid {
         Glyph {
             text: bat.charging ? ""
                 : bat.pct > 0.85 ? "" : bat.pct > 0.6 ? "" : bat.pct > 0.35 ? "" : bat.pct > 0.12 ? "" : ""
-            color: bat.charging ? Theme.done : bat.pct <= 0.12 ? Theme.needs : Theme.text
+            color: bat.charging ? Theme.done : bat.pct <= 0.12 ? Theme.needs : Theme.barInk
         }
         Label { text: Math.round(bat.pct * 100) + (root.vertical ? "" : "%") }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -164,7 +164,7 @@ Grid {
     Rectangle {
         visible: root.has("clock") && (net.visible || vol.visible || bat.visible)
         width: root.vertical ? 14 : 1; height: root.vertical ? 1 : 14
-        color: Theme.outline
+        color: Theme.barInk
     }
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -194,7 +194,7 @@ Grid {
             visible: !Settings.clock24h
             text: Qt.formatDateTime(clock.date, "AP")
             font.pixelSize: 9
-            color: Theme.muted
+            color: Theme.barMuted
         }
     }
 }

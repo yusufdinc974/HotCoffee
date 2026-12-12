@@ -52,7 +52,7 @@ hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Rice
 hl.bind(mod .. " + T",         run(cli .. " theme next"),  { desc = "Next theme" })
-hl.bind(mod .. " + SHIFT + T", run(cli .. " theme prev"),  { desc = "Previous theme" })
+hl.bind(mod .. " + SHIFT + T", run(cli .. " theme pick"),  { desc = "Choose a theme (and its bar colour)" })
 hl.bind(mod .. " + W",         run(cli .. " wallpaper pick"), { desc = "Choose a wallpaper" })
 hl.bind(mod .. " + SHIFT + W", run(cli .. " wallpaper next"), { desc = "Next wallpaper" })
 hl.bind(mod .. " + A",         run(cli .. " island toggle"),  { desc = "Open / close the island" })

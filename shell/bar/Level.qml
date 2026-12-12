@@ -15,18 +15,18 @@ Grid {
 
     Text {
         text: lv.vertical ? "L" + Game.level : "Lv " + Game.level
-        font.family: Theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold; color: Theme.ink
+        font.family: Theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold; color: Theme.barInk
     }
     Rectangle {
         visible: !lv.vertical
         width: 44; height: 8
-        color: Theme.paper; border.width: Theme.line; border.color: Theme.ink
-        Rectangle { x: 2; y: 2; height: parent.height - 4; width: Math.max(0, (parent.width - 4) * Math.min(1, Game.progress)); color: Theme.ink }
+        color: Theme.barPaper; border.width: Theme.line; border.color: Theme.barInk
+        Rectangle { x: 2; y: 2; height: parent.height - 4; width: Math.max(0, (parent.width - 4) * Math.min(1, Game.progress)); color: Theme.barInk }
     }
     Text {
         visible: Game.streak > 0
         text: lv.vertical ? Game.streak + "d" : Game.streak + "d streak"
-        font.family: Theme.monoFont; font.pixelSize: 11; color: Theme.ink
+        font.family: Theme.monoFont; font.pixelSize: 11; color: Theme.barInk
     }
     TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "quest", "toggle"]) }
     HoverHandler { cursorShape: Qt.PointingHandCursor }

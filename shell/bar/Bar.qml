@@ -59,14 +59,14 @@ PanelWindow {
         width: bar.v ? BarLayout.thick : len
         height: bar.v ? len : BarLayout.thick
         radius: bar.shape === "strip" ? 0 : Math.min(Settings.barRadius, BarLayout.thick / 2)
-        color: Theme.panel
+        color: Theme.barPaper
         border.width: bar.shape === "strip" ? 0 : Theme.line
-        border.color: Theme.outline
+        border.color: Theme.barInk
 
         // An edge-to-edge strip only needs a line on the side that faces the windows
         Rectangle {
             visible: bar.shape === "strip"
-            color: Theme.outline
+            color: Theme.barInk
             width: bar.v ? 1 : parent.width
             height: bar.v ? parent.height : 1
             x: bar.v && !BarLayout.far ? parent.width - 1 : 0

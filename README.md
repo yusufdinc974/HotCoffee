@@ -49,6 +49,19 @@ downloaded. Wallpapers are not stored in this repo; they are downloaded from
 wallhaven to `~/.local/share/hotcoffee/wallpapers/` and belong to their
 artists.
 
+
+### The theme picker
+
+Super + Shift + T shows every theme along the bottom of the screen as a
+little desk: its wallpaper, a window in its colours and its bar. Arrows look,
+Enter puts it on, Esc closes; W jumps to the wallpapers. Super + T still
+steps to the next theme.
+
+**The bar's colour, per theme.** B in the picker (or the three buttons under
+the row) chooses the bar for the theme you are looking at: the theme's own,
+light, or dark, whatever the theme. Each theme remembers its choice. From a
+terminal: `hotcoffee theme bar dark` (this theme) or `hotcoffee theme bar
+light mint`.
 ## Agents
 
 Agents report what they do through small adapters, and the desktop shows it:
@@ -362,7 +375,7 @@ prints it in a terminal.
 | Keys | Action |
 | --- | --- |
 | Super + T | Next theme |
-| Super + Shift + T | Previous theme |
+| Super + Shift + T | Choose a theme (and its bar colour) |
 | Super + W | Choose a wallpaper |
 | Super + Shift + W | Next wallpaper |
 | Super + A | Open / close the island |

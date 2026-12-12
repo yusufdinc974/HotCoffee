@@ -41,6 +41,15 @@ Singleton {
     readonly property int line: 1           // outline width
     readonly property int drop: 4           // how far the hard shadow falls
 
+    // The bar's own colours: the theme's (paper bar, ink words), or a light or a
+    // dark bar whatever the theme, chosen per theme (`hotcoffee theme bar dark`)
+    readonly property string barTone: tokens.bar_tone ?? "theme"
+    function lum(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+    readonly property bool barSwap: barTone !== "theme" && ((barTone === "light") !== (lum(paper) >= lum(ink)))
+    readonly property color barPaper: barSwap ? ink : paper
+    readonly property color barInk: barSwap ? paper : ink
+    readonly property color barMuted: mix(barInk, barPaper, 0.35)
+
     // Derived colours used by every panel
     readonly property color panel:   tokens.paper ? paper : Qt.rgba(surface.r, surface.g, surface.b, 0.86)
     readonly property color outline: tokens.ink ? ink : Qt.rgba(text.r, text.g, text.b, dark ? 0.10 : 0.14)
