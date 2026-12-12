@@ -24,8 +24,51 @@ PanelWindow {
     readonly property var current: pages.find(p => p.name === page) ?? themePage
 
     function go(name) { if (pages.some(p => p.name === name)) page = name }
-    function step(by) { page = pages[(pages.indexOf(current) + by + pages.length) % pages.length].name }
+    function step(by) {
+        const i = (pages.indexOf(current) + by + pages.length) % pages.length
+        const navHasFocus = navRep.itemAt(pages.indexOf(current))?.activeFocus
+        if (navHasFocus) navRep.itemAt(i).forceActiveFocus()   // move focus first: the old entry then leaves the Tab order cleanly
+        page = pages[i].name
+    }
     function focusNav() { navRep.itemAt(pages.indexOf(current)).forceActiveFocus() }
+
+    // Arrows inside a page move to the nearest control in that direction, like on a map.
+    // A control that uses an arrow itself (a slider, a switch) keeps it; Left with
+    // nothing further left goes back to the page list.
+    function focused() { return card.Window.activeFocusItem }
+    function inPage(item) { for (let p = item; p; p = p.parent) if (p === current) return true; return false }
+    function pageItems() {
+        const out = []
+        for (let i = current.nextItemInFocusChain(true), n = 0; i && n < 400 && inPage(i); i = i.nextItemInFocusChain(true), n++)
+            if (i.visible && i.width > 0 && !out.includes(i)) out.push(i)
+        return out
+    }
+    function box(item) { const p = item.mapToItem(card, 0, 0); return { x: p.x, y: p.y, w: item.width, h: item.height, cx: p.x + item.width / 2, cy: p.y + item.height / 2 } }
+    function spatial(dir) {
+        const from = focused()
+        const items = pageItems()
+        if (!from || items.length === 0) return false
+        if (!inPage(from)) {                     // on the Reset button: Down goes into the page
+            if (dir !== "down") return false
+            items[0].forceActiveFocus(); return true
+        }
+        const a = box(from)
+        let best = null, bestScore = Infinity
+        for (const item of items) {
+            if (item === from) continue
+            const b = box(item)
+            const sameRow = b.y < a.y + a.h && b.y + b.h > a.y
+            let score
+            if (dir === "left" && sameRow && b.cx < a.cx - 1) score = a.cx - b.cx
+            else if (dir === "right" && sameRow && b.cx > a.cx + 1) score = b.cx - a.cx
+            else if (dir === "up" && b.cy < a.cy - 1 && !sameRow) score = (a.cy - b.cy) + 2 * Math.abs(a.cx - b.cx)
+            else if (dir === "down" && b.cy > a.cy + 1 && !sameRow) score = (b.cy - a.cy) + 2 * Math.abs(a.cx - b.cx)
+            else continue
+            if (score < bestScore) { bestScore = score; best = item }
+        }
+        if (best) best.forceActiveFocus()
+        return best !== null
+    }
     // the first control of the open page (after its Reset button), once the page is laid out
     function enterPage() { Qt.callLater(() => {
         for (let i = current.nextItemInFocusChain(true), n = 0; i && n < 200; i = i.nextItemInFocusChain(true), n++) {
@@ -84,8 +127,14 @@ PanelWindow {
 
         focus: true
         Keys.onEscapePressed: win.shown = false
-        Keys.onUpPressed: event => { if (card.activeFocus) { win.step(-1); win.focusNav() } else event.accepted = false }
-        Keys.onDownPressed: event => { if (card.activeFocus) { win.step(1); win.focusNav() } else event.accepted = false }
+        Keys.onUpPressed: event => { if (card.activeFocus) { win.step(-1); win.focusNav() } else if (!win.spatial("up")) event.accepted = false }
+        Keys.onDownPressed: event => { if (card.activeFocus) { win.step(1); win.focusNav() } else if (!win.spatial("down")) event.accepted = false }
+        Keys.onRightPressed: event => { if (!win.spatial("right")) event.accepted = false }
+        Keys.onLeftPressed: event => {
+            if (win.spatial("left")) return
+            if (!card.activeFocus) win.focusNav()      // nothing further left: back to the page list
+            else event.accepted = false
+        }
         onTabKey: by => { win.step(by); win.focusNav() }
         // A click on the card must not close the window; it also leaves a text field.
         MouseArea { anchors.fill: parent; onPressed: card.forceActiveFocus() }

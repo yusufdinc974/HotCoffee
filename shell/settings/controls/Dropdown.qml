@@ -34,8 +34,9 @@ Rectangle {
         const k = event.key
         if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) open = !open
         else if (k === Qt.Key_Escape && open) open = false
-        else if (k === Qt.Key_Up || k === Qt.Key_Left) step(k === Qt.Key_Up ? -columns : -1)
-        else if (k === Qt.Key_Down || k === Qt.Key_Right) step(k === Qt.Key_Down ? columns : 1)
+        else if (open && (k === Qt.Key_Up || k === Qt.Key_Down)) step(k === Qt.Key_Up ? -columns : columns)
+        else if (k === Qt.Key_Left && (open || model.findIndex(o => o.value === value) > 0)) step(-1)
+        else if (k === Qt.Key_Right) step(1)
         else return
         event.accepted = true
     }

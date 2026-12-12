@@ -21,8 +21,10 @@ Rectangle {
     }
     Keys.onPressed: event => {
         if (!enabled) return
-        if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) step(-1)
-        else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) step(1)
+        // Left / Right pick; Left on the first one is left to the page (back to the list)
+        const at = model.findIndex(o => o.value === value)
+        if (event.key === Qt.Key_Left && at > 0) step(-1)
+        else if (event.key === Qt.Key_Right) step(1)
         else return
         event.accepted = true
     }

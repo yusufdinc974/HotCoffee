@@ -27,8 +27,9 @@ Item {
     }
     Keys.onPressed: event => {
         const k = event.key
-        if (k === Qt.Key_Left || k === Qt.Key_Down || k === Qt.Key_Minus) nudge(value - step)
-        else if (k === Qt.Key_Right || k === Qt.Key_Up || k === Qt.Key_Plus || k === Qt.Key_Equal) nudge(value + step)
+        // Up / Down belong to the page (next row); Left at the lowest goes back to the list
+        if ((k === Qt.Key_Left || k === Qt.Key_Minus) && value > from) nudge(value - step)
+        else if (k === Qt.Key_Right || k === Qt.Key_Plus || k === Qt.Key_Equal) nudge(value + step)
         else if (k === Qt.Key_PageDown) nudge(value - step * 10)
         else if (k === Qt.Key_PageUp) nudge(value + step * 10)
         else if (k === Qt.Key_Home) nudge(from)
