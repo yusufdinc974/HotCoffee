@@ -106,6 +106,10 @@ FloatingWindow {
                                 text: modelData.text
                                 done: !!modelData.done
                                 reward: Game.on && !modelData.done ? "+20 XP" : ""
+                                tomatoes: modelData.tomatoes ?? 0
+                                focusable: !modelData.done
+                                focusing: Focus.working && Focus.quest === modelData.id
+                                onFocused: { Focus.start(modelData.id); Quickshell.execDetached([Theme.riceId, "focus", "open"]) }
                                 onTicked: Game.finishQuest(modelData.id)
                                 onDropped: Game.dropQuest(modelData.id)
                             }

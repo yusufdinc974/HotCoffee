@@ -101,6 +101,7 @@ Singleton {
     readonly property string quietTo: notifications.to ?? "07:00"
     readonly property string quietDays: notifications.days ?? "daily"   // daily | weekdays | weekends (the night it starts)
     readonly property string quietState: notifications.planState ?? "out"   // out | in | held (held: the plan switched it on)
+    readonly property bool barFocus: (all.bar ?? ({})).focus ?? true    // a tomato and the time left while the focus timer runs
     readonly property bool barDnd: (all.bar ?? ({})).dnd ?? true        // a bell with a line through it while quiet
     readonly property string osdBacklight: (all.osd ?? ({})).backlight ?? ""   // "" = first one in /sys/class/backlight
     readonly property string mode: all.mode ?? "normal"   // normal | focus | zen | meeting | cinema | game (see Modes)

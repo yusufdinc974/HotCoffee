@@ -14,7 +14,11 @@ RowLayout {
     property string status: ""
     property string reward: ""
     property string link: ""              // opens in the browser on a click
+    property int tomatoes: 0              // focus rounds spent on it
+    property bool focusable: false        // a tomato button starts the focus timer on it
+    property bool focusing: false         // the focus timer runs for this one now
     signal ticked()
+    signal focused()
     signal dropped()
     spacing: 10
     implicitHeight: 24
@@ -42,6 +46,17 @@ RowLayout {
         elide: Text.ElideRight
         font.family: Theme.uiFont; font.pixelSize: 12; font.strikeout: row.done
         color: Theme.ink; opacity: row.done ? 0.5 : 1
+    }
+    Text {   // focus rounds: a tomato and the count; a press starts a round on this quest
+        visible: row.focusable || row.tomatoes > 0
+        text: row.focusing ? "\uf017 now" : "\uf111" + (row.tomatoes > 0 ? " " + row.tomatoes : " focus")
+        font.family: Theme.monoFont; font.pixelSize: 10
+        color: row.focusing || row.tomatoes > 0 ? Theme.needs : (focusHover.hovered ? Theme.ink : Theme.muted)
+        HoverHandler { id: focusHover; enabled: row.focusable; cursorShape: Qt.PointingHandCursor }
+        activeFocusOnTab: row.focusable
+        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { row.focused(); event.accepted = true } }
+        FocusRing {}
+        TapHandler { enabled: row.focusable; onTapped: row.focused() }
     }
     Text { visible: row.status !== ""; text: row.status; font.family: Theme.monoFont; font.pixelSize: 10; color: row.status === "needs you" ? Theme.needs : Theme.muted }
     Text { visible: row.reward !== ""; text: row.reward; font.family: Theme.monoFont; font.pixelSize: 10; color: Theme.ink; opacity: 0.7 }

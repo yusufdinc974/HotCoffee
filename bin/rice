@@ -2023,6 +2023,107 @@ def cmd_cal(args):
         sys.exit(f"Calendar: {e}")
 
 
+def cmd_focus(args):
+    """Focus timer (Pomodoro): start [--quest N] [--minutes M] | pause | resume | toggle | skip | stop | more | tick | status."""
+    from hub import focus
+    import fcntl
+    if args.action in ("open", "close", "show"):
+        ipc("focus", "toggle" if args.action == "show" else args.action)
+        return
+    # one change at a time: a round's end (mode, do not disturb) takes a moment, and a key
+    # pressed meanwhile must see its result, not be overwritten by it
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(STATE_DIR / "focus.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        focus_change(args, focus)
+
+
+def focus_change(args, focus):
+    cfg = focus.config(load_settings())
+    path = STATE_DIR / "focus.json"
+    try:
+        state = dict(focus.blank(), **json.loads(path.read_text()))
+    except (OSError, ValueError):
+        state = focus.blank(time.time())
+    now = time.time()
+    before = state["phase"]
+    earned = False
+    act = args.action
+    if act == "toggle":
+        act = "start" if state["phase"] == "idle" else ("resume" if state.get("paused") else "pause")
+    if act == "start":
+        state = focus.start(state, cfg, now, phase=args.phase, minutes=args.minutes, quest=args.quest)
+    elif act == "pause":
+        state = focus.pause(state, now)
+    elif act == "resume":
+        state = focus.resume(state, now)
+    elif act == "more":
+        state = focus.add_minutes(state, now, args.minutes or 5)
+    elif act == "skip":
+        state, earned = focus.finish(state, cfg, now, credit=False)
+    elif act == "stop":
+        state = focus.stop(state, now)
+    elif act == "tick":
+        state, earned = focus.tick(state, cfg, now)
+    elif act == "quest":
+        state["quest"] = int(args.quest or 0)
+    if act != "status":
+        if earned:
+            focus_reward(state)
+        # do not disturb and focus mode follow the work rounds (and only what the timer switched on)
+        working = state["phase"] == "work"
+        if working and before != "work":
+            dnd_on = load_settings().get("notifications", {}).get("dnd", False)
+            if cfg["dnd"] and not dnd_on:
+                cmd_dnd(argparse.Namespace(action="on", args=[], json=False))
+                state["set_dnd"] = True
+            if cfg["mode"] and read_user_settings().get("mode", "normal") == "normal":
+                cmd_mode(argparse.Namespace(action="focus", name=None))
+                state["set_mode"] = True
+        elif not working and before == "work":
+            if state.pop("set_dnd", False):
+                cmd_dnd(argparse.Namespace(action="off", args=[], json=False))
+            if state.pop("set_mode", False) and read_user_settings().get("mode") == "focus":
+                cmd_mode(argparse.Namespace(action="normal", name=None))
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(state) + "\n")
+        if act == "tick" and before != "idle" and (state["phase"] != before or state["phase"] == "idle"):
+            focus_notice(before, state, cfg, earned)
+    if args.json or act == "status":
+        print(json.dumps(focus.view(state, cfg, now)) if args.json else
+              f"{focus.NAMES.get(state['phase'])}{' (paused)' if state.get('paused') else ''}: "
+              f"{focus.remaining(state, now) // 60} min left, "
+              f"{state['today_rounds']} round(s) today")
+
+
+def focus_reward(state):
+    """A round of focus earned: XP, and a tomato on the quest it was for."""
+    g = game()
+    on = load_settings().get("game", {}).get("enabled", True)
+    now = time.time()
+    with g.locked() as data:
+        q = next((q for q in data["quests"] if q["id"] == state.get("quest") and not q["done"]), None)
+        if q:
+            q["tomatoes"] = q.get("tomatoes", 0) + 1
+        if on:
+            g._award(data, "focus", "Focus round" + (": " + q["text"] if q else " done"), now, {})
+
+
+def focus_notice(before, state, cfg, earned):
+    from hub import focus
+    if before == "work":
+        title = "Round done" if earned else "Round skipped"
+        nxt = state["phase"] if state["phase"] != "idle" else state.get("ready", "short")
+        body = (f"{focus.NAMES[nxt]}: {cfg[nxt]} min." if nxt in cfg else "") + \
+               (f"  {state['today_rounds']} today." if earned else "")
+    else:
+        title = "Break over"
+        body = "Next round is running." if state["phase"] == "work" else "Start the next round when you are ready (Super + H)."
+    notify(title, body.strip(), app="Focus")
+    if cfg["sound"] and shutil.which("pw-play"):
+        spawn(["pw-play", "--volume", "0.6", "/usr/share/sounds/freedesktop/stereo/complete.oga"])
+
+
 def cmd_game(args):
     if args.action in ("on", "off"):
         user = read_user_settings()
@@ -2472,7 +2573,7 @@ def cmd_projects(args):
 
 # ---------- places to work: layouts, Godot, reading, notes, and their windows ----------
 
-WINDOWS = ("projects", "school", "read", "note", "network", "updates", "capture", "clip")
+WINDOWS = ("projects", "school", "read", "note", "network", "updates", "capture", "clip", "focus")
 
 
 def ipc(target, action):
@@ -2758,6 +2859,14 @@ def main():
     clipp.add_argument("action", choices=["list", "copy", "text", "pin", "unpin", "delete", "wipe", "config"])
     clipp.add_argument("ref", nargs="?", help="a history number, or p<N> for a pin")
     clipp.set_defaults(func=cmd_clip)
+    foc = sub.add_parser("focus", help="focus timer (Pomodoro): start, pause, resume, toggle, skip, stop, more, quest, tick, status")
+    foc.add_argument("action", nargs="?", default="status",
+                     choices=["start", "pause", "resume", "toggle", "skip", "stop", "more", "quest", "tick", "status", "open", "close", "show"])
+    foc.add_argument("--quest", type=int, help="the quest these rounds are for (0: none)")
+    foc.add_argument("--minutes", type=float, help="with start: this long instead of the setting; with more: how many")
+    foc.add_argument("--phase", choices=["work", "short", "long"], help="with start: begin with a break")
+    foc.add_argument("--json", action="store_true")
+    foc.set_defaults(func=cmd_focus)
     sub.add_parser("emoji", help="every emoji with its name, as JSON (for the launcher)").set_defaults(func=cmd_emoji)
 
     wall = sub.add_parser("wallpaper", help="download or change the wallpaper")

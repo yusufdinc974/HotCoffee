@@ -35,6 +35,7 @@ FloatingWindow {
     function remember(key, value) { Settings.set("capture." + key, value) }
 
     property var shots: []
+    KeepFocus { id: keeper; fallback: shotTile }   // a shot sent to the bin takes its tile with it
     Process {
         id: recent
         command: [Settings.riceId, "shot", "recent"]
@@ -166,6 +167,7 @@ FloatingWindow {
                             model: win.shots
                             ShotThumb {
                                 onActiveFocusChanged: if (activeFocus) strip.reveal(this)
+                                Component.onDestruction: if (activeFocus) keeper.lost()
                                 onOpened: win.openFile(modelData.file)
                                 onDrawn: { Quickshell.execDetached([Settings.riceId, "shot", "draw", modelData.file]); win.shown = false }
                                 onBinned: win.bin(modelData.file)

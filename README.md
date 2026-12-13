@@ -422,6 +422,7 @@ prints it in a terminal.
 | Super + Shift + C | School |
 | Super + R | Read |
 | Super + Shift + N | Quick note |
+| Super + H | Focus timer: rounds of work and breaks |
 | Super + K | This key sheet |
 | Super + Shift + R | Reload config |
 

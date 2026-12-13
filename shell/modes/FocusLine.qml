@@ -80,18 +80,18 @@ PanelWindow {
     // The timer: a segment that runs out, and the minutes left on a small tab
     Segment {
         id: track
-        visible: Modes.until > 0
+        visible: Modes.until > 0 || Focus.active
         x: parent.width - width - 12; width: 120
         color: Theme.alpha(Theme.muted, 0.35)
         Rectangle {
             height: parent.height; border.width: Theme.line; border.color: Theme.ink
-            width: parent.width * (Modes.total > 0 ? Math.min(1, Modes.remaining / Modes.total) : 1)
+            width: parent.width * (Focus.active ? 1 - Focus.progress : Modes.total > 0 ? Math.min(1, Modes.remaining / Modes.total) : 1)
             color: Theme.accent
             Behavior on width { NumberAnimation { duration: 900 } }
         }
     }
     Rectangle {
-        visible: Modes.until > 0
+        visible: Modes.until > 0 || Focus.active
         x: track.x + track.width - width; y: line.height - 1
         width: left.implicitWidth + 18; height: 15
         bottomLeftRadius: 8; bottomRightRadius: 8
@@ -99,7 +99,7 @@ PanelWindow {
         Text {
             id: left
             anchors.centerIn: parent
-            text: Modes.remainingText
+            text: Focus.active ? (Focus.paused ? "paused" : Focus.leftText) : Modes.remainingText
             font.family: Theme.uiFont; font.pixelSize: 10; font.weight: Font.DemiBold
             color: Theme.text
         }
