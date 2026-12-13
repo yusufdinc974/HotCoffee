@@ -48,3 +48,44 @@ class CaptureTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CaptureSettingsTest(unittest.TestCase):
+    def test_sound_and_quality(self):
+        cmd = capture.record_command("/v/a.mp4", sound="both", fps=30, quality="best", cursor=False)
+        self.assertEqual(cmd[cmd.index("-a") + 1], "default_output|default_input")
+        self.assertEqual(cmd[cmd.index("-f") + 1], "30")
+        self.assertEqual(cmd[cmd.index("-q") + 1], "very_high")
+        self.assertEqual(cmd[cmd.index("-cursor") + 1], "no")
+        self.assertNotIn("-a", capture.record_command("/v/a.mp4", sound="none"))
+
+    def test_window_region(self):
+        self.assertEqual(capture.window_region({"at": [10, 40], "size": [800, 600]}), "10,40 800x600")
+        self.assertIsNone(capture.window_region({}))
+        self.assertIsNone(capture.window_region({"at": [0, 0], "size": [0, 0]}))
+        self.assertEqual(capture.slurp_to_region(capture.window_region({"at": [10, 40], "size": [800, 600]})), "800x600+10+40")
+
+    def test_folders_from_settings(self):
+        home = Path("/h")
+        self.assertEqual(capture.shots_folder(home), home / "Pictures" / "Screenshots")
+        self.assertEqual(capture.shots_folder(home, {"capture": {"shots": "~/Shots"}}), home / "Shots")
+        self.assertEqual(capture.videos_folder(home, {"capture": {"videos": "/data/rec"}}), Path("/data/rec"))
+        self.assertEqual(capture.videos_folder(home, {"capture": {"videos": " "}}), home / "Videos" / "Recordings")
+
+    def test_recent_newest_first_with_stills(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            shots, videos, thumbs = d / "s", d / "v", d / "t"
+            for f in (shots, videos, thumbs):
+                f.mkdir()
+            import os
+            (shots / "a.png").write_bytes(b"x"); os.utime(shots / "a.png", (100, 100))
+            (videos / "b.mp4").write_bytes(b"x"); os.utime(videos / "b.mp4", (200, 200))
+            (shots / "notes.txt").write_text("no")
+            made = []
+            out = capture.recent(shots, videos, thumbs, make_thumb=lambda v, t: (made.append(v), t.write_bytes(b"j")))
+            self.assertEqual([r["name"] for r in out], ["b.mp4", "a.png"])
+            self.assertEqual(out[0]["thumb"], str(thumbs / "b.jpg"))
+            self.assertEqual(out[1]["thumb"], str(shots / "a.png"))
+            capture.recent(shots, videos, thumbs, make_thumb=lambda v, t: made.append(v))
+            self.assertEqual(len(made), 1)      # the still is made once

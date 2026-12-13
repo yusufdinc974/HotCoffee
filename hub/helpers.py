@@ -151,14 +151,24 @@ def clip_watchers():
     return found
 
 
-def start_clipboard():
+def start_clipboard(settings=None):
+    """The wl-paste watchers that feed cliphist. Settings > Capture: clipboard.history
+    off stops both, clipboard.images off keeps pictures out, clipboard.keep is how many."""
     if not (shutil.which("cliphist") and shutil.which("wl-paste")):
         return
+    clip = (settings or {}).get("clipboard", {})
+    from hub import clip as cliphelp
+    cliphelp.write_config(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config", clip.get("keep", 500))
     have = clip_watchers()
-    if "text" not in have:
-        spawn(["wl-paste", "--type", "text", "--watch", "cliphist", "store"])
-    if "image" not in have:
-        spawn(["wl-paste", "--type", "image", "--watch", "cliphist", "store"])
+    wanted = {"text": clip.get("history", True), "image": clip.get("history", True) and clip.get("images", True)}
+    for kind, on in wanted.items():
+        if on and kind not in have:
+            spawn(["wl-paste", "--type", kind, "--watch", "cliphist", "store"])
+        elif not on and kind in have:
+            try:
+                os.kill(have[kind], signal.SIGTERM)
+            except OSError:
+                pass
     if shutil.which("wl-clip-persist") and not pids_of("wl-clip-persist"):
         spawn(["wl-clip-persist", "--clipboard", "regular"])
 
@@ -172,7 +182,7 @@ def start_all(settings, state_dir, cli):
     state_dir.mkdir(parents=True, exist_ok=True)
     start_polkit()
     start_idle(settings, state_dir, cli)
-    start_clipboard()
+    start_clipboard(settings)
     start_udiskie()
     # A new session: Keep awake starts off; the night light comes back if it was on
     if (state_dir / "awake.json").exists() and not awake_state(state_dir)["on"]:

@@ -1654,10 +1654,26 @@ def pick_region():
 def cmd_shot(args):
     """Screenshots: region | screen | draw [file] | text | color."""
     from hub import capture
-    folder = capture.shots_folder(HOME)
+    settings = load_settings()
+    cap = settings.get("capture", {})
+    folder = capture.shots_folder(HOME, settings)
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / (capture.stamp() + ".png")
     what = args.what
+    of = args.of or ("screen" if what == "screen" else "region")
+    if what == "screen":
+        what = "shot"
+    if what in ("region", "window"):
+        of = args.of or what
+        what = "shot"
+
+    if what == "recent":
+        thumbs = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "hotcoffee" / "thumbs"
+        thumbs.mkdir(parents=True, exist_ok=True)
+        make = (lambda v, t: subprocess.run(capture.thumb_command(v, t), capture_output=True, timeout=20)) \
+            if shutil.which("ffmpeg") else None
+        print(json.dumps(capture.recent(folder, capture.videos_folder(HOME, settings), thumbs, make_thumb=make)))
+        return
 
     if what == "color":
         if not shutil.which("hyprpicker"):
@@ -1674,11 +1690,19 @@ def cmd_shot(args):
         spawn(capture.satty_command(args.file, args.file))
         return
 
-    command = ["grim"]
-    if what in ("region", "draw", "text"):
+    command = ["grim"] + (["-c"] if cap.get("cursor_in_shots") else [])
+    region = None
+    if of == "region":
         region = pick_region()
         if not region:
             return
+    elif of == "window":
+        region = active_window_region()
+        if not region:
+            notify("No window to capture", "Focus a window first.", app="Screenshot")
+            return
+    wait_delay(args.delay)
+    if region:
         command += ["-g", region]
     else:
         monitor = focused_monitor()
@@ -1713,12 +1737,41 @@ def cmd_shot(args):
     subprocess.run(command + [str(target)], check=False)
     if not target.exists():
         return
-    if shutil.which("wl-copy"):
+    if shutil.which("wl-copy") and cap.get("copy", True):
         with target.open("rb") as image:
             subprocess.run(["wl-copy", "--type", "image/png"], stdin=image)
-    if shutil.which("notify-send") and not os.environ.get("HOTCOFFEE_DRY_RUN"):
+    after = cap.get("after", "notice")          # notice | draw | open | quiet
+    if os.environ.get("HOTCOFFEE_DRY_RUN"):
+        pass
+    elif after == "draw" and shutil.which("satty"):
+        spawn(capture.satty_command(target, target))
+    elif after == "open":
+        spawn(["xdg-open", str(target)])
+    elif after == "notice" and shutil.which("notify-send"):
         spawn(["sh", "-c", capture.after_shot_script(), "sh", str(target), str(REPO / "bin" / "rice")])
     print(target)
+
+
+def active_window_region():
+    """The focused window, as slurp would give it (for shots and recordings of one window)."""
+    from hub import capture
+    try:
+        window = json.loads(subprocess.run(["hyprctl", "activewindow", "-j"], capture_output=True, text=True).stdout)
+    except ValueError:
+        return None
+    return capture.window_region(window)
+
+
+def wait_delay(seconds):
+    """A few seconds before the shot or recording (to open a menu first): the bar counts down."""
+    seconds = max(0, min(60, int(seconds or 0)))
+    if not seconds:
+        return
+    (STATE_DIR / "capture-countdown.json").write_text(json.dumps({"until": int(time.time()) + seconds}) + "\n")
+    try:
+        time.sleep(seconds)
+    finally:
+        (STATE_DIR / "capture-countdown.json").unlink(missing_ok=True)
 
 
 def cmd_record(args):
@@ -1743,16 +1796,23 @@ def cmd_record(args):
         return
     if not shutil.which("gpu-screen-recorder"):
         sys.exit("gpu-screen-recorder is missing: sudo pacman -S gpu-screen-recorder")
-    folder = capture.videos_folder(HOME)
+    settings = load_settings()
+    cap = settings.get("capture", {})
+    folder = capture.videos_folder(HOME, settings)
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / (capture.stamp() + ".mp4")
     region = None
-    if args.region:
-        picked = pick_region()
+    of = args.of or ("region" if args.region else "screen")
+    if of in ("region", "window"):
+        picked = pick_region() if of == "region" else active_window_region()
         if not picked:
             return
         region = capture.slurp_to_region(picked)
-    command = capture.record_command(target, monitor=focused_monitor(), region=region, audio=not args.no_audio)
+    sound = "none" if args.no_audio else (args.sound or cap.get("sound", "desktop"))
+    wait_delay(args.delay)
+    command = capture.record_command(target, monitor=focused_monitor(), region=region, sound=sound,
+                                     fps=cap.get("fps", 60), quality=cap.get("quality", "high"),
+                                     cursor=cap.get("cursor", True))
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     with (STATE_DIR / "record.log").open("w") as log:
         proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
@@ -1768,6 +1828,61 @@ def cmd_record(args):
     why = (errors[-1] if errors else "the recorder stopped at once").replace("gsr error: ", "")
     notify("Recording did not start", why, urgency="critical")
     sys.exit(f"Recording did not start: {why}")
+
+
+def cmd_clip(args):
+    """Clipboard history (cliphist) and pins, for the Clipboard window."""
+    from hub import clip
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "hotcoffee" / "clip"
+    act, ref = args.action, args.ref
+    if act == "list":
+        print(json.dumps(clip.listing(STATE_DIR, cache), ensure_ascii=False))
+        return
+    if act == "config":
+        from hub import helpers
+        helpers.start_clipboard(load_settings())
+        return
+    if act == "wipe":
+        if clip.have():
+            subprocess.run(["cliphist", "wipe"])
+        shutil.rmtree(cache, ignore_errors=True)
+        return
+    if ref is None:
+        sys.exit(f"clip {act} needs an item: its number in the history, or p<N> for a pin")
+    if ref.startswith("p"):                      # a pin, by its place in the pin list
+        index = int(ref[1:])
+        pins = clip.load_pins(STATE_DIR)
+        if act == "unpin" or act == "delete":
+            clip.unpin(STATE_DIR, index)
+        elif act == "copy" and 0 <= index < len(pins):
+            pin = pins[index]
+            if pin["kind"] == "text":
+                subprocess.run(["wl-copy"], input=pin["text"].encode())
+            else:
+                with open(pin["file"], "rb") as image:
+                    subprocess.run(["wl-copy", "--type", "image/" + pin.get("fmt", "png")], stdin=image)
+        elif act == "text" and 0 <= index < len(pins):
+            print(pins[index].get("text", ""))
+        return
+    if act == "copy":
+        data = clip.decode(ref)
+        if data:
+            subprocess.run(["wl-copy"], input=data)
+    elif act == "text":
+        sys.stdout.write(clip.decode(ref).decode(errors="replace"))
+    elif act == "delete":
+        subprocess.run(["cliphist", "delete"], input=(ref + "\t\n").encode())
+        for old in cache.glob(f"{ref}.*"):
+            old.unlink(missing_ok=True)
+    elif act == "pin":
+        row = next((r for r in clip.history(1000) if r["id"] == ref), None)
+        data = clip.decode(ref)
+        if not row or not data:
+            sys.exit("That item is no longer in the history.")
+        if row["kind"] == "image":
+            clip.pin_image(STATE_DIR, data, row.get("fmt") or "png")
+        else:
+            clip.pin_text(STATE_DIR, data.decode(errors="replace"))
 
 
 def cmd_emoji(args):
@@ -2357,7 +2472,7 @@ def cmd_projects(args):
 
 # ---------- places to work: layouts, Godot, reading, notes, and their windows ----------
 
-WINDOWS = ("projects", "school", "read", "note", "network", "updates")
+WINDOWS = ("projects", "school", "read", "note", "network", "updates", "capture", "clip")
 
 
 def ipc(target, action):
@@ -2620,18 +2735,29 @@ def main():
     sub.add_parser("session-start", help="run once when the session starts").set_defaults(func=cmd_session_start)
 
     shot = sub.add_parser("shot", help="take a screenshot")
-    shot.add_argument("what", choices=["region", "screen", "draw", "text", "color"], nargs="?", default="region",
-                      help="draw: then draw on it (satty); text: copy the words in it (tesseract); color: pick one")
+    shot.add_argument("what", choices=["region", "screen", "window", "shot", "draw", "text", "color", "recent"],
+                      nargs="?", default="region",
+                      help="draw: then draw on it (satty); text: copy the words in it (tesseract); color: pick one; "
+                           "recent: the newest shots and recordings as JSON")
     shot.add_argument("file", nargs="?", help="for draw: a picture you already have")
+    shot.add_argument("--of", choices=["region", "window", "screen"], help="what part of the screen (default: region)")
+    shot.add_argument("--delay", type=int, default=0, help="seconds to wait first")
     shot.set_defaults(func=cmd_shot)
     record = sub.add_parser("record", help="record the screen: toggle, start, stop, status")
     record.add_argument("action", choices=["toggle", "start", "stop", "status"], nargs="?", default="toggle")
     record.add_argument("--region", action="store_true", help="draw the part of the screen to record")
     record.add_argument("--no-audio", action="store_true", help="without the computer's sound")
+    record.add_argument("--of", choices=["region", "window", "screen"], help="what part of the screen (default: screen)")
+    record.add_argument("--sound", choices=["none", "desktop", "mic", "both"], help="default: Settings > Capture")
+    record.add_argument("--delay", type=int, default=0, help="seconds to wait first")
     record.set_defaults(func=cmd_record)
     sub.add_parser("notify-tip", help=argparse.SUPPRESS).set_defaults(
         func=lambda a: notify("Tip: any site can be an app", "Super + Space, then w and its address, like w chess.com. "
                               "It opens in its own window and stays in the launcher.", app="HotCoffee"))
+    clipp = sub.add_parser("clip", help="clipboard history: list, copy, text, pin, unpin, delete, wipe, config")
+    clipp.add_argument("action", choices=["list", "copy", "text", "pin", "unpin", "delete", "wipe", "config"])
+    clipp.add_argument("ref", nargs="?", help="a history number, or p<N> for a pin")
+    clipp.set_defaults(func=cmd_clip)
     sub.add_parser("emoji", help="every emoji with its name, as JSON (for the launcher)").set_defaults(func=cmd_emoji)
 
     wall = sub.add_parser("wallpaper", help="download or change the wallpaper")

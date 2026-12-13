@@ -42,6 +42,8 @@ ShellRoot {
     Switcher {}          // Alt + Tab
     QuickSettings {}      // Wi-Fi, Bluetooth, sound, night light: Super + I
     UpdatesWindow {}      // what can be updated: Super + U
+    CaptureWindow {}      // screenshots, text, colour, recording: Super + X
+    ClipWindow {}         // clipboard history: Super + Shift + V
     NetworkWindow {}      // Wi-Fi and Bluetooth in full, and pairing codes: Super + Shift + I
     KeysWindow {}         // the key sheet, Super + K
     CalendarWindow {}     // the calendar, over khal

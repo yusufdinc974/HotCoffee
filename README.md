@@ -414,7 +414,7 @@ prints it in a terminal.
 | Super + U | Updates: what can be updated |
 | Super + Shift + I | Network: Wi-Fi and Bluetooth in full, pairing |
 | Super + V | Cinema PiP: small pinned window in a corner |
-| Super + Shift + V | Clipboard history |
+| Super + Shift + V | Clipboard history, pictures too, with pins |
 | Super + P | Media: what is playing |
 | Super + Shift + G | Games shelf |
 | Super + Shift + M | Music effects on / off |
@@ -445,7 +445,7 @@ prints it in a terminal.
 | Shift + Print | Screenshot of the screen |
 | Ctrl + Print | Screenshot of a region, then draw on it |
 | Alt + Print | Copy the text in a region |
-| Super + X | Capture menu: shots, drawing, text, colour, recording |
+| Super + X | Capture: screenshot, draw, copy text, record, colour |
 | Super + Shift + X | Record the screen / stop recording |
 | Super + . | Emoji |
 

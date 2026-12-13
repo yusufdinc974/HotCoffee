@@ -12,12 +12,23 @@ import unicodedata
 from pathlib import Path
 
 
-def shots_folder(home):
-    return home / "Pictures" / "Screenshots"
+def folder_setting(home, value, fallback):
+    """A folder from Settings: "~/x" or an absolute path; empty means the fallback."""
+    value = (value or "").strip()
+    if not value:
+        return fallback
+    path = Path(value).expanduser() if not value.startswith("~/") else home / value[2:]
+    return path if path.is_absolute() else home / path
 
 
-def videos_folder(home):
-    return home / "Videos" / "Recordings"
+def shots_folder(home, settings=None):
+    cap = (settings or {}).get("capture", {})
+    return folder_setting(home, cap.get("shots"), home / "Pictures" / "Screenshots")
+
+
+def videos_folder(home, settings=None):
+    cap = (settings or {}).get("capture", {})
+    return folder_setting(home, cap.get("videos"), home / "Videos" / "Recordings")
 
 
 def stamp():
@@ -68,17 +79,66 @@ def clean_text(text):
 
 # ---------- recording ----------
 
-def record_command(target, monitor=None, region=None, audio=True):
-    """gpu-screen-recorder for a whole monitor or a slurp region (WxH+X+Y)."""
+SOUNDS = {"none": None, "desktop": "default_output", "mic": "default_input",
+          "both": "default_output|default_input"}      # "|" mixes the two into one track
+QUALITY = {"medium": "medium", "high": "high", "best": "very_high"}
+
+
+def record_command(target, monitor=None, region=None, audio=True, sound=None, fps=60, quality="high", cursor=True):
+    """gpu-screen-recorder for a whole monitor or a slurp region (WxH+X+Y).
+    sound: none | desktop | mic | both; without it, audio=True means desktop."""
     cmd = ["gpu-screen-recorder"]
     if region:
         cmd += ["-w", "region", "-region", region]
     else:
         cmd += ["-w", monitor or "screen"]
-    cmd += ["-f", "60", "-c", "mp4", "-k", "h264", "-q", "high", "-cursor", "yes", "-fallback-cpu-encoding", "yes"]
-    if audio:
-        cmd += ["-a", "default_output"]
+    cmd += ["-f", str(int(fps)), "-c", "mp4", "-k", "h264", "-q", QUALITY.get(quality, "high"),
+            "-cursor", "yes" if cursor else "no", "-fallback-cpu-encoding", "yes"]
+    device = SOUNDS.get(sound) if sound else ("default_output" if audio else None)
+    if device:
+        cmd += ["-a", device]
     return cmd + ["-o", str(target)]
+
+
+def window_region(window):
+    """The focused window from `hyprctl activewindow -j`, in slurp's "X,Y WxH" form."""
+    try:
+        (x, y), (w, h) = window["at"], window["size"]
+    except (KeyError, TypeError, ValueError):
+        return None
+    return "%d,%d %dx%d" % (x, y, w, h) if w > 0 and h > 0 else None
+
+
+PICTURES = (".png", ".jpg", ".jpeg", ".webp")
+VIDEOS = (".mp4", ".mkv", ".webm")
+
+
+def recent(shots, videos, thumbs, limit=12, make_thumb=None):
+    """The newest screenshots and recordings, newest first, for the Capture window.
+    A recording gets a still from its first second (made once, by make_thumb)."""
+    found = []
+    for folder, kinds, kind in ((shots, PICTURES, "shot"), (videos, VIDEOS, "video")):
+        try:
+            for path in folder.iterdir():
+                if path.suffix.lower() in kinds and path.is_file():
+                    found.append((path.stat().st_mtime, kind, path))
+        except OSError:
+            continue
+    out = []
+    for when, kind, path in sorted(found, reverse=True)[:limit]:
+        thumb = str(path)
+        if kind == "video":
+            still = thumbs / (path.stem + ".jpg")
+            if not still.exists() and make_thumb:
+                make_thumb(path, still)
+            thumb = str(still) if still.exists() else ""
+        out.append({"file": str(path), "name": path.name, "kind": kind, "when": int(when), "thumb": thumb})
+    return out
+
+
+def thumb_command(video, still):
+    return ["ffmpeg", "-loglevel", "error", "-y", "-ss", "0.5", "-i", str(video), "-frames:v", "1",
+            "-vf", "scale=320:-2", str(still)]
 
 
 def slurp_to_region(geometry):
