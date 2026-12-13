@@ -14,11 +14,13 @@ RowLayout {
     property string status: ""
     property string reward: ""
     property string link: ""              // opens in the browser on a click
+    property bool opens: false            // the words open something (signal opened) instead of a link
     property int tomatoes: 0              // focus rounds spent on it
     property bool focusable: false        // a tomato button starts the focus timer on it
     property bool focusing: false         // the focus timer runs for this one now
     signal ticked()
     signal focused()
+    signal opened()
     signal dropped()
     spacing: 10
     implicitHeight: 24
@@ -38,11 +40,11 @@ RowLayout {
         Layout.fillWidth: true
         text: row.text
         font.underline: linkHover.hovered
-        HoverHandler { id: linkHover; enabled: row.link !== ""; cursorShape: Qt.PointingHandCursor }
+        HoverHandler { id: linkHover; enabled: row.link !== "" || row.opens; cursorShape: Qt.PointingHandCursor }
         activeFocusOnTab: true
-        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { if (row.link !== "") Qt.openUrlExternally(row.link); event.accepted = true } }
+        Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { if (row.opens) row.opened(); else if (row.link !== "") Qt.openUrlExternally(row.link); event.accepted = true } }
         FocusRing {}
-        TapHandler { enabled: row.link !== ""; onTapped: Qt.openUrlExternally(row.link) }
+        TapHandler { enabled: row.link !== "" || row.opens; onTapped: row.opens ? row.opened() : Qt.openUrlExternally(row.link) }
         elide: Text.ElideRight
         font.family: Theme.uiFont; font.pixelSize: 12; font.strikeout: row.done
         color: Theme.ink; opacity: row.done ? 0.5 : 1

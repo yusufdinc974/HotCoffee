@@ -45,7 +45,8 @@ ShellRoot {
     CaptureWindow {}      // screenshots, text, colour, recording: Super + X
     ClipWindow {}
     FocusWindow {}
-    SnapWindow {}         // workspace snapshots: Super + Y        // focus timer (Pomodoro): Super + H         // clipboard history: Super + Shift + V
+    SnapWindow {}
+    ReaderWindow {}       // comics and AO3 works, from the reading corner         // workspace snapshots: Super + Y        // focus timer (Pomodoro): Super + H         // clipboard history: Super + Shift + V
     NetworkWindow {}      // Wi-Fi and Bluetooth in full, and pairing codes: Super + Shift + I
     KeysWindow {}         // the key sheet, Super + K
     CalendarWindow {}     // the calendar, over khal

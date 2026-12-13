@@ -148,8 +148,19 @@ READERS = {"PDF": ["sioyek", "zathura", "okular", "evince", "papers"], "DjVu": [
            "Comic": ["komikku", "zathura", "okular", "foliate"]}
 
 
+def ao3_kind(path):
+    """An AO3 work saved as HTML counts as a book; other web pages do not."""
+    try:
+        with open(path, "rb") as f:
+            return "AO3" if b"Archive of Our Own" in f.read(4000) else None
+    except OSError:
+        return None
+
+
 def read_folders(settings):
     folders = settings.get("read", {}).get("folders") or ["~/Books", "~/Documents", "~/Downloads"]
+    if isinstance(folders, str):
+        folders = [f.strip() for f in folders.split(",") if f.strip()]
     out = []
     for f in folders:
         p = Path(str(f).replace("~", str(home()), 1)) if str(f).startswith("~") else Path(f)
@@ -164,7 +175,7 @@ def shelf(settings, limit=40):
     for root in read_folders(settings):
         for depth in ("*", "*/*", "*/*/*"):
             for p in root.glob(depth):
-                kind = READ_KINDS.get(p.suffix.lower())
+                kind = READ_KINDS.get(p.suffix.lower()) or (ao3_kind(p) if p.suffix.lower() == ".html" else None)
                 if kind and p.is_file():
                     try:
                         st = p.stat()

@@ -120,6 +120,34 @@ FloatingWindow {
                             font.family: Theme.uiFont; font.pixelSize: 12; color: Theme.muted
                         }
 
+                        Heading { visible: Reading.goal > 0 || Reading.underway.length > 0; text: Game.word("Reading quests", "Reading"); count: (Reading.goal > 0 && !Reading.goalMet ? 1 : 0) + Math.min(3, Reading.underway.length); Layout.topMargin: 8 }
+                        QuestRow {
+                            visible: Reading.goal > 0
+                            Layout.fillWidth: true
+                            text: "Read " + Reading.goal + " pages today"
+                            agent: true
+                            done: Reading.goalMet
+                            tint: Theme.fill(2)
+                            status: Reading.today + " / " + Reading.goal
+                            reward: Game.on && !Reading.goalMet ? "+15 XP" : ""
+                            opens: true
+                            onOpened: Quickshell.execDetached([Theme.riceId, "read", "toggle"])
+                        }
+                        Repeater {
+                            model: Reading.underway.slice(0, 3)
+                            QuestRow {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                text: "Finish " + modelData.name
+                                agent: true
+                                tint: Theme.fill(3)
+                                status: Reading.percent(modelData) + "%"
+                                reward: Game.on ? "+25 XP" : ""
+                                opens: true
+                                onOpened: Reading.open(modelData.path)
+                            }
+                        }
+
                         Heading { visible: Calendar.today.length > 0; text: Game.word("Today's meetings", "Today"); count: Calendar.today.length; Layout.topMargin: 8 }
                         Repeater {
                             model: Calendar.today
