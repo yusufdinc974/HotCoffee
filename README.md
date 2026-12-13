@@ -20,7 +20,9 @@ shape, modules, gaps, motion) is a setting.
 | Wallpapers from wallhaven, downloaded on demand | working |
 | Agents: live status in the island, border tint, the Party window with Your call | first version (Claude Code, Codex, plus a generic adapter) |
 | Approve or deny agent requests from the desktop | first version (Claude Code, Codex) |
-| Settings window | first version: theme, bar, agents, windows, keyboard |
+| Settings window | working: 15 pages, nearly everything is a setting |
+| Capture and clipboard windows, focus timer, workspace snapshots | first version |
+| Reading corner (comics, AO3), game mode on the NVIDIA card, launcher pickers | first version |
 
 ## Themes
 
@@ -140,7 +142,7 @@ when it is already on.
 | Zen | Super + F3 | The window in front fills the screen; nothing else is drawn. | A soft glow around the edge |
 | Meeting | Super + F4 | Notifications are silent, an "In a meeting" chip shows the microphone and camera, a floating call window stays on top. Nothing is recorded. | Shown when the meeting ends |
 | Cinema | Super + F5 | No bar, no gaps, every window but the one in front dims. | A small toast |
-| Gaming | Super + F6 | Blur, shadows and animations off, nothing pops up. Starts Feral GameMode only if it is installed. | Shown when you leave the mode |
+| Gaming | Super + F6 | Blur, shadows and animations off, the wallpaper shuffle and music effects pause, nothing pops up. Starts Feral GameMode only if it is installed. Switches on by itself when a game opens ([Games](#games-on-the-nvidia-card-and-game-mode)). | Shown when you leave the mode |
 
 `hotcoffee mode focus 25` runs Focus for 25 minutes; `hotcoffee mode` says
 which one is on. A new session always starts in Normal.
@@ -242,9 +244,18 @@ Enter to launch, Escape to close. A prefix changes what it does:
 | `t sak` | lists the themes; Enter switches |
 | `a ` | lists the running agents; Enter jumps to that window |
 | `c hotc` | starts an agent: New agent…, an agent in a project, or a saved prompt |
-| `e heart` | emoji by name; Enter copies it (Super + . opens it here) |
+| `e heart` | emoji by name, the ones you used lately first; Enter copies it (Super + . opens it here) |
+| `u arrow` | symbols: arrows, maths, money, punctuation, keys, Greek, box lines and kaomoji (Super + Shift + . opens it here) |
+| `#` | colours: pick one from the screen, your palette, the theme's colours; type `#f80`, `rgb(255 136 0)` or `hsl(32 100% 50%)` to get all three forms (Super + Ctrl + .) |
 | `s ` | capture: screenshots, drawing, copy text, pick a colour, record (Super + X opens it here) |
 | `v ` | clipboard history, newest first; Enter copies it again, Shift + Delete forgets one (Super + Shift + V opens it here) |
+
+In the colour list, Ctrl + P pins a colour and Shift + Delete forgets it.
+Settings > Capture chooses whether emoji and symbols are only copied or also
+typed into the window (that needs `wtype`), and the colour format.
+
+![Colours in the launcher](docs/screenshots/launcher-colours.jpg)
+![Symbols in the launcher](docs/screenshots/launcher-symbols.jpg)
 
 How often each app was launched is kept in
 `~/.local/state/hotcoffee/launcher.json`. From a script:
@@ -546,6 +557,24 @@ launcher, and switches to Gaming mode first (`hotcoffee set games.gameMode
 false` to skip that). From a terminal: `hotcoffee games` and
 `hotcoffee games launch steam:620`.
 
+### Games on the NVIDIA card, and game mode
+
+On a laptop with Intel graphics and an NVIDIA card, the desktop stays on Intel
+(cooler, quieter, longer battery) and games from the shelf start on NVIDIA
+through PRIME render offload. `hotcoffee gpu` shows the card, how busy and warm
+it is and what is using it; `hotcoffee gpu run <app>` starts anything else on it.
+Steam passes its own choice to its games, so when Steam is already open you get
+a notice with the launch option to paste into the game's properties.
+
+Game mode also switches on by itself: when a Steam game, gamescope, or a window
+whose class you list opens, the desktop goes to Gaming, and back to Normal
+when the last one closes. A mode you picked by hand stays until you change it.
+While you play, music effects, the wallpaper shuffle and blinking lamps pause,
+and pop-ups wait in the centre (urgent ones still show unless you say no).
+All of it is on Settings > Games.
+
+![Settings, Games](docs/screenshots/settings-games.jpg)
+
 ## Projects, layouts and Godot
 
 Super + Shift + P shows a card per git repository, the last one you touched
@@ -570,11 +599,36 @@ preset adds the Godot MCP server. From a terminal: `hotcoffee layout code`,
 ahead, from your calendar, with Teams (teams-for-linux, else the web app),
 your notes, Meeting mode and the Calendar one click away.
 
-**Read** (Super + R): the PDFs, EPUBs and comics in `~/Books`, `~/Documents`
-and `~/Downloads`, newest first. A click opens one in Sioyek or Zathura (PDF),
-Foliate (EPUB) or whatever reader is installed. Change the folders with
-`hotcoffee set read.folders '["~/Books","~/School"]'` and the reader with
-`read.app`.
+**Reading corner** (Super + R): the PDFs, EPUBs, comics (CBZ, CBR) and saved
+AO3 works in `~/Books`, `~/Documents` and `~/Downloads`, with how far you got
+in each. A daily pages goal is a quest in the Quest log, and finishing a book
+earns XP; only new pages count, in any reader (Zathura's own bookmarks are
+read too). Comics and AO3 works open in HotCoffee's own reader in the theme's
+colours: Left and Right turn pages (right to left for manga, R switches), +
+and - change the text size. Paste an AO3 link and press Enter to keep the work
+as a file you can read offline. PDFs and EPUBs open in Sioyek, Zathura or
+Foliate. Settings > Reading has the goal, the shelves and the reader's look.
+
+![The reading corner](docs/screenshots/reading.jpg)
+
+**Focus timer** (Super + H): Pomodoro rounds and breaks for a quest from the
+Quest log. A round turns on do not disturb and Focus mode (and turns off only
+what it turned on), and every finished round puts a tomato on the quest and
+earns XP. P pauses, N skips to the next part, M adds five minutes, S stops.
+Lengths, rounds before the long break, the sound and the bar chip are on
+Settings > Focus. From a
+terminal: `hotcoffee focus start --quest 2`, `hotcoffee focus status`.
+
+![The focus timer](docs/screenshots/focus.jpg)
+
+**Workspace snapshots** (Super + Y): save the windows open now under a name
+and bring them back later, each to its own workspace, terminals in their
+folders. Put a snapshot on a number and Super + Ctrl + 1…4 brings it back in
+one key; one can also come back at login. Windows that are already open are
+reused (Settings > Windows). From a terminal: `hotcoffee snap save school`,
+`hotcoffee snap restore school`, `hotcoffee snap slot school 1`.
+
+![Workspace snapshots](docs/screenshots/snapshots.jpg)
 
 **Quick note** (Super + Shift + N): a small ruled sheet over anything. Ctrl +
 Enter saves it under a time stamp in `Inbox.md` in your notes folder
@@ -585,8 +639,10 @@ there). From a terminal: `hotcoffee note add "ask about the deadline"`.
 
 Super + , opens the settings window: theme and wallpaper, the bar, the agents,
 windows (gaps, border, corners, opacity, shadow, blur, animations, the terminal),
+music effects, the focus timer, reading, games, capture and the clipboard,
 the system (when the screen dims and sleeps, battery warnings, night light,
-pop-ups, wallpaper shuffle, weather) and the keyboard layout. Windows start with
+pop-ups, wallpaper shuffle, weather), battery, lock and login, backup and the
+keyboard layout. Windows start with
 no gaps, so they use the whole screen.
 Each page has a "Reset this page" button that brings its defaults back.
 
@@ -714,10 +770,23 @@ For trying things without consequences, start the shell with
 | Shift + Print | the screen you are on |
 | Ctrl + Print | draw a box, then draw on it in `satty` (arrows, boxes, text, blur); Enter saves and copies |
 | Alt + Print | draw a box around some words: their text is copied (`tesseract`, English plus any other language pack you install) |
-| Super + X | the capture menu in the launcher, with all of these and the colour picker (`hyprpicker`: click anywhere, the hex code is copied) |
+| Super + X | the Capture window: a region, a window or the screen, a timer, sound for recordings, and the last shots (Enter opens, E draws on it, Del bins it) |
 | Super + Shift + X | record the screen you are on, with its sound, to `~/Videos/Recordings`; again to stop, or click the red REC in the bar |
 
-From a terminal: `hotcoffee shot region|screen|draw|text|color`, `hotcoffee
+What happens after a shot (a notice, straight to drawing, open it, or nothing),
+the folders, recording quality, frame rate and sound are on Settings > Capture.
+
+![The capture window](docs/screenshots/capture.jpg)
+
+**Clipboard history** (Super + Shift + V): what you copied, text and
+pictures, with a search and a preview. Enter copies it again, Ctrl + P pins
+it (pins survive clearing), Shift + Delete forgets it. How much it keeps, and
+whether pictures count, is on Settings > Capture. From a terminal:
+`hotcoffee clip list`, `hotcoffee clip pin <id>`.
+
+![Clipboard history](docs/screenshots/clipboard.jpg)
+
+From a terminal: `hotcoffee shot region|screen|window|draw|text|color`, `hotcoffee
 shot draw <picture>`, `hotcoffee record [--region] [--no-audio]`. Recording
 uses `gpu-screen-recorder`. On Intel without `intel-media-driver` it
 encodes on the processor, which works but runs warmer: `sudo pacman -S
