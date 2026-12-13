@@ -14,6 +14,7 @@ FloatingWindow {
     minimumSize: Qt.size(600, 420)
     color: Theme.paper
     visible: shown
+    ShownSync { owner: cal }    // closed by the compositor: the next open still shows it
 
     property bool shown: false
     property date month: new Date()

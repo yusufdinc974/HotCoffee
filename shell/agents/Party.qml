@@ -15,6 +15,7 @@ FloatingWindow {
     minimumSize: Qt.size(520, 360)
     color: Theme.paper
     visible: shown
+    ShownSync { owner: party }    // closed by the compositor: the next open still shows it
 
     property bool shown: false
     signal newAgent()

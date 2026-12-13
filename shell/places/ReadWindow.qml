@@ -18,6 +18,7 @@ FloatingWindow {
     minimumSize: Qt.size(520, 380)
     color: Theme.paper
     visible: shown
+    ShownSync { owner: win }    // closed by the compositor: the next open still shows it
 
     property bool shown: false
     property var shelf: []

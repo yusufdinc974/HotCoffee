@@ -284,7 +284,7 @@ def text_pages(chs):
 def info(path):
     """Metadata the shelf shows for an AO3 file: the title and author from its header."""
     try:
-        head = Path(path).read_text(errors="replace")[:6000]
+        head = Path(path).read_text(errors="replace")[:60000]   # long tag lists push the title down
     except OSError:
         return {}
     title = re.search(r"<h1>(.*?)</h1>", head, re.S)

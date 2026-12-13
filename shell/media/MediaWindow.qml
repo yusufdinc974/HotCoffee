@@ -16,6 +16,7 @@ FloatingWindow {
     minimumSize: Qt.size(720, 480)
     color: Theme.paper
     visible: shown
+    ShownSync { owner: win }    // closed by the compositor: the next open still shows it
 
     property bool shown: false
     property int tab: 0                     // 0 playing, 1 games
