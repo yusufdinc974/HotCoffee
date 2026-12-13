@@ -248,9 +248,12 @@ def install(ids, places=None, say=print, dry=False):
             say("  pacman did not finish; nothing else was changed for those packages")
             ok = False
     for i in ids:
-        if BY_ID[i].get("webapp") and not dry:
+        if BY_ID[i].get("webapp"):
             from hub import webapps
             name, url = BY_ID[i]["webapp"]
+            if dry:
+                say(f"  would add {name} ({url}) as a window of its own")
+                continue
             webapps.add(name, url, places, app_id=i, say=say)
     for i in ids:
         kind = BY_ID[i].get("download")

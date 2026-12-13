@@ -439,28 +439,60 @@ def http_get(url):
         return response.read()
 
 
+def wallpaper_manifest():
+    """{wallhaven id: {page, file, uploader, resolution, bytes}} from setup/wallpapers.json."""
+    try:
+        data = json.loads((REPO / "setup" / "wallpapers.json").read_text())
+        return {k: v for k, v in data.items() if isinstance(v, dict)}
+    except (OSError, ValueError):
+        return {}
+
+
 def fetch_wallpapers(theme_id, quiet=False, on_first=None):
+    """Download the pictures of a theme that are not here yet, four at a time (some networks slow
+    each single download down; several side by side add up). The manifest knows each file's
+    address, so wallhaven's API is only asked about a picture the manifest does not list."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     theme = load_theme(theme_id)
     folder = WALL_DIR / theme_id
     folder.mkdir(parents=True, exist_ok=True)
     have = {p.stem for p in theme_wallpapers(theme_id)}
-    credits = []
-    for wall_id in theme.get("wallpapers", []):
-        if wall_id in have:
-            continue
-        try:
-            info = json.loads(http_get(f"https://wallhaven.cc/api/v1/w/{wall_id}"))["data"]
-            url = info["path"]
-            (folder / (wall_id + Path(url).suffix)).write_bytes(http_get(url))
-            credits.append(f"{wall_id}  {info.get('url', '')}  uploaded by {info.get('uploader', {}).get('username', '?')}")
+    known = wallpaper_manifest()
+    wanted = [w for w in theme.get("wallpapers", []) if w not in have]
+
+    def one(wall_id):
+        info = known.get(wall_id)
+        if not info or not info.get("file"):
+            data = json.loads(http_get(f"https://wallhaven.cc/api/v1/w/{wall_id}"))["data"]
+            info = {"page": data.get("url", ""), "file": data["path"], "resolution": data.get("resolution", "?"),
+                    "uploader": data.get("uploader", {}).get("username", "?"), "bytes": data.get("file_size", 0)}
+            time.sleep(1.5)  # stay well inside wallhaven's rate limit
+        url = info["file"]
+        target = folder / (wall_id + Path(url).suffix)
+        part = target.with_name(target.name + ".part")
+        part.write_bytes(http_get(url))
+        part.replace(target)                             # never a half picture under the real name
+        return info
+
+    credits, done = [], 0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        jobs = {pool.submit(one, wall_id): wall_id for wall_id in wanted}
+        for job in as_completed(jobs):
+            wall_id = jobs[job]
+            done += 1
+            try:
+                info = job.result()
+            except Exception as error:  # one missing image must not stop the rest
+                print(f"  {theme_id}: could not fetch {wall_id}: {error}", file=sys.stderr, flush=True)
+                continue
+            credits.append(f"{wall_id}  {info.get('page', '')}  uploaded by {info.get('uploader') or '?'}")
             if not quiet:
-                print(f"  {theme_id}: {wall_id} ({info.get('resolution', '?')})")
+                size = info.get("bytes") or 0
+                size = f"{size / 1e6:.1f} MB" if size >= 1e6 else f"{size // 1000} kB" if size else ""
+                print(f"  {theme_id} {done}/{len(wanted)}: {wall_id} {info.get('resolution', '')} {size}".rstrip(), flush=True)
             if on_first:                                 # show the first one while the rest arrive
                 on_first()
                 on_first = None
-            time.sleep(1.5)  # stay well inside wallhaven's rate limit
-        except Exception as error:  # one missing image must not stop the rest
-            print(f"  {theme_id}: could not fetch {wall_id}: {error}", file=sys.stderr)
     if credits:
         with (folder / "SOURCES.txt").open("a") as out:
             out.write("\n".join(credits) + "\n")

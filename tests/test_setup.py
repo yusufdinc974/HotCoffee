@@ -33,7 +33,7 @@ class Sandbox(unittest.TestCase):
         self.old_env = dict(os.environ)
         os.environ.update(HOME=str(self.home), XDG_CONFIG_HOME=str(self.home / ".config"),
                           XDG_STATE_HOME=str(self.home / ".local/state"), XDG_DATA_HOME=str(self.home / ".local/share"),
-                          HOTCOFFEE_NO_LINK="1")
+                          HOTCOFFEE_NO_LINK="1", HOTCOFFEE_SUDO="false")
         os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
         self.rice = load("rice_under_test", REPO / "bin" / "rice")
         self.rice.apply = lambda *a, **k: None  # no reloads, no signals: only settings.json matters here
@@ -143,7 +143,8 @@ class DefaultsTest(Sandbox):
         self.assertTrue(command.startswith("sudo pacman -S --needed "))
         self.assertEqual(command.split()[4:], missing)
         rows = self.wizard.check_deps(which=lambda name: name, fonts="Noto Sans\nInterstate\n")
-        self.assertEqual([row["package"] for row in rows if not row["found"]], ["inter-font", "ttf-jetbrains-mono-nerd", "noto-fonts-cjk"])
+        self.assertEqual([row["package"] for row in rows if not row["found"]],
+                         ["ttf-jetbrains-mono-nerd", "inter-font", "noto-fonts-cjk", "noto-fonts-emoji"])
 
 
 class RestoreTest(Sandbox):
@@ -225,8 +226,8 @@ class InstallTest(Sandbox):
 
     def test_piped_wizard_takes_defaults_when_answers_run_out(self):
         self.write({"bar": {"height": 40}})
-        # welcome, layout: de, variant: 2 (nodeadkeys), scale: 3 (125%); then the answers end
-        code, _ = self.run_wizard("install", stdin="1\nde\n2\n3\n")
+        # welcome: 2 (Custom), layout: de, variant: 2 (nodeadkeys), scale: 3 (125%); then the answers end
+        code, _ = self.run_wizard("install", stdin="2\nde\n2\n3\n")
         self.assertEqual(code, 0)
         saved = self.read()
         self.assertEqual(saved["keyboard"], {"layout": "de", "variant": "nodeadkeys"})
