@@ -43,10 +43,11 @@ ShellRoot {
     QuickSettings {}      // Wi-Fi, Bluetooth, sound, night light: Super + I
     UpdatesWindow {}      // what can be updated: Super + U
     CaptureWindow {}      // screenshots, text, colour, recording: Super + X
-    ClipWindow {}
-    FocusWindow {}
-    SnapWindow {}
-    ReaderWindow {}       // comics and AO3 works, from the reading corner         // workspace snapshots: Super + Y        // focus timer (Pomodoro): Super + H         // clipboard history: Super + Shift + V
+    ClipWindow {}         // clipboard history: Super + Shift + V
+    FocusWindow {}        // focus timer (Pomodoro): Super + H
+    SnapWindow {}         // workspace snapshots: Super + Y
+    ReaderWindow {}       // comics and AO3 works, from the reading corner
+    GameWatch {}          // a game window opens: game mode; the last one closes: back to normal
     NetworkWindow {}      // Wi-Fi and Bluetooth in full, and pairing codes: Super + Shift + I
     KeysWindow {}         // the key sheet, Super + K
     CalendarWindow {}     // the calendar, over khal

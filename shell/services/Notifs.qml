@@ -145,8 +145,10 @@ Singleton {
     function add(entry) {
         list = [entry].concat(list)
         // Do not disturb keeps it for later; urgent things still come through.
-        if ((!quiet || entry.critical) && !centreOpen) popups = [entry].concat(popups)
-        else if (!dnd && !entry.critical && !centreOpen) held = [entry].concat(held)
+        // over a game, even urgent ones can wait (Settings > Games)
+        const urgent = entry.critical && !(Modes.mode === "game" && !Settings.gamesUrgent)
+        if ((!quiet || urgent) && !centreOpen) popups = [entry].concat(popups)
+        else if (!dnd && !urgent && !centreOpen) held = [entry].concat(held)
     }
 
     // The pop-up has been seen (or timed out): it stays in the centre.

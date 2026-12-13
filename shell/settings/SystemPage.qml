@@ -11,7 +11,7 @@ Page {
     blurb: "When the screen dims and sleeps, warnings, night light, pop-ups, wallpapers and weather."
     keys: ["idle.dim", "idle.off", "idle.suspend", "idle.suspendOnAC", 
            "night.temperature", "notifications.timeout", "wallpaper.shuffle_minutes", "weather.city",
-           "media.artColours", "games.gameMode", "vpn.provider", "bar.vpn", "updates.hours", "updates.notify", "bar.updates", "updates.flatpak", "updates.self", "privacy.indicator", "privacy.notify",
+           "media.artColours", "vpn.provider", "bar.vpn", "updates.hours", "updates.notify", "bar.updates", "updates.flatpak", "updates.self", "privacy.indicator", "privacy.notify",
            "notifications.plan", "notifications.from", "notifications.to", "notifications.days", "bar.dnd"]
 
     // idle times are kept in seconds, shown in minutes
@@ -24,7 +24,6 @@ Page {
     readonly property int shuffle: Prefs.get("wallpaper.shuffle_minutes", 0)
     readonly property string city: Prefs.get("weather.city", "")
     readonly property bool artColours: Prefs.get("media.artColours", true)
-    readonly property bool gameMode: Prefs.get("games.gameMode", true)
     readonly property bool privShown: Prefs.get("privacy.indicator", true)
     readonly property bool privNotify: Prefs.get("privacy.notify", true)
     readonly property int updHours: Prefs.get("updates.hours", 6)
@@ -129,13 +128,8 @@ Page {
         SettingRow {
             title: "Album cover colours"
             hint: "The media window takes its colours from the song's cover."
-            Toggle { on: page.artColours; onToggled: v => Prefs.set("media.artColours", v) }
-        }
-        SettingRow {
-            title: "Game mode for games"
-            hint: "Starting a game turns off blur, shadows and motion until it ends."
             line: false
-            Toggle { on: page.gameMode; onToggled: v => Prefs.set("games.gameMode", v) }
+            Toggle { on: page.artColours; onToggled: v => Prefs.set("media.artColours", v) }
         }
     }
 

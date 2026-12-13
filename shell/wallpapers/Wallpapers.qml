@@ -141,7 +141,7 @@ PanelWindow {
     Process { id: shuffler; onExited: if (win.shown) win.reload() }
     Timer {
         interval: Math.max(1, win.minutes) * 60000
-        running: win.minutes > 0
+        running: win.minutes > 0 && !Settings.effectsPaused
         repeat: true
         onTriggered: shuffler.exec([win.cli, "wallpaper", "shuffle"])
     }

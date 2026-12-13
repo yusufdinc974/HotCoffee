@@ -13,7 +13,7 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: 200 } }
 
     SequentialAnimation on opacity {
-        running: lamp.state_ === "working" || lamp.state_ === "needs"
+        running: (lamp.state_ === "working" || lamp.state_ === "needs") && !Settings.effectsPaused
         loops: Animation.Infinite
         alwaysRunToEnd: true
         NumberAnimation { to: lamp.state_ === "needs" ? 0.25 : 0.45; duration: lamp.state_ === "needs" ? 420 : 1100; easing.type: Easing.InOutSine }

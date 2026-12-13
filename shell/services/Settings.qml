@@ -44,9 +44,16 @@ Singleton {
     readonly property int musicFps: pick(music.fps, [15, 24, 30, 60], 24)   // 24: smooth enough, light on the laptop
     readonly property bool musicNeedsLevels: musicMeter !== "off" || musicDesktop !== "off" || musicPulse
     // game and cinema modes want every frame for themselves
-    readonly property bool musicPausedByMode: mode === "game" || mode === "cinema"
+    readonly property bool musicPausedByMode: effectsPaused || mode === "cinema"
     readonly property var games: all.games ?? ({})
     readonly property bool gamesGameMode: games.gameMode ?? true    // switch to game mode before a game starts
+    readonly property bool gamesAuto: games.auto ?? true            // a game window opening switches to game mode
+    readonly property bool gamesUrgent: games.urgent ?? true        // urgent pop-ups still show over a game
+    readonly property bool gamesPauseEffects: games.pause_effects ?? true
+    // more game windows to watch for, by class; * matches anything ("minecraft*, osu!")
+    readonly property var gamesClasses: String(games.classes ?? "").split(",").map(c => c.trim()).filter(c => c !== "")
+    // game mode: music effects, the wallpaper shuffle and blinking lamps stop
+    readonly property bool effectsPaused: mode === "game" && gamesPauseEffects
     readonly property string barShape: ["island", "strip", "segmented", "pill", "capsule", "line"].includes(bar.shape) ? bar.shape : "strip"
     readonly property bool barVertical: barPosition === "left" || barPosition === "right"
     // how much of that edge windows must keep free

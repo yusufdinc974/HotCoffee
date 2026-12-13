@@ -141,12 +141,27 @@ class CommandLine(unittest.TestCase):
             listed = json.loads(self.run_cli(home, "games", "--json").stdout)
             self.assertEqual(len(listed), 12)
             self.assertIn("Portal 2", self.run_cli(home, "games").stdout)
-            done = self.run_cli(home, "games", "launch", "steam:620", HOTCOFFEE_DRY_RUN="1")
+            done = self.run_cli(home, "games", "launch", "steam:620", HOTCOFFEE_DRY_RUN="1",
+                                HOTCOFFEE_SYS=str(Path(tmp) / "no-sys"))     # no NVIDIA card
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("steam steam://rungameid/620", done.stdout)
             log = (Path(home) / "state/hotcoffee/launch.log").read_text()
             self.assertIn("dry-run Portal 2: steam steam://rungameid/620", log)
             self.assertNotEqual(self.run_cli(home, "games", "launch", "steam:1", HOTCOFFEE_DRY_RUN="1").returncode, 0)
+
+    def test_launch_on_nvidia(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = games_fixture.build(tmp)
+            sysfs = Path(tmp) / "sys"
+            (sysfs / "bus/pci/drivers/nvidia/0000:01:00.0").mkdir(parents=True)
+            done = self.run_cli(home, "games", "launch", "steam:620", HOTCOFFEE_DRY_RUN="1", HOTCOFFEE_SYS=str(sysfs))
+            self.assertIn("__NV_PRIME_RENDER_OFFLOAD=1", done.stdout)
+            self.assertIn("steam steam://rungameid/620", done.stdout)
+            settings = Path(home) / "cfg/hotcoffee/settings.json"
+            settings.parent.mkdir(parents=True, exist_ok=True)
+            settings.write_text(json.dumps({"games": {"gpu": "intel"}}))
+            done = self.run_cli(home, "games", "launch", "steam:620", HOTCOFFEE_DRY_RUN="1", HOTCOFFEE_SYS=str(sysfs))
+            self.assertNotIn("__NV_PRIME_RENDER_OFFLOAD", done.stdout)
 
 
 if __name__ == "__main__":

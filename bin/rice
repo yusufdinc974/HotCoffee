@@ -2911,21 +2911,37 @@ def cmd_toolkit(args):
 COMMANDS = set()   # the subcommands this tool has; filled in main()
 
 
-def launch(command, what):
+def launch(command, what, env=None):
     """Start an app or a game. With HOTCOFFEE_DRY_RUN=1 it is only written down (for tests)."""
     dry = os.environ.get("HOTCOFFEE_DRY_RUN") == "1"
+    extra = " ".join(f"{k}={v}" for k, v in (env or {}).items())
     try:
         STATE_DIR.mkdir(parents=True, exist_ok=True)
         with open(STATE_DIR / "launch.log", "a") as log:
-            log.write(f"{int(time.time())} {'dry-run ' if dry else ''}{what}: {' '.join(command)}\n")
+            log.write(f"{int(time.time())} {'dry-run ' if dry else ''}{what}: {(extra + ' ') if extra else ''}{' '.join(command)}\n")
     except OSError:
         pass
     if dry:
-        print(f"dry run, would start {what}: {' '.join(command)}")
+        print(f"dry run, would start {what}: {(extra + ' ') if extra else ''}{' '.join(command)}")
     elif shutil.which(command[0]):
-        spawn(command)
+        spawn(command, env)
     else:
         sys.exit(f"{command[0]} is not installed, so {what} cannot start.")
+
+
+def game_gpu_env(settings, command):
+    """The NVIDIA offload variables for a game (empty on Intel), and a word on
+    Steam: a game started through a Steam that is already open runs where
+    Steam's own launch options say, not with our variables."""
+    from hub import gpu
+    present = gpu.nvidia_present(os.environ.get("HOTCOFFEE_SYS", "/sys"))
+    if gpu.choice(settings, present) != "nvidia":
+        return {}, ""
+    note = ""
+    if command and Path(command[0]).name == "steam" and gpu.steam_running():
+        note = ("Steam was already open, so it picks the graphics card itself. For NVIDIA every time, put "
+                "this in the game's launch options: " + " ".join(f"{k}={v}" for k, v in gpu.OFFLOAD.items()) + " %command%")
+    return dict(gpu.OFFLOAD), note
 
 
 def cmd_games(args):
@@ -2935,17 +2951,51 @@ def cmd_games(args):
         game = next((g for g in found if g["id"] == args.target), None)
         if not game:
             sys.exit(f"No game with the id {args.target!r}. `{RICE_ID} games` lists them.")
+        settings = load_settings()
         # Game mode belongs to another part of the desktop; use it only if it is there
-        if load_settings().get("games", {}).get("gameMode", True) and "mode" in COMMANDS:
+        if settings.get("games", {}).get("gameMode", True) and "mode" in COMMANDS:
             if os.environ.get("HOTCOFFEE_DRY_RUN") == "1":
                 print("dry run, would switch to game mode")
             else:
                 subprocess.run([sys.argv[0], "mode", "game"], capture_output=True)
-        launch(game["command"], game["name"])
+                # the shell watches for the game's window and comes back to normal when it closes
+                subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "gamewatch", "launched", game["name"]],
+                               capture_output=True)
+        env, note = game_gpu_env(settings, game["command"])
+        if note and os.environ.get("HOTCOFFEE_DRY_RUN") != "1":
+            notify("Graphics card", note)
+        launch(game["command"], game["name"], env)
     elif args.json:
         print(json.dumps(found, indent=1))
     else:
         print(games.table(found))
+
+
+def cmd_gpu(args):
+    """gpu [status | run <command...>]: which card games use, and what the NVIDIA one is doing."""
+    from hub import gpu
+    settings = load_settings()
+    if args.action == "run":
+        if not args.command:
+            sys.exit(f"Usage: {RICE_ID} gpu run <command> [args...]")
+        present = gpu.nvidia_present(os.environ.get("HOTCOFFEE_SYS", "/sys"))
+        env = gpu.OFFLOAD if present else {}
+        if not present:
+            print("No NVIDIA card is running; starting it on the built-in graphics.", file=sys.stderr)
+        os.execvpe(args.command[0], args.command, {**os.environ, **env})
+    info = gpu.status()
+    info["games_use"] = gpu.choice(settings, info["nvidia"])
+    if args.json:
+        print(json.dumps(info, indent=1))
+        return
+    if not info["nvidia"]:
+        print("No NVIDIA card (or its driver is not loaded): everything runs on the built-in graphics.")
+        return
+    print(f"Games run on: {'NVIDIA' if info['games_use'] == 'nvidia' else 'Intel (built-in)'}  (games.gpu = {settings.get('games', {}).get('gpu', 'auto')})")
+    if info.get("name"):
+        print(f"{info['name']}: {info['use']}% busy, {info['temp']}°C, {info['watts']} W, {info['memory']} MiB in use")
+    apps = info.get("apps") or []
+    print("Using it: " + (", ".join(f"{a['name']} ({a['pid']})" for a in apps) if apps else "nothing, so it can sleep"))
 
 
 def cmd_media(args):
@@ -3205,6 +3255,11 @@ def main():
     games.add_argument("target", nargs="?", help="launch: a game id from the list, e.g. steam:620")
     games.add_argument("--json", action="store_true", help="machine readable (for the Games tab)")
     games.set_defaults(func=cmd_games)
+    gp = sub.add_parser("gpu", help="which graphics card games use; `gpu run <cmd>` starts anything on NVIDIA")
+    gp.add_argument("action", nargs="?", choices=["status", "run"], default="status")
+    gp.add_argument("command", nargs=argparse.REMAINDER, help="run: the command and its arguments")
+    gp.add_argument("--json", action="store_true")
+    gp.set_defaults(func=cmd_gpu)
     media = sub.add_parser("media", help="the Media window (toggle, playing, games), or its helpers")
     media.add_argument("action", choices=["toggle", "open", "close", "playing", "games", "queue", "launch"])
     media.add_argument("target", nargs="?", help="queue: a player's bus name; launch: an app id or youtube-music")
