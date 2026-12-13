@@ -28,6 +28,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+from hub import claudeapp
 from hub.apptheme import BACKUP, MARK, light, mix, palette, set_ini, write_ours
 
 # id, name, what for, pacman packages, download, commands that show it is installed, how it is themed
@@ -57,6 +58,8 @@ CATALOGUE = [
     {"id": "chess", "name": "Chess.com", "what": "chess.com in its own window, no browser around it",
      "packages": ["firefox"], "webapp": ("Chess.com", "https://www.chess.com/home"), "commands": [],
      "themed": "the site's own look"},
+    {"id": "claude", "name": "Claude", "what": "Anthropic's desktop app: chat, Cowork and Claude Code", "download": "claude",
+     "commands": ["claude-desktop"], "themed": "light or dark with the theme; the colours are Anthropic's own"},
     {"id": "steam", "name": "Steam", "what": "games", "packages": ["steam"], "multilib": True,
      "commands": ["steam"], "themed": "not themed: Steam draws its own look"},
 ]
@@ -166,6 +169,8 @@ def fetch(url, name, digest, places, say):
         return final
     say(f"  downloading {name}")
     command = ["curl", "-fL", "--retry", "5", "-C", "-", "-o", str(part), url]
+    if curl_has_http3():   # some networks slow every TCP download to a crawl and leave QUIC alone
+        command.insert(1, "--http3")
     if subprocess.run(command).returncode != 0:
         raise RuntimeError(f"download of {name} failed; run the same step again to resume it")
     if digest and sha256(part) != digest:
@@ -173,6 +178,13 @@ def fetch(url, name, digest, places, say):
         raise RuntimeError(f"{name} did not match its checksum; it was deleted")
     part.rename(final)
     return final
+
+
+def curl_has_http3():
+    try:
+        return "HTTP3" in subprocess.run(["curl", "--version"], capture_output=True, text=True).stdout
+    except OSError:
+        return False
 
 
 def link(target, name, places):
@@ -242,6 +254,16 @@ def install(ids, places=None, say=print, dry=False):
             webapps.add(name, url, places, app_id=i, say=say)
     for i in ids:
         kind = BY_ID[i].get("download")
+        if kind == "claude":   # also updates it when Anthropic has a newer one
+            say(f"  {'would get' if dry else 'getting'} Claude from Anthropic's Linux packages ({claudeapp.SUITE})")
+            if dry:
+                continue
+            try:
+                claudeapp.install(places, say, fetch=fetch)
+            except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError, StopIteration) as error:
+                say(f"  Claude: {error}")
+                ok = False
+            continue
         if not kind or which(kind, places):
             continue
         say(f"  {'would download' if dry else 'getting'} {kind} from github.com/{DOWNLOADS[kind][0]}")

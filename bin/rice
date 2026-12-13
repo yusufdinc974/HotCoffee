@@ -754,6 +754,13 @@ def cmd_apps(args):
         if not args.dry_run:
             apply(reload=False)
         sys.exit(0 if ok else 1)
+    if args.action == "cowork":    # Claude's Cowork needs a small VM: the system steps, printed
+        from hub import claudeapp
+        line = claudeapp.cowork_line()
+        print("Cowork is ready on the system side; restart Claude." if not line else
+              "Claude's Cowork runs tasks in a small QEMU machine. Run this once (it asks for your password),\n"
+              "then log out and back in:\n\n  " + line)
+        return
     if args.action == "setup":     # one-time steps after an app's first start (Spicetify)
         if not ids or "spotify" in ids:
             apps.setup_spicetify(places)
@@ -1231,6 +1238,8 @@ def cmd_updates(args):
         print("packages    %d to update" % len(data.get("packages", [])))
     if data.get("flatpak"):
         print("flatpak     %d to update" % len(data["flatpak"]))
+    for a in data.get("apps") or []:
+        print("%-11s %s -> %s" % (a["app"], a["old"], a["new"]))
     hc = data.get("hotcoffee") or {}
     if hc.get("behind"):
         print("hotcoffee   %d new changes on main" % hc["behind"])
@@ -3124,8 +3133,8 @@ def main():
     sub.add_parser("version", help="name and version").set_defaults(func=cmd_version)
 
     sub.add_parser("apply", help="regenerate config from settings and reload").set_defaults(func=cmd_apply)
-    app = sub.add_parser("apps", help="common apps that wear the theme: list, install <ids>, setup spotify, theme")
-    app.add_argument("action", choices=["list", "install", "setup", "theme"])
+    app = sub.add_parser("apps", help="common apps that wear the theme: list, install <ids>, setup spotify, theme, cowork (Claude's VM)")
+    app.add_argument("action", choices=["list", "install", "setup", "theme", "cowork"])
     app.add_argument("ids", nargs="*")
     app.add_argument("--json", action="store_true")
     app.add_argument("--dry-run", action="store_true")

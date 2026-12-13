@@ -11,9 +11,10 @@ Singleton {
     property var data: ({})
     readonly property var packages: data.packages ?? []
     readonly property var flatpak: data.flatpak ?? []
+    readonly property var apps: data.apps ?? []
     readonly property int behind: data.hotcoffee?.behind ?? 0
     readonly property bool reboot: data.reboot ?? false
-    readonly property int count: packages.length + flatpak.length
+    readonly property int count: packages.length + flatpak.length + apps.length
     readonly property bool any: count > 0 || behind > 0 || reboot
     property bool checking: false
 
@@ -33,7 +34,7 @@ Singleton {
         onLoaded: {
             let d
             try { d = JSON.parse(file.text()) } catch (e) { return }
-            const before = (root.data.packages ?? []).length + (root.data.flatpak ?? []).length
+            const before = (root.data.packages ?? []).length + (root.data.flatpak ?? []).length + (root.data.apps ?? []).length
             const wasChecked = root.data.checked !== undefined
             root.data = d
             if (root.notify && wasChecked && root.count > before)

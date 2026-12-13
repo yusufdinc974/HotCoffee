@@ -328,7 +328,7 @@ file that is replaced or edited is first copied to
 | `~/.local/state/hotcoffee/` | generated files: `hypr.lua`, `kitty.conf`, `theme.json` |
 | `~/.local/share/hotcoffee/wallpapers/` | only if you choose to download wallpapers |
 | `~/.claude/settings.json`, `~/.codex/hooks.json` | only for the agents you tick: hooks are added and a `.bak-<date-time>` copy is kept beside the file |
-| the extra apps you tick | `sudo pacman -S --needed ...` runs in your terminal (pacman asks for your password); Vesktop goes to `~/.local/share/hotcoffee/apps/`, Spicetify to `~/.spicetify/` |
+| the extra apps you tick | `sudo pacman -S --needed ...` runs in your terminal (pacman asks for your password); Vesktop and Claude go to `~/.local/share/hotcoffee/apps/`, Spicetify to `~/.spicetify/` |
 
 `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_DATA_HOME` are respected.
 
@@ -845,7 +845,15 @@ Settings > Theme > Apps (`look.tint_apps`):
 | cava | `cava` | live |
 | LibreOffice, OBS Studio | `libreoffice-fresh`, `obs-studio` | through the GTK and Qt colours above |
 | Chess.com | a web app on your Firefox (below) | the site's own look |
+| Claude | Anthropic's own Linux package (their signed apt repository: key fingerprint, signed `Release` and sha256s checked), unpacked to `~/.local/share/hotcoffee/apps/claude-desktop`; no password needed | light or dark with the theme; its colours are Anthropic's own and cannot be changed |
 | Steam | `steam` (needs multilib) | not themed: Steam draws its own look |
+
+Claude runs as a native Wayland window on the GPU the desktop uses
+(extra Electron flags go in `~/.config/claude-desktop-flags.conf`). Anthropic
+does not update it by itself on Linux: the update check (Super + U) lists a
+new version and `hotcoffee apps install claude` fetches it. Its Cowork tasks
+run in a small QEMU machine that needs system packages:
+`hotcoffee apps cowork` prints the one command for that.
 
 Any site can become an app: in the launcher (Super + Space) type `w` and its
 address (`w chess.com`, or `w My Chess https://chess.com`) and press Enter;

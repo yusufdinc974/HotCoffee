@@ -53,6 +53,7 @@ FloatingWindow {
                     : Updates.count === 0 && Updates.behind === 0 ? "Everything is up to date."
                     : [Updates.packages.length ? Updates.packages.length + (Updates.packages.length === 1 ? " package" : " packages") : "",
                        Updates.flatpak.length ? Updates.flatpak.length + " Flatpak" : "",
+                       Updates.apps.length ? Updates.apps.map(a => a.name).join(", ") : "",
                        Updates.behind ? Updates.behind + " new HotCoffee " + (Updates.behind === 1 ? "change" : "changes") : ""]
                       .filter(x => x).join(", ") + " to update."
                 font.family: Theme.uiFont; font.pixelSize: 15; font.weight: Font.DemiBold
@@ -91,7 +92,7 @@ FloatingWindow {
                         id: list
                         width: parent.width
                         Repeater {
-                            model: Updates.packages.concat(Updates.flatpak.map(f => Object.assign({ flatpak: true }, f)))
+                            model: Updates.apps.concat(Updates.packages, Updates.flatpak.map(f => Object.assign({ flatpak: true }, f)))
                             Item {
                                 required property var modelData
                                 width: list.width; height: 24

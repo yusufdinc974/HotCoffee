@@ -846,7 +846,7 @@ class Wizard:
             options.append(Opt(app["id"], app["name"], ("installed; " if have else "") + f"{app['what']}. Theme: {app['themed']}"))
         self.extras = self.ui.choose("Which apps should be installed?", options, self.extras, multi=True,
                                      subtitle="Each one wears the theme and changes with it. Packages come from pacman "
-                                              "(it asks for your password); Discord and Spicetify download to your home folder.",
+                                              "(it asks for your password); Discord, Spicetify and Claude download to your home folder.",
                                      eof_default=[])
 
     def game_launchers(self):

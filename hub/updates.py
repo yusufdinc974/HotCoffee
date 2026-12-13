@@ -81,6 +81,15 @@ def hotcoffee_updates(repo):
             "changes": [l for l in log.splitlines() if l.strip()]}
 
 
+def app_updates():
+    """Apps HotCoffee put in your home folder that have a newer version (Claude: Anthropic does not update it on Linux)."""
+    try:
+        from hub import apps, claudeapp
+        return claudeapp.update_entry(apps.Places())
+    except Exception:   # an update check must never fail because of one app
+        return []
+
+
 def reboot_needed():
     """After a kernel update the running kernel's modules are gone: new drivers
     (WireGuard, USB sticks...) cannot load until a restart."""
@@ -93,9 +102,10 @@ def check(state_dir, repo, settings):
         "checked": time.time(), "packages": pkgs, "how": how, "error": error,
         "flatpak": flatpak_updates() if (settings.get("updates") or {}).get("flatpak", True) else [],
         "hotcoffee": hotcoffee_updates(repo) if (settings.get("updates") or {}).get("self", True) else {"behind": 0},
+        "apps": app_updates(),
         "reboot": reboot_needed(),
     }
-    data["count"] = len(data["packages"]) + len(data["flatpak"])
+    data["count"] = len(data["packages"]) + len(data["flatpak"]) + len(data["apps"])
     write(state_dir, data)
     return data
 
@@ -121,6 +131,8 @@ def update_line(data, repo):
         parts.append("sudo pacman -Syu")
     if data.get("flatpak"):
         parts.append("flatpak update")
+    for app in data.get("apps") or []:
+        parts.append("hotcoffee apps install %s" % app["app"])
     hc = data.get("hotcoffee") or {}
     if hc.get("behind") and hc.get("branch") == "main" and hc.get("clean"):
         parts.append("git -C %s pull --ff-only && hotcoffee apply" % repo)
