@@ -11,6 +11,7 @@ import qs.agents
 // Plain text finds apps; a prefix switches to another job:
 //   > command   = sum   t theme   a agent   c start an agent
 //   e emoji   u symbols   # colours
+// A path (/…, ~/…, file://…, quoted or not) opens files and folders, with suggestions.
 PanelWindow {
     id: win
     anchors { top: true; bottom: true; left: true; right: true }
@@ -25,9 +26,10 @@ PanelWindow {
     property bool shown: false
     property alias query: input.text
     property int sel: 0
-    onQueryChanged: sel = 0
+    onQueryChanged: { sel = 0; if (mode === "path") pathWait.restart() }
 
-    readonly property string mode: query.startsWith(">") ? "run"
+    readonly property string mode: isPath(query) ? "path"
+                                 : query.startsWith(">") ? "run"
                                  : query.startsWith("=") ? "calc"
                                  : query.startsWith("t ") ? "theme"
                                  : query.startsWith("a ") ? "agent"
@@ -39,7 +41,7 @@ PanelWindow {
                                  : query.startsWith("s ") ? "shot"
                                  : query.startsWith("w ") ? "web" : "apps"
     // What was typed after the prefix
-    readonly property string arg: (mode === "apps" ? query : query.slice(mode === "run" || mode === "calc" || mode === "colour" ? 1 : 2)).trim()
+    readonly property string arg: (mode === "apps" || mode === "path" ? query : query.slice(mode === "run" || mode === "calc" || mode === "colour" ? 1 : 2)).trim()
 
     readonly property var modes: ({
         apps:  { glyph: "", verb: "Open",   none: "Nothing by that name", hint: "Try fewer letters, or > to run a command" },
@@ -54,6 +56,8 @@ PanelWindow {
         colour: { glyph: "\uf1fb", verb: "Copy", none: "Not a colour I can read", hint: "Like #ff8800, f80, rgb(255 136 0) or hsl(32 100% 50%)" },
         shot:  { glyph: "\uf030", verb: "Go",     none: "Nothing by that name", hint: "Screenshots, drawing, copy text, colours, recording" },
         start: { glyph: "\uf135", verb: "Go",     none: "Nothing to start",     hint: "It needs claude or codex installed, and a project folder" },
+        path:  { glyph: "\uf07c", verb: "Open",   none: pathInfo.query !== query ? "Looking…" : "Nothing there by that name",
+                 hint: "Tab or Right fills in the one picked; Alt+Up goes up a folder.  Spaces, quotes and file:// links are fine" },
         web:   { glyph: "\uf0ac", verb: "Make",   none: "Any site can be an app", hint: "Type its address, like chess.com, or a name then the address" }
     })
     readonly property var chips: [
@@ -67,7 +71,8 @@ PanelWindow {
         { key: "u", label: "symbols",       mode: "symbol", prefix: "u " },
         { key: "#", label: "colours",       mode: "colour", prefix: "#" },
         { key: "s", label: "capture",       mode: "shot",  prefix: "s " },
-        { key: "w", label: "web app",       mode: "web",   prefix: "w " }
+        { key: "w", label: "web app",       mode: "web",   prefix: "w " },
+        { key: "~/", label: "files",        mode: "path",  prefix: "~/" }
     ]
 
     function open() {
@@ -75,6 +80,7 @@ PanelWindow {
         const name = Hyprland.focusedMonitor?.name
         screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0]
         query = ""
+        pathInfo = { query: "", info: {} }
         usage.reload()
         themeList.running = true
         shown = true
@@ -85,6 +91,8 @@ PanelWindow {
         if (results.length > 0) sel = (sel + by + results.length) % results.length
     }
     function activate(index) {
+        // a path typed faster than its suggestions came: open what was typed
+        if (mode === "path" && pathInfo.query !== query) { pathDo("open", arg); close(); return }
         const item = results[index ?? sel]
         if (!item) return
         item.act()
@@ -105,6 +113,8 @@ PanelWindow {
         function setQuery(text: string): void { win.query = text }
         function move(by: int): void { win.move(by) }
         function activate(): void { win.activate() }
+        function getQuery(): string { return win.query }
+        function current(): string { return win.results[win.sel]?.title ?? "" }
     }
 
     // ---------- how often each app was launched ----------
@@ -147,6 +157,7 @@ PanelWindow {
         if (mode === "colour") return colourResults()
         if (mode === "shot")  return shotResults()
         if (mode === "web")   return webResults(arg)
+        if (mode === "path")  return pathResults()
         return appResults()
     }
 
@@ -420,6 +431,92 @@ PanelWindow {
         return rows.filter(r => q === "" || r.title.toLowerCase().includes(q))
     }
 
+    // ---------- files and folders: a path typed or pasted in ----------
+    function isPath(text) {
+        let t = text.trim()
+        if (t.length >= 2 && t[0] === t[t.length - 1] && (t[0] === "'" || t[0] === '"')) t = t.slice(1, -1).trim()
+        else if (t[0] === "'" || t[0] === '"') t = t.slice(1)
+        return t.startsWith("/") || t === "~" || t.startsWith("~/") || t.startsWith("file://")
+            || t === "$HOME" || t.startsWith("$HOME/") || t.startsWith("${HOME}")
+    }
+    // what `hotcoffee path complete` said about the text in `query`
+    property var pathInfo: ({ query: "", info: {} })
+    property string pathAsked: ""
+    Timer {
+        id: pathWait
+        interval: 60
+        onTriggered: if (!pathList.running) { win.pathAsked = win.query; pathList.running = true }
+    }
+    Process {
+        id: pathList
+        command: [Theme.riceId, "path", "complete", win.pathAsked]
+        stdout: StdioCollector {
+            onStreamFinished: { try { win.pathInfo = { query: win.pathAsked, info: JSON.parse(text) } } catch (e) { } }
+        }
+        // typed on while it looked: look again
+        onExited: if (win.mode === "path" && win.pathAsked !== win.query) pathWait.restart()
+    }
+    function pathDo(action, path) { Quickshell.execDetached([Theme.riceId, "path", action, path]) }
+    function baseName(p) { const parts = p.replace(/\/+$/, "").split("/"); return parts[parts.length - 1] || "/" }
+    // Fill the picked suggestion into the field (a folder gets its slash, to look inside)
+    function pathFill(row) {
+        if (row?.entry) { query = row.entry.shown + (row.entry.dir ? "/" : ""); return true }
+        const info = pathInfo.info
+        const entries = (info.entries ?? [])
+        if (entries.length === 0) return false
+        if (entries.length === 1) { pathFill({ entry: entries[0] }); return true }
+        // several: as far as they all agree, then pick the first one
+        const names = entries.map(e => e.name)
+        let common = names.reduce((a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return a.slice(0, i) })
+        if (common.length > (info.base ?? "").length) {
+            const shown = entries[0].shown
+            query = shown.slice(0, shown.length - entries[0].name.length) + common
+            return true
+        }
+        const first = results.findIndex(r => r.entry)
+        if (first >= 0) sel = first
+        return true
+    }
+    function pathUp() {
+        const t = arg.replace(/^['"]|['"]$/g, "").replace(/\/+$/, "")
+        const cut = t.lastIndexOf("/")
+        if (t === "~" || t === "" ) return
+        query = cut <= 0 ? "/" : t.slice(0, cut + 1)
+    }
+    function pathResults() {
+        const info = pathInfo.info
+        if (pathInfo.query !== query && pathInfo.query === "") return []
+        const rows = []
+        const name = info.path ? baseName(info.path) : ""
+        if (info.kind === "dir") rows.push(
+            { title: "Open " + name, sub: "In the file manager  ·  " + info.shown, glyph: "\uf07c", tint: Theme.accent, verb: "Open",
+              act: () => win.pathDo("open", info.path) },
+            { title: "A terminal in " + name, sub: info.shown, glyph: "\uf120", tint: Theme.working, verb: "Go",
+              act: () => win.pathDo("here", info.path) },
+            { title: "Copy the path", sub: info.path, glyph: "\uf0c5", tint: Theme.done, mono: true, verb: "Copy",
+              act: () => win.pathDo("copy", info.path) })
+        else if (info.kind === "file") {
+            rows.push({ title: "Open " + name, sub: "With its usual app  ·  " + info.shown, glyph: "\uf15b", tint: Theme.accent, verb: "Open",
+                        act: () => win.pathDo("open", info.path) })
+            if (info.exec) rows.push({ title: "Run " + name, sub: "In a terminal that stays open", glyph: "\uf120", tint: Theme.needs, verb: "Run",
+                                       act: () => win.pathDo("run", info.path) })
+            rows.push(
+                { title: "Show it in its folder", sub: "The file manager, with it picked", glyph: "\uf07c", tint: Theme.working, verb: "Show",
+                  act: () => win.pathDo("reveal", info.path) },
+                { title: "Copy the path", sub: info.path, glyph: "\uf0c5", tint: Theme.done, mono: true, verb: "Copy",
+                  act: () => win.pathDo("copy", info.path) })
+        }
+        for (const e of info.entries ?? []) rows.push({
+            title: e.name + (e.dir ? "/" : ""), sub: e.dir ? "Folder  ·  Tab or Enter looks inside" : (e.exec ? "A program" : "File") + "  ·  Tab fills it in",
+            glyph: e.dir ? "\uf07b" : e.exec ? "\uf120" : "\uf15b", tint: e.dir ? Theme.accent : Theme.paper,
+            mono: true, entry: e, stay: e.dir, verb: e.dir ? "Inside" : "Open",
+            act: () => e.dir ? win.pathFill({ entry: e }) : win.pathDo("open", e.path)
+        })
+        if ((info.more ?? 0) > 0) rows.push({ title: info.more + " more", sub: "Type more of the name to see them", glyph: "…", tint: Theme.paper,
+                                              stay: true, act: () => {} })
+        return rows
+    }
+
     // ---------- clipboard history, from cliphist ----------
     onModeChanged: {
         if (mode === "clip") clipboard.load()
@@ -596,7 +693,13 @@ PanelWindow {
                     selectedTextColor: Theme.screen
                     Keys.onPressed: event => {
                         const k = event.key
+                        const path = win.mode === "path"
                         if (k === Qt.Key_Escape) win.close()
+                        else if (path && k === Qt.Key_Tab) win.pathFill(win.results[win.sel])
+                        else if (path && k === Qt.Key_Right && input.cursorPosition === input.length && win.results[win.sel]?.entry)
+                            win.pathFill(win.results[win.sel])
+                        else if (path && ((k === Qt.Key_Up && (event.modifiers & Qt.AltModifier))
+                                          || (k === Qt.Key_Backspace && (event.modifiers & Qt.ControlModifier)))) win.pathUp()
                         else if (k === Qt.Key_Down || k === Qt.Key_Tab) win.move(1)
                         else if (k === Qt.Key_Up || k === Qt.Key_Backtab) win.move(-1)
                         else if (k === Qt.Key_Return || k === Qt.Key_Enter) win.activate()
@@ -611,7 +714,7 @@ PanelWindow {
                     }
                     Text {
                         visible: input.text === ""
-                        text: "Search your apps"
+                        text: "Search your apps, or type ~/ for files"
                         font: input.font
                         color: Theme.screenText; opacity: 0.5
                     }
@@ -756,7 +859,7 @@ PanelWindow {
                         Keycap {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: row.current
-                            text: win.modes[win.mode].verb + "  ⏎"
+                            text: (row.modelData.verb ?? win.modes[win.mode].verb) + "  ⏎"
                             strong: true
                         }
                     }

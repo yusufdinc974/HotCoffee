@@ -312,6 +312,7 @@ start with a prefix:
 | `s ` | capture |
 | `v ` | clipboard history |
 | `w chess.com` | makes a site an app |
+| `~/Videos/a.mp4` | opens a file or folder; suggests as you type |
 
 </td>
 </tr>
@@ -713,6 +714,7 @@ tweaks go in `~/.config/hypr/user.lua`.
 | e heart | Emoji; Enter copies it |
 | s  | Capture: shots, drawing, text, colour, recording |
 | w chess.com | Make a site an app: its own window, then in the launcher |
+| ~/Videos/a.mp4 | A file or folder: open, show, run, copy; Tab fills in, Alt+Up goes up |
 
 **Any window (inside the window)**
 

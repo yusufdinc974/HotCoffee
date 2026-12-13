@@ -2010,6 +2010,46 @@ def cmd_pick(args):
     picker.save(PICKS, data)
 
 
+def cmd_path(args):
+    """path complete <text> | open | reveal | folder | run | here | copy <path>: files typed into the launcher"""
+    from hub import paths
+    text = " ".join(args.text)
+    if args.action == "complete":
+        print(json.dumps(paths.complete(text), ensure_ascii=False))
+        return
+    path = paths.read(text)
+    if not path:
+        sys.exit(f"Not a path: {text!r} (start it with /, ~/ or file://)")
+    path = path.rstrip("/") or "/"
+    what, runnable = paths.kind(path)
+    apps = load_settings().get("apps", {})
+    if args.action == "copy":
+        give(path)
+        return
+    if what == "missing":
+        sys.exit(f"Not found: {path}")
+    if args.action == "open":
+        command = paths.folder_call(path, apps.get("files")) if what == "dir" else ["xdg-open", path]
+    elif args.action == "folder":
+        command = paths.folder_call(path if what == "dir" else str(Path(path).parent), apps.get("files"))
+    elif args.action == "reveal":
+        call = subprocess.run(paths.reveal_call(path), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        if call.returncode == 0:
+            return
+        command = paths.folder_call(str(Path(path).parent), apps.get("files"))
+    elif args.action == "run":
+        if what != "file" or not runnable:
+            sys.exit(f"Not a program: {path}")
+        command = paths.run_call(path, apps.get("terminal"))
+    else:  # here: a terminal in that folder
+        folder = path if what == "dir" else str(Path(path).parent)
+        command = [apps.get("terminal") or "kitty", "--directory", folder]
+    if os.environ.get("HOTCOFFEE_DRY_RUN") == "1":
+        print(json.dumps(command))
+        return
+    spawn(command)
+
+
 # ---------- agents ----------
 
 def agent_store():
@@ -3217,6 +3257,11 @@ def main():
     pk.add_argument("--hex", help="use colour: the colour to keep in the palette")
     pk.add_argument("--pin", action="store_true", help="keep: pin it, so it stays")
     pk.set_defaults(func=cmd_pick)
+
+    pth = sub.add_parser("path", help="files typed into the launcher: complete, open, folder, reveal, run, here, copy <path>")
+    pth.add_argument("action", choices=["complete", "open", "folder", "reveal", "run", "here", "copy"])
+    pth.add_argument("text", nargs="*", help="/abs/path, ~/path, $HOME/path or file:// link; quotes and \\ before spaces are fine")
+    pth.set_defaults(func=cmd_path)
 
     wall = sub.add_parser("wallpaper", help="download or change the wallpaper")
     wall.add_argument("action", choices=["pick", "fetch", "list", "json", "current", "next", "prev", "shuffle", "set", "pattern"])

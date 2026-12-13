@@ -41,7 +41,8 @@ INSIDE = [  # keys in HotCoffee's own windows
     ("Launcher", [("> htop", "Run a command"), ("= 2*21", "Work it out"), ("t name", "Switch theme"),
                   ("a ", "Jump to a running agent"), ("c ", "Start an agent"), ("v ", "Clipboard history; Shift+Del forgets one"),
                   ("e heart", "Emoji; Enter copies it"), ("s ", "Capture: shots, drawing, text, colour, recording"),
-                  ("w chess.com", "Make a site an app: its own window, then in the launcher")]),
+                  ("w chess.com", "Make a site an app: its own window, then in the launcher"),
+                  ("~/Videos/a.mp4", "A file or folder: open, show, run, copy; Tab fills in, Alt+Up goes up")]),
     ("Any window", [("Esc", "Close it"), ("Space", "Play / pause (Media)"), ("Ctrl + Enter", "Save (Quick note)")]),
 ]
 
