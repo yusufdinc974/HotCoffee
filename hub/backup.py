@@ -26,6 +26,7 @@ def places(config_dir, state_dir, data_dir):
     return {
         "config/settings.json": config_dir / "settings.json",
         "config/khal.conf": config_dir / "khal.conf",
+        "config/snapshots.json": config_dir / "snapshots.json",
         "state/game.json": state_dir / "game.json",
         "state/launcher.json": state_dir / "launcher.json",
         "state/history.jsonl": state_dir / "history.jsonl",

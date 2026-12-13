@@ -79,6 +79,10 @@ hl.bind(mod .. " + SHIFT + C", run(cli .. " show school"),   { desc = "School" }
 hl.bind(mod .. " + R",         run(cli .. " show read"),     { desc = "Read" })
 hl.bind(mod .. " + SHIFT + N", run(cli .. " show note"),     { desc = "Quick note" })
 hl.bind(mod .. " + H",         run(cli .. " focus show"),    { desc = "Focus timer: rounds of work and breaks" })
+hl.bind(mod .. " + Y",         run(cli .. " snap show"),     { desc = "Snapshots: save and bring back window layouts" })
+for i = 1, 4 do   -- a snapshot on a key (Super + Y, then 1-4 on one)
+    hl.bind(mod .. " + CTRL + " .. i, run(cli .. " snap restore --slot " .. i))
+end
 hl.bind(mod .. " + K",         run(cli .. " keys toggle"),    { desc = "This key sheet" })
 hl.bind(mod .. " + slash",     run(cli .. " keys toggle"))   -- the same on US keyboards (on Turkish Q, / needs Shift)
 hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config(),     { desc = "Reload config" })

@@ -423,6 +423,8 @@ prints it in a terminal.
 | Super + R | Read |
 | Super + Shift + N | Quick note |
 | Super + H | Focus timer: rounds of work and breaks |
+| Super + Y | Snapshots: save and bring back window layouts |
+| Super + Ctrl + 1…4 | Bring back the snapshot on that key |
 | Super + K | This key sheet |
 | Super + Shift + R | Reload config |
 

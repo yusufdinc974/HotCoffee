@@ -7,7 +7,7 @@ Page {
     name: "windows"; icon: ""
     title: "Windows"
     blurb: "Space, borders and motion of your windows. The desktop reloads a moment after you let go."
-    keys: ["look.scale", "look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.opacity", "look.opacity_inactive",
+    keys: ["snapshots.reuse", "look.scale", "look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.opacity", "look.opacity_inactive",
            "look.shadow", "look.blur", "look.animations", "look.terminal_opacity", "look.blur_strength", "look.backdrop_dim", "look.terminal_padding",
            "look.terminal_font_size", "look.focus_follows_mouse"]
 
@@ -175,6 +175,15 @@ Page {
                 value: Prefs.get("mode", "normal")
                 onPicked: v => Prefs.set("mode", v)
             }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Snapshots use the windows already open"
+            hint: "Bringing back a snapshot (Super + Y) moves matching windows into place. Off: it always opens new ones."
+            line: false
+            Toggle { on: Prefs.get("snapshots.reuse", true); onToggled: v => Prefs.set("snapshots.reuse", v) }
         }
     }
 }

@@ -912,6 +912,12 @@ def cmd_session_start(args):
         helpers.start_all(load_settings(), STATE_DIR, RICE_ID)
         helpers.set_hold(STATE_DIR, "")   # a hold left over from a lock the last session never opened
         spawn([sys.executable, str(Path(__file__).resolve()), "backup", "auto"])   # once a day, quietly
+        from hub import snapshots
+        first = next((s for s in snapshots.load(CONFIG_DIR) if s.get("login")), None)
+        if first and not os.environ.get("HOTCOFFEE_DRY_RUN"):   # the snapshot marked "at login"
+            subprocess.Popen(["sh", "-c", 'sleep 4; exec "$0" "$@"', sys.executable, str(Path(__file__).resolve()),
+                              "snap", "restore", first["name"]],
+                             start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         limit = (load_settings().get("battery") or {}).get("limit", 100)
         if limit and limit < 100:        # some laptops forget the charge limit at boot
             from hub import battery
@@ -2573,7 +2579,7 @@ def cmd_projects(args):
 
 # ---------- places to work: layouts, Godot, reading, notes, and their windows ----------
 
-WINDOWS = ("projects", "school", "read", "note", "network", "updates", "capture", "clip", "focus")
+WINDOWS = ("projects", "school", "read", "note", "network", "updates", "capture", "clip", "focus", "snap")
 
 
 def ipc(target, action):
@@ -2602,6 +2608,81 @@ def cmd_layout(args):
     if not spaces.dry() and not in_hyprland():
         sys.exit("Layouts need Hyprland.")
     spaces.open_layout(args.kind, folder, load_settings(), terminal_command, spawn)
+
+
+def cmd_snap(args):
+    """Workspace snapshots: list | save NAME [--slot N] | restore NAME (or --slot N) | delete | rename | slot | login | show."""
+    from hub import snapshots as snap
+    snaps = snap.load(CONFIG_DIR)
+    act, words = args.action, args.words
+    name = " ".join(words).strip()
+    if act in ("show", "open", "close"):
+        ipc("snap", "toggle" if act == "show" else act)
+        return
+    if act == "list":
+        if args.json:
+            print(json.dumps([dict(s, summary=snap.summary(s)) for s in snaps], ensure_ascii=False))
+        else:
+            for s in snaps:
+                key = f"[{s['slot']}] " if s.get("slot") else "    "
+                print(f"{key}{s['name']}: {snap.summary(s)}")
+        return
+    if act == "save":
+        if not name:
+            sys.exit("Give it a name, e.g. hotcoffee snap save school")
+        clients = json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True).stdout or "[]")
+        try:
+            ws = json.loads(subprocess.run(["hyprctl", "activeworkspace", "-j"], capture_output=True, text=True).stdout)["id"]
+        except (ValueError, KeyError):
+            ws = 1
+        taken = snap.take(name, clients, ws)
+        snap.save_all(CONFIG_DIR, snap.put(snaps, taken, args.slot))
+        print(f"Saved {name}: {snap.summary(taken)}")
+        return
+    if act == "restore":
+        target = snap.find(snaps, name, args.slot)
+        if not target:
+            sys.exit(f"No snapshot {'in slot ' + str(args.slot) if args.slot else repr(name)}.")
+        clients = json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True).stdout or "[]")
+        for c in clients:
+            if snap.is_terminal(c.get("class")):
+                c["_cwd"] = snap.terminal_folder(c.get("pid", 0))
+        reuse = load_settings().get("snapshots", {}).get("reuse", True)
+        steps = snap.plan(target, clients, terminal_command, reuse=reuse)
+        lines = [line for step in steps for line in snap.dispatches(step)]
+        lines.append(f"hl.dsp.focus({{ workspace = {int(target.get('focus') or 1)} }})")
+        if os.environ.get("HOTCOFFEE_DRY_RUN"):
+            print("\n".join(lines))
+            return
+        for line in lines:
+            subprocess.run(["hyprctl", "dispatch", line], capture_output=True)
+            if line.startswith("hl.dsp.exec_cmd"):
+                time.sleep(0.15)           # one at a time, so tiled windows open in the saved order
+        moved = sum(1 for s in steps if s[0] == "move")
+        notify(f"{target['name']} is back", f"{moved} moved, {len(steps) - moved} started.", app="Snapshots")
+        return
+    target = snap.find(snaps, words[0] if act in ("rename", "slot", "login") and words else name)
+    if not target:
+        sys.exit("No snapshot by that name.")
+    if act == "delete":
+        snaps = [s for s in snaps if s is not target]
+    elif act == "rename":
+        new = " ".join(words[1:]).strip()
+        if not new or snap.find(snaps, new):
+            sys.exit("Give a new name that is not taken.")
+        target["name"] = new
+    elif act == "slot":
+        n = int(words[1]) if len(words) > 1 and words[1].isdigit() else 0
+        if n:
+            snaps = snap.put(snaps, target, n)
+        else:
+            target.pop("slot", None)
+    elif act == "login":
+        on = len(words) < 2 or words[1] in ("on", "true", "yes")
+        for s in snaps:
+            s["login"] = False
+        target["login"] = on
+    snap.save_all(CONFIG_DIR, snaps)
 
 
 def cmd_godot(args):
@@ -3041,6 +3122,13 @@ def main():
     show.add_argument("window", choices=WINDOWS)
     show.add_argument("action", nargs="?", choices=["toggle", "open", "close"], default="toggle")
     show.set_defaults(func=cmd_show)
+    sn = sub.add_parser("snap", help="workspace snapshots: list, save NAME, restore NAME, delete, rename, slot NAME N, login NAME on|off, show")
+    sn.add_argument("action", choices=["list", "save", "restore", "delete", "rename", "slot", "login", "show", "open", "close"],
+                    nargs="?", default="list")
+    sn.add_argument("words", nargs="*", help="the snapshot's name (rename: old new; slot: name 1-4)")
+    sn.add_argument("--slot", type=int, choices=range(1, 5), help="with save: the key (Super + Ctrl + N); with restore: by key")
+    sn.add_argument("--json", action="store_true")
+    sn.set_defaults(func=cmd_snap)
     lay = sub.add_parser("layout", help="open a project as a layout on an empty workspace: code, web or godot")
     lay.add_argument("kind", choices=["code", "web", "godot"])
     lay.add_argument("folder", nargs="?", help="the project folder (default: here)")
