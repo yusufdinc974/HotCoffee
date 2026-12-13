@@ -1686,6 +1686,8 @@ def cmd_shot(args):
             sys.exit("hyprpicker is missing: sudo pacman -S hyprpicker")
         hexcode = subprocess.run(["hyprpicker", "-a", "-f", "hex"], capture_output=True, text=True).stdout.strip()
         if hexcode:
+            from hub import picker
+            picker.save(PICKS, picker.keep_colour(picker.load(PICKS), hexcode))   # the launcher's palette (#)
             notify("Colour copied", hexcode, app="Colour picker")
             print(hexcode)
         return
@@ -1899,6 +1901,72 @@ def cmd_emoji(args):
         STATE_DIR.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(capture.emoji_list(), ensure_ascii=False))
     print(cache.read_text())
+
+
+PICKS = STATE_DIR / "picks.json"
+
+
+def give(text, settings=None):
+    """Copy what was picked, and type it into the window too when picker.paste says so."""
+    settings = settings or load_settings()
+    if os.environ.get("HOTCOFFEE_DRY_RUN") == "1":
+        print(f"dry run, would copy {text}")
+        return
+    # no pipes: wl-copy stays behind to serve the clipboard, and would hold them open
+    subprocess.run(["wl-copy", "--", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if settings.get("picker", {}).get("paste", "copy") == "type":
+        if shutil.which("wtype"):     # after the launcher has gone and the window has its keys back
+            spawn(["sh", "-c", 'sleep 0.3; exec wtype -- "$0"', text])
+        else:
+            notify("Copied, not typed", "Typing it in needs wtype: sudo pacman -S wtype", app="Picker")
+
+
+def cmd_pick(args):
+    """pick symbols | recent | use <emoji|symbol|colour> <text> [--hex] | colour | keep <hex> [--pin] | unpin <hex> | forget <kind> <value>"""
+    from hub import picker
+    act, rest = args.action, args.rest
+    if act == "symbols":
+        print(json.dumps(picker.symbol_list(), ensure_ascii=False))
+        return
+    if act != "recent":       # quick presses in the launcher start these one after another
+        import fcntl
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        lock = open(STATE_DIR / "picks.lock", "w")
+        fcntl.flock(lock, fcntl.LOCK_EX)
+    data = picker.load(PICKS)
+    if act == "recent":
+        print(json.dumps({k: data.get(k, []) for k in ("emoji", "symbol", "colours")}, ensure_ascii=False))
+        return
+    if act == "use":
+        if len(rest) < 2 or rest[0] not in ("emoji", "symbol", "colour"):
+            sys.exit(f"Usage: {RICE_ID} pick use emoji|symbol|colour <text> [--hex #rrggbb]")
+        kind, text = rest[0], rest[1]
+        give(text)
+        if kind == "colour":
+            data = picker.keep_colour(data, args.hex or text)
+        else:
+            data = picker.used(data, kind, text)
+    elif act == "colour":
+        if not shutil.which("hyprpicker"):
+            sys.exit("hyprpicker is missing: sudo pacman -S hyprpicker")
+        time.sleep(0.3)                                   # the launcher fades out of the picture first
+        hexcode = picker.norm_hex(subprocess.run(["hyprpicker", "-f", "hex"], capture_output=True, text=True).stdout.strip())
+        if not hexcode:
+            return
+        give(hexcode)
+        data = picker.keep_colour(data, hexcode)
+        notify("Colour copied", hexcode + "  (kept in the launcher's palette: #)", app="Colour picker")
+        print(hexcode)
+    elif act in ("keep", "unpin"):
+        if not rest or not picker.norm_hex(rest[0]):
+            sys.exit(f"Usage: {RICE_ID} pick {act} #rrggbb")
+        data = picker.keep_colour(data, rest[0], pin=args.pin) if act == "keep" else picker.unpin(data, rest[0])
+    elif act == "forget":
+        kind = {"colour": "colours", "color": "colours"}.get(rest[0] if rest else "", rest[0] if rest else "")
+        if len(rest) < 2 or kind not in ("emoji", "symbol", "colours"):
+            sys.exit(f"Usage: {RICE_ID} pick forget emoji|symbol|colour <value>")
+        data = picker.forget(data, kind, rest[1])
+    picker.save(PICKS, data)
 
 
 # ---------- agents ----------
@@ -3097,6 +3165,12 @@ def main():
     foc.add_argument("--json", action="store_true")
     foc.set_defaults(func=cmd_focus)
     sub.add_parser("emoji", help="every emoji with its name, as JSON (for the launcher)").set_defaults(func=cmd_emoji)
+    pk = sub.add_parser("pick", help="the launcher's emoji, symbol and colour pickers: symbols, recent, use, colour, keep, unpin, forget")
+    pk.add_argument("action", choices=["symbols", "recent", "use", "colour", "keep", "unpin", "forget"])
+    pk.add_argument("rest", nargs="*")
+    pk.add_argument("--hex", help="use colour: the colour to keep in the palette")
+    pk.add_argument("--pin", action="store_true", help="keep: pin it, so it stays")
+    pk.set_defaults(func=cmd_pick)
 
     wall = sub.add_parser("wallpaper", help="download or change the wallpaper")
     wall.add_argument("action", choices=["pick", "fetch", "list", "json", "current", "next", "prev", "shuffle", "set", "pattern"])
@@ -3113,7 +3187,7 @@ def main():
     island.set_defaults(func=cmd_island)
 
     launcher = sub.add_parser("launcher", help="open or close the app launcher")
-    launcher.add_argument("action", choices=["toggle", "open", "close", "clip", "emoji", "capture"])
+    launcher.add_argument("action", choices=["toggle", "open", "close", "clip", "emoji", "symbols", "colours", "capture"])
     launcher.set_defaults(func=cmd_launcher)
     helpers = sub.add_parser("helpers", help="polkit, idle, clipboard and USB helpers: start them, or see which run")
     helpers.add_argument("action", choices=["status", "start", "config"], nargs="?", default="status")

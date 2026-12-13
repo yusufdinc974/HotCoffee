@@ -7,13 +7,13 @@ import qs.settings.controls
 
 // Screenshots, recordings and the clipboard history: where things are
 // saved, what happens after a shot, recording sound and quality, and how
-// much the clipboard remembers.
+// much the clipboard remembers. Also the launcher's emoji, symbol and colour pickers.
 Page {
     id: page
     name: "capture"; icon: String.fromCodePoint(0xf030)
     title: "Capture"
-    blurb: "Screenshots, recordings and the clipboard history."
-    keys: ["capture", "clipboard"]
+    blurb: "Screenshots, recordings, the clipboard history and the pickers."
+    keys: ["capture", "clipboard", "picker"]
 
     readonly property string after: Prefs.get("capture.after", "notice")
     readonly property bool copyShots: Prefs.get("capture.copy", true)
@@ -25,6 +25,8 @@ Page {
     readonly property bool history: Prefs.get("clipboard.history", true)
     readonly property bool images: Prefs.get("clipboard.images", true)
     readonly property int keep: Prefs.get("clipboard.keep", 500)
+    readonly property string paste: Prefs.get("picker.paste", "copy")
+    readonly property string colourFormat: Prefs.get("picker.colour_format", "hex")
 
     // The clipboard watchers follow the file: tell them once it is written
     Timer { id: apply; interval: 1500; onTriggered: Quickshell.execDetached([Settings.riceId, "clip", "config"]) }
@@ -120,6 +122,26 @@ Page {
                     page.wipeAsked = false
                     Quickshell.execDetached([Settings.riceId, "clip", "wipe"])
                 }
+            }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Emoji and symbols"
+            hint: "Super + . for emoji, Super + Shift + . for symbols. Typing them in needs wtype (sudo pacman -S wtype)."
+            Segmented {
+                model: [{ value: "copy", label: "Copy" }, { value: "type", label: "Copy and type in" }]
+                value: page.paste; onPicked: v => Prefs.set("picker.paste", v)
+            }
+        }
+        SettingRow {
+            title: "Colours copy as"
+            hint: "Your palette and the theme's colours (Super + Ctrl + .). Typing a colour shows all three."
+            line: false
+            Segmented {
+                model: [{ value: "hex", label: "#ff8800" }, { value: "rgb", label: "rgb()" }, { value: "hsl", label: "hsl()" }]
+                value: page.colourFormat; onPicked: v => Prefs.set("picker.colour_format", v)
             }
         }
     }

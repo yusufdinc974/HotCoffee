@@ -102,6 +102,8 @@ hl.bind("ALT + Print",   run(cli .. " shot text"),  { desc = "Copy the text in a
 hl.bind(mod .. " + X",         run(cli .. " show capture"),     { desc = "Capture: screenshot, draw, copy text, record, colour" })
 hl.bind(mod .. " + SHIFT + X", run(cli .. " record toggle"),    { desc = "Record the screen / stop recording" })
 hl.bind(mod .. " + period",    run(cli .. " launcher emoji"),   { desc = "Emoji" })
+hl.bind(mod .. " + SHIFT + period", run(cli .. " launcher symbols"), { desc = "Symbols: arrows, maths, money, kaomoji" })
+hl.bind(mod .. " + CTRL + period",  run(cli .. " launcher colours"), { desc = "Colours: pick one, your palette, hex to rgb" })
 
 -- Session
 hl.bind(mod .. " + SHIFT + E", run(cli .. " power toggle"), { desc = "Power menu" })

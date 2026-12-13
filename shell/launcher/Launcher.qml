@@ -10,6 +10,7 @@ import qs.agents
 // The launcher (Super + Space): a search field at the top of the screen.
 // Plain text finds apps; a prefix switches to another job:
 //   > command   = sum   t theme   a agent   c start an agent
+//   e emoji   u symbols   # colours
 PanelWindow {
     id: win
     anchors { top: true; bottom: true; left: true; right: true }
@@ -33,10 +34,12 @@ PanelWindow {
                                  : query.startsWith("c ") ? "start"
                                  : query.startsWith("v ") ? "clip"
                                  : query.startsWith("e ") ? "emoji"
+                                 : query.startsWith("u ") ? "symbol"
+                                 : query.startsWith("#") ? "colour"
                                  : query.startsWith("s ") ? "shot"
                                  : query.startsWith("w ") ? "web" : "apps"
     // What was typed after the prefix
-    readonly property string arg: (mode === "apps" ? query : query.slice(mode === "run" || mode === "calc" ? 1 : 2)).trim()
+    readonly property string arg: (mode === "apps" ? query : query.slice(mode === "run" || mode === "calc" || mode === "colour" ? 1 : 2)).trim()
 
     readonly property var modes: ({
         apps:  { glyph: "", verb: "Open",   none: "Nothing by that name", hint: "Try fewer letters, or > to run a command" },
@@ -46,7 +49,9 @@ PanelWindow {
         agent: { glyph: "", verb: "Jump",   none: "No agents here",       hint: "Start one in a terminal and it shows up" },
         clip:  { glyph: "\uf0ea", verb: "Copy",   none: clipboard.missing ? "Clipboard history is not installed" : "Nothing copied yet",
                  hint: clipboard.missing ? "sudo pacman -S cliphist, then log in again" : "Copy something and it shows up here.  Shift+Del forgets one" },
-        emoji: { glyph: "\uf118", verb: "Copy",   none: "No emoji by that name", hint: "Try a word like heart, cat or party" },
+        emoji: { glyph: "\uf118", verb: win.pasteVerb, none: "No emoji by that name", hint: "Try a word like heart, cat or party" },
+        symbol: { glyph: "\uf1dd", verb: win.pasteVerb, none: "No symbol by that name", hint: "Try arrow, degree, euro, check, box or shrug" },
+        colour: { glyph: "\uf1fb", verb: "Copy", none: "Not a colour I can read", hint: "Like #ff8800, f80, rgb(255 136 0) or hsl(32 100% 50%)" },
         shot:  { glyph: "\uf030", verb: "Go",     none: "Nothing by that name", hint: "Screenshots, drawing, copy text, colours, recording" },
         start: { glyph: "\uf135", verb: "Go",     none: "Nothing to start",     hint: "It needs claude or codex installed, and a project folder" },
         web:   { glyph: "\uf0ac", verb: "Make",   none: "Any site can be an app", hint: "Type its address, like chess.com, or a name then the address" }
@@ -59,6 +64,8 @@ PanelWindow {
         { key: "c", label: "new agent", mode: "start", prefix: "c " },
         { key: "v", label: "clipboard",     mode: "clip",  prefix: "v " },
         { key: "e", label: "emoji",         mode: "emoji", prefix: "e " },
+        { key: "u", label: "symbols",       mode: "symbol", prefix: "u " },
+        { key: "#", label: "colours",       mode: "colour", prefix: "#" },
         { key: "s", label: "capture",       mode: "shot",  prefix: "s " },
         { key: "w", label: "web app",       mode: "web",   prefix: "w " }
     ]
@@ -91,6 +98,8 @@ PanelWindow {
         function close(): void  { win.close() }
         function clip(): void   { win.open(); win.query = "v " }   // straight to the clipboard history
         function emoji(): void  { win.open(); win.query = "e " }
+        function symbols(): void { win.open(); win.query = "u " }
+        function colours(): void { win.open(); win.query = "#" }
         function capture(): void { win.open(); win.query = "s " }
         // For scripts and tests: type, move and press Enter without a keyboard
         function setQuery(text: string): void { win.query = text }
@@ -133,7 +142,9 @@ PanelWindow {
         if (mode === "agent") return agentResults()
         if (mode === "start") return Agents.launchRows(arg)
         if (mode === "clip")  return clipResults()
-        if (mode === "emoji") return emojiResults()
+        if (mode === "emoji") return pickResults(emojis, "emoji", recent.emoji ?? [])
+        if (mode === "symbol") return pickResults(symbols, "symbol", recent.symbol ?? [])
+        if (mode === "colour") return colourResults()
         if (mode === "shot")  return shotResults()
         if (mode === "web")   return webResults(arg)
         return appResults()
@@ -272,17 +283,120 @@ PanelWindow {
         command: [Theme.riceId, "emoji"]
         stdout: StdioCollector { onStreamFinished: { try { win.emojis = JSON.parse(text) } catch (e) { } } }
     }
-    function emojiResults() {
+    // ---------- symbols, and what you picked last (`hotcoffee pick`) ----------
+    property var symbols: []
+    Process {
+        id: symbolList
+        command: [Theme.riceId, "pick", "symbols"]
+        stdout: StdioCollector { onStreamFinished: { try { win.symbols = JSON.parse(text) } catch (e) { } } }
+    }
+    property var recent: ({})
+    Process {
+        id: recentList
+        command: [Theme.riceId, "pick", "recent"]
+        stdout: StdioCollector { onStreamFinished: { try { win.recent = JSON.parse(text) } catch (e) { } } }
+    }
+    readonly property var picker: Settings.all.picker ?? ({})
+    readonly property bool typesIn: picker.paste === "type"
+    readonly property string pasteVerb: typesIn ? "Type" : "Copy"
+    // the change shows at once; the file follows
+    function pick(words, after) {
+        Quickshell.execDetached([Theme.riceId, "pick"].concat(words))
+        if (after) recent = after(Object.assign({}, recent))
+    }
+    function front(list, value) { return [value].concat((list ?? []).filter(v => v !== value)) }
+
+    // emoji and symbols: the ones you used last first (with nothing typed), then all that match
+    function pickResults(all, kind, last) {
         const words = arg.toLowerCase().split(/\s+/).filter(w => w !== "")
         const rows = []
-        for (const e of emojis) {
-            if (words.every(w => e.n.includes(w))) rows.push(e)
-            if (rows.length >= 48) break
+        const named = {}
+        if (words.length === 0) {
+            for (const e of all) named[e.c] = e
+            for (const c of last) if (named[c]) rows.push(Object.assign({ last: true }, named[c]))
         }
+        for (const e of all) {
+            if (rows.length >= 60) break
+            if (words.every(w => e.n.includes(w)) && !(words.length === 0 && last.includes(e.c))) rows.push(e)
+        }
+        const how = typesIn ? "Enter types it in" : "Enter copies it"
         return rows.map(e => ({
-            title: e.n.charAt(0).toUpperCase() + e.n.slice(1), sub: "Enter copies it", glyph: e.c, tint: Theme.paper, big: true,
-            act: () => Quickshell.execDetached(["wl-copy", e.c])
+            title: e.c.length > 2 ? e.c : e.n.charAt(0).toUpperCase() + e.n.slice(1),
+            sub: (e.c.length > 2 ? e.n : how) + (e.last ? "  ·  used lately, Shift+Del forgets" : ""),
+            glyph: e.c.length > 2 ? "☺" : e.c, tint: Theme.paper, big: e.c.length > 2, plainGlyph: true,
+            note: e.last ? "recent" : "",
+            act: () => win.pick(["use", kind, e.c], r => { r[kind] = win.front(r[kind], e.c); return r }),
+            forget: e.last ? () => win.pick(["forget", kind, e.c], r => { r[kind] = (r[kind] ?? []).filter(v => v !== e.c); return r }) : null
         }))
+    }
+
+    // ---------- colours: read one, convert it, keep a palette ----------
+    function readColour(text) {
+        const t = text.trim().toLowerCase()
+        let m = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(t)
+        if (m) {
+            let h = m[1]
+            if (h.length === 3) h = h.split("").map(c => c + c).join("")
+            return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) }
+        }
+        m = /^(?:rgba?\()?\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})(?:[\s,/]+[\d.]+%?)?\s*\)?$/.exec(t)
+        if (m) {
+            const v = [m[1], m[2], m[3]].map(Number)
+            return v.every(n => n <= 255) ? { r: v[0], g: v[1], b: v[2] } : null
+        }
+        m = /^hsla?\(\s*(\d{1,3}(?:\.\d+)?)(?:deg)?[\s,]+(\d{1,3}(?:\.\d+)?)%?[\s,]+(\d{1,3}(?:\.\d+)?)%?(?:[\s,/]+[\d.]+%?)?\s*\)$/.exec(t)
+        if (m) {
+            const c = Qt.hsla((Number(m[1]) % 360) / 360, Math.min(100, m[2]) / 100, Math.min(100, m[3]) / 100, 1)
+            return { r: Math.round(c.r * 255), g: Math.round(c.g * 255), b: Math.round(c.b * 255) }
+        }
+        return null
+    }
+    function hexOf(c) { return "#" + [c.r, c.g, c.b].map(n => n.toString(16).padStart(2, "0")).join("") }
+    function formats(c) {
+        const q = Qt.rgba(c.r / 255, c.g / 255, c.b / 255, 1)
+        const h = Math.max(0, Math.round(q.hslHue * 360)), s = Math.round(q.hslSaturation * 100), l = Math.round(q.hslLightness * 100)
+        return { hex: hexOf(c), rgb: "rgb(" + c.r + ", " + c.g + ", " + c.b + ")", hsl: "hsl(" + h + ", " + s + "%, " + l + "%)" }
+    }
+    readonly property string colourFormat: ["hex", "rgb", "hsl"].includes(picker.colour_format) ? picker.colour_format : "hex"
+    function colourResults() {
+        const c = readColour(arg)
+        if (arg !== "" && !c) return []
+        if (c) {
+            const f = formats(c)
+            const rows = ["hex", "rgb", "hsl"].map(k => ({
+                title: f[k], sub: "Copy as " + k, mono: true, swatch: [f.hex],
+                act: () => win.pick(["use", "colour", f[k], "--hex", f.hex], r => win.keep(r, f.hex, false))
+            }))
+            rows.push({ title: "Keep " + f.hex + " in the palette", sub: "Pinned: it stays at the top", glyph: "\uf08d", tint: Theme.accent,
+                        stay: true, act: () => { win.pick(["keep", f.hex, "--pin"], r => win.keep(r, f.hex, true)); win.query = "#" } })
+            return rows
+        }
+        const rows = [{ title: "Pick a colour from the screen", sub: "Click anywhere; it is copied and kept here", glyph: "\uf1fb", tint: Theme.done,
+                        act: () => Quickshell.execDetached([Theme.riceId, "pick", "colour"]) }]
+        for (const p of recent.colours ?? []) {
+            const f = formats(readColour(p.hex))
+            rows.push({
+                title: f[win.colourFormat], sub: (win.colourFormat === "hex" ? f.rgb : f.hex) + (p.pinned ? "  ·  pinned, Ctrl+P unpins" : "  ·  Ctrl+P pins, Shift+Del forgets"),
+                mono: true, swatch: [p.hex], note: p.pinned ? "pinned" : "",
+                act: () => win.pick(["use", "colour", f[win.colourFormat], "--hex", p.hex], r => win.keep(r, p.hex, false)),
+                pin: () => win.pick(p.pinned ? ["unpin", p.hex] : ["keep", p.hex, "--pin"], r => {
+                    r.colours = (r.colours ?? []).map(x => x.hex === p.hex ? { hex: x.hex, pinned: !p.pinned } : x); return r }),
+                forget: () => win.pick(["forget", "colour", p.hex], r => { r.colours = (r.colours ?? []).filter(x => x.hex !== p.hex); return r })
+            })
+        }
+        const theme = [["Accent", Theme.accent], ["Working", Theme.working], ["Needs you", Theme.needs], ["Done", Theme.done],
+                       ["Background", Theme.bg], ["Paper", Theme.paper], ["Ink", Theme.ink], ["Text", Theme.text], ["Muted", Theme.muted]]
+        for (const [name, col] of theme) {
+            const f = formats({ r: Math.round(col.r * 255), g: Math.round(col.g * 255), b: Math.round(col.b * 255) })
+            rows.push({ title: f[win.colourFormat], sub: "Theme: " + name, mono: true, swatch: [f.hex], note: "theme",
+                        act: () => win.pick(["use", "colour", f[win.colourFormat], "--hex", f.hex], r => win.keep(r, f.hex, false)) })
+        }
+        return rows
+    }
+    function keep(r, hex, pin) {
+        const old = (r.colours ?? []).find(x => x.hex === hex)
+        r.colours = [{ hex: hex, pinned: pin || !!(old && old.pinned) }].concat((r.colours ?? []).filter(x => x.hex !== hex))
+        return r
     }
 
     // ---------- capture: the screenshot, text, colour and recording tools ----------
@@ -310,6 +424,8 @@ PanelWindow {
     onModeChanged: {
         if (mode === "clip") clipboard.load()
         if (mode === "emoji" && emojis.length === 0) emojiList.running = true
+        if (mode === "symbol" && symbols.length === 0) symbolList.running = true
+        if (mode === "emoji" || mode === "symbol" || mode === "colour") recentList.running = true
     }
     QtObject {
         id: clipboard
@@ -486,6 +602,10 @@ PanelWindow {
                         else if (k === Qt.Key_Return || k === Qt.Key_Enter) win.activate()
                         else if (k === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier) && win.mode === "clip" && win.results[win.sel])
                             clipboard.forget(win.results[win.sel].row)
+                        else if (k === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier) && win.results[win.sel]?.forget)
+                            win.results[win.sel].forget()
+                        else if (k === Qt.Key_P && (event.modifiers & Qt.ControlModifier) && win.results[win.sel]?.pin)
+                            win.results[win.sel].pin()
                         else return
                         event.accepted = true
                     }
@@ -585,9 +705,10 @@ PanelWindow {
                             anchors.centerIn: parent
                             visible: !tile.plain && !row.modelData.swatch
                             text: row.modelData.glyph ?? row.modelData.title.charAt(0).toUpperCase()
-                            font.family: row.modelData.glyph && row.modelData.glyph !== "=" ? Theme.iconFont : Theme.uiFont
-                            font.pixelSize: 18; font.weight: Font.Bold
-                            color: Theme.bg
+                            font.family: row.modelData.plainGlyph ? Theme.uiFont : row.modelData.glyph && row.modelData.glyph !== "=" ? Theme.iconFont : Theme.uiFont
+                            font.pixelSize: row.modelData.plainGlyph ? 22 : 18
+                            font.weight: row.modelData.plainGlyph ? Font.Normal : Font.Bold
+                            color: row.modelData.plainGlyph ? Theme.text : Theme.bg
                         }
                         // A theme: its three signal colours on its own background
                         Row {

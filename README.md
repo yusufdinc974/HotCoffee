@@ -451,6 +451,8 @@ prints it in a terminal.
 | Super + X | Capture: screenshot, draw, copy text, record, colour |
 | Super + Shift + X | Record the screen / stop recording |
 | Super + . | Emoji |
+| Super + Shift + . | Symbols: arrows, maths, money, kaomoji |
+| Super + Ctrl + . | Colours: pick one, your palette, hex to rgb |
 
 **Session**
 
