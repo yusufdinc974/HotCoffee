@@ -16,6 +16,7 @@ import sqlite3
 import subprocess
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -158,10 +159,47 @@ def ao3_work(url):
     return m.group(1) if m else (url.strip() if (url or "").strip().isdigit() else None)
 
 
-def fetch(url, timeout=30):
+def fetch(url, timeout=60):
+    """A page from AO3 (which can be slow). Some networks, Turkish ones among
+    them, cut TLS connections by the site's name; HTTP/3 runs over QUIC, which
+    they let through, so that is tried next, the way a browser does it."""
     req = urllib.request.Request(url, headers={"User-Agent": AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read()
+    except urllib.error.HTTPError:
+        raise
+    except OSError as first:
+        got = fetch_http3(url, timeout)
+        if got is None:
+            raise first
+        code, data = got
+        if code >= 400:
+            raise urllib.error.HTTPError(url, code, "over HTTP/3", None, None)
+        return data
+
+
+def curl_has_http3():
+    try:
+        out = subprocess.run(["curl", "--version"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "HTTP3" in out
+
+
+def fetch_http3(url, timeout=60):
+    """(status, body) over HTTP/3 with curl, or None when that does not work either."""
+    if not curl_has_http3():
+        return None
+    try:
+        done = subprocess.run(["curl", "--http3-only", "-sSL", "--max-time", str(timeout), "-A", AGENT,
+                               "-w", "\n%{http_code}", url], capture_output=True, timeout=timeout + 5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    body, _, code = done.stdout.rpartition(b"\n")
+    if done.returncode != 0 or not code.strip().isdigit() or int(code) == 0:
+        return None
+    return int(code), body
 
 
 def ao3_download_link(page_html):

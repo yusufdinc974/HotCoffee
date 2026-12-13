@@ -2807,8 +2807,13 @@ def cmd_read(args):
         except ValueError as e:
             sys.exit(str(e))
         except OSError as e:
-            sys.exit("AO3 could not be reached from this network (" + str(getattr(e, "reason", e))[:80]
-                     + "). If it is blocked here, switch the VPN on (Super + I) and try again.")
+            code = getattr(e, "code", None)
+            if code in (429, 502, 503, 504):
+                sys.exit("AO3 is busy right now. Try again in a few minutes.")
+            if code == 404:
+                sys.exit("AO3 has no work at that link.")
+            sys.exit(f"AO3 said no ({code}). Try again later." if code else
+                     "Could not reach AO3. Check the link and your connection, then try again.")
         notify("Saved from AO3", path.stem, app="Reading corner")
         print(path)
     elif act == "open":                        # what the built-in reader needs, as JSON

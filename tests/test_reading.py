@@ -80,3 +80,21 @@ class ReadingTest(unittest.TestCase):
             con.commit(); con.close()
             self.assertEqual(reading.zathura_pages(db), {"/a.pdf": 5})
             self.assertEqual(reading.zathura_pages(Path(d) / "none.sqlite"), {})
+
+
+class Ao3FetchTest(unittest.TestCase):
+    """A network that cuts AO3's TLS by name: the page comes over HTTP/3 instead."""
+    def test_falls_back_to_http3(self):
+        from unittest import mock
+        import urllib.error
+        cut = urllib.error.URLError("[SSL: WRONG_VERSION_NUMBER] wrong version number")
+        with mock.patch.object(reading.urllib.request, "urlopen", side_effect=cut):
+            with mock.patch.object(reading, "fetch_http3", return_value=(200, b"<html>ok</html>")):
+                self.assertEqual(reading.fetch("https://archiveofourown.org/works/1"), b"<html>ok</html>")
+            with mock.patch.object(reading, "fetch_http3", return_value=(503, b"slow")):
+                with self.assertRaises(urllib.error.HTTPError) as busy:
+                    reading.fetch("https://archiveofourown.org/works/1")
+                self.assertEqual(busy.exception.code, 503)
+            with mock.patch.object(reading, "fetch_http3", return_value=None):
+                with self.assertRaises(urllib.error.URLError):
+                    reading.fetch("https://archiveofourown.org/works/1")
