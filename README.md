@@ -878,6 +878,9 @@ Balanced, Performance; needs `power-profiles-daemon`), and block sliders for
 the speaker, the microphone and the screen brightness. Click or drag along the
 blocks, or scroll on them.
 
+The mouse wheel over the volume in the bar turns it up or down, 5% a notch
+(Settings > Bar, Volume step); a click mutes it.
+
 The arrow on the Wi-Fi tile lists the networks around you: click one to join
 it (a new one with a lock asks for its password right there), click the one
 you are on to leave it. The Bluetooth arrow lists your devices and looks for

@@ -193,13 +193,7 @@ Grid {
         }
         Label { text: Math.round(vol.level * 100) + (root.vertical ? "" : "%"); color: vol.muted ? Theme.barMuted : Theme.barInk }
         TapHandler { onTapped: if (vol.sink?.audio) vol.sink.audio.muted = !vol.sink.audio.muted }
-        WheelHandler {
-            onWheel: event => {
-                if (!vol.sink?.audio) return
-                const step = event.angleDelta.y > 0 ? 0.05 : -0.05
-                vol.sink.audio.volume = Math.max(0, Math.min(1, vol.sink.audio.volume + step))
-            }
-        }
+        VolumeWheel { sink: vol.sink }
     }
 
     // Battery (hidden on desktops)

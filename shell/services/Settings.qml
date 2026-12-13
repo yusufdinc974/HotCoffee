@@ -19,6 +19,7 @@ Singleton {
     readonly property int barRadius:  bar.radius ?? 0      // square, in the retro look
     readonly property int workspaces: bar.workspaces ?? 9
     readonly property bool clock24h:  bar.clock24h ?? true
+    readonly property int volumeStep: Math.max(1, Math.min(20, bar.volume_step ?? 5))   // % per wheel notch on the bar
     // Bar layout: which edge it sits on and what it looks like there
     readonly property string barPosition: ["top", "bottom", "left", "right"].includes(bar.position) ? bar.position : "top"
     // Media (what is playing) and Games (your library) are windows

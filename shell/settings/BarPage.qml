@@ -8,7 +8,7 @@ Page {
     name: "bar"; icon: ""
     title: "Bar"
     blurb: "Where the bar sits, its shape, and the island in the middle of it."
-    keys: ["bar.position", "bar.shape", "bar.height", "bar.margin", "bar.radius", "bar.workspaces", "bar.clock24h", "bar.tray", "bar.system"]
+    keys: ["bar.position", "bar.shape", "bar.height", "bar.margin", "bar.radius", "bar.workspaces", "bar.volume_step", "bar.clock24h", "bar.tray", "bar.system"]
 
     readonly property int barHeight: Prefs.get("bar.height", 28)
     readonly property int barMargin: Prefs.get("bar.margin", 6)
@@ -156,6 +156,11 @@ Page {
             title: "Workspace dots"
             hint: "How many workspaces the left chip shows."
             Stepper { from: 1; to: 10; value: page.dots; onMoved: v => Prefs.set("bar.workspaces", v) }
+        }
+        SettingRow {
+            title: "Volume step"
+            hint: "How much one turn of the mouse wheel over the bar's volume changes it."
+            Stepper { from: 1; to: 20; implicitWidth: 120; value: Prefs.get("bar.volume_step", 5); label: v => v + "%"; onMoved: v => Prefs.set("bar.volume_step", v) }
         }
         SettingRow {
             title: "24-hour clock"
