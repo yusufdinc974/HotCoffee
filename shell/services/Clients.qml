@@ -56,8 +56,10 @@ Singleton {
         return Quickshell.iconPath(entry?.icon ?? cls, "application-x-executable")
     }
     function focus(address) { Hyprland.dispatch('hl.dsp.focus({ window = "address:' + address + '" })') }
-    function moveTo(address, workspace) {
-        Hyprland.dispatch('hl.dsp.window.move({ workspace = ' + workspace + ', follow = false, window = "address:' + address + '" })')
+    // workspace: a number, or a Hyprland selector such as "emptynm" (the next empty one)
+    function moveTo(address, workspace, follow) {
+        Hyprland.dispatch('hl.dsp.window.move({ workspace = ' + JSON.stringify(workspace) + ', follow = ' + (follow ? "true" : "false")
+                          + ', window = "address:' + address + '" })')
     }
     function goTo(workspace) { Hyprland.dispatch("hl.dsp.focus({ workspace = " + workspace + " })") }
 }

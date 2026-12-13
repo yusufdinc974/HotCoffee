@@ -35,10 +35,15 @@ hl.bind(mod .. " + CTRL + up",    hl.dsp.window.resize({ x = 0,   y = -40, relat
 hl.bind(mod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
 
 -- Workspaces 1-9: plain workspaces, for any windows
-for i = 1, 9 do
-    hl.bind(mod .. " + " .. i,           hl.dsp.focus({ workspace = i }))
-    hl.bind(mod .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))
+-- Key 0 is workspace 10. Sending works for empty workspaces too: Hyprland makes them.
+-- workspaces.follow (Settings > Windows): go along with the window you send, or stay.
+local follow = not (RICE.workspaces and RICE.workspaces.follow == false)
+for i = 1, 10 do
+    hl.bind(mod .. " + " .. (i % 10),           hl.dsp.focus({ workspace = i }))
+    hl.bind(mod .. " + SHIFT + " .. (i % 10),   hl.dsp.window.move({ workspace = i, follow = follow }))
 end
+hl.bind(mod .. " + SHIFT + Space", hl.dsp.window.move({ workspace = "emptynm", follow = follow }), { desc = "Send the window to a new, empty workspace" })
+hl.bind(mod .. " + SHIFT + Tab",   shell("overview", "send"), { desc = "Send the window to a workspace you pick (empty ones too)" })
 hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 

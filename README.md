@@ -455,8 +455,11 @@ preview. Enter copies it again, Ctrl + P pins it, Shift + Delete forgets it.
 ## Overview, notifications and quick settings
 
 **Super + Tab** shows every workspace and its windows; arrows and Enter go
-there, or drag a window to another workspace. **Alt + Tab** switches windows,
-most recent first.
+there, or drag a window to another workspace. **Super + Shift + Tab** opens it
+to send the focused window instead: arrows and Enter, a number, or N for a new
+empty workspace. **Super + Shift + 1…9, 0** sends it straight there, empty
+workspaces included, and **Super + Shift + Space** to the next empty one.
+**Alt + Tab** switches windows, most recent first.
 
 <p align="center">
   <img src="docs/media/overview.webp" alt="The overview and the Alt + Tab switcher" width="100%">
@@ -610,8 +613,10 @@ tweaks go in `~/.config/hypr/user.lua`.
 
 | Keys | Action |
 | --- | --- |
-| Super + 1…9 | Go to workspace 1 to 9 |
-| Super + Shift + 1…9 | Move the window to workspace 1 to 9 |
+| Super + 1…9, 0 | Go to workspace 1 to 10 |
+| Super + Shift + 1…9, 0 | Send the window to workspace 1 to 10, empty or not |
+| Super + Shift + Space | Send the window to a new, empty workspace |
+| Super + Shift + Tab | Send the window to a workspace you pick (empty ones too) |
 | Super + scroll down | Next workspace |
 | Super + scroll up | Previous workspace |
 | Super + S | Show / hide the scratchpad |

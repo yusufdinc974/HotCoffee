@@ -28,7 +28,8 @@ FALLBACK = [  # (pattern in the bind line, what it does) for binds without a des
 ]
 LOOPS = {  # a `for` loop's header -> the rows it makes
     "left": [("Super + arrows", "Focus the window that way"), ("Super + Shift + arrows", "Move the window that way")],
-    "9": [("Super + 1…9", "Go to workspace 1 to 9"), ("Super + Shift + 1…9", "Move the window to workspace 1 to 9")],
+    "10": [("Super + 1…9, 0", "Go to workspace 1 to 10"),
+           ("Super + Shift + 1…9, 0", "Send the window to workspace 1 to 10, empty or not")],
     "4": [("Super + Ctrl + 1…4", "Bring back the snapshot on that key")],
     "focus": [("Super + F2", "Focus mode"), ("Super + F3", "Zen mode"), ("Super + F4", "Meeting mode"),
               ("Super + F5", "Cinema mode"), ("Super + F6", "Gaming mode")],

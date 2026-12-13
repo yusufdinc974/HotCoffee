@@ -9,7 +9,7 @@ Page {
     blurb: "Space, borders and motion of your windows. The desktop reloads a moment after you let go."
     keys: ["snapshots.reuse", "look.scale", "look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.opacity", "look.opacity_inactive",
            "look.shadow", "look.blur", "look.animations", "look.terminal_opacity", "look.blur_strength", "look.backdrop_dim", "look.terminal_padding",
-           "look.terminal_font_size", "look.focus_follows_mouse"]
+           "look.terminal_font_size", "look.focus_follows_mouse", "workspaces.follow"]
 
     readonly property int gapsIn: Prefs.get("look.gaps_in", 0)
     readonly property int gapsOut: Prefs.get("look.gaps_out", 0)
@@ -175,6 +175,15 @@ Page {
                 value: Prefs.get("mode", "normal")
                 onPicked: v => Prefs.set("mode", v)
             }
+        }
+    }
+
+    Section {
+        SettingRow {
+            title: "Go along with a window you send"
+            hint: "Super + Shift + 1\u20139 or 0 sends the window to that workspace, empty or not; Super + Shift + Space to a new empty one; Super + Shift + Tab lets you pick. On: you go with it. Off: you stay here."
+            line: false
+            Toggle { on: Prefs.get("workspaces.follow", true); onToggled: v => Prefs.set("workspaces.follow", v) }
         }
     }
 
