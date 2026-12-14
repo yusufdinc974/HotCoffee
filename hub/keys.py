@@ -9,6 +9,7 @@ from pathlib import Path
 GROUP_NAMES = {  # a section comment in binds.lua -> its heading on the sheet
     "Apps": "Apps", "Windows": "Windows", "Focus, move and resize with arrows": "Windows",
     "Workspaces 1-9: plain workspaces, for any windows": "Workspaces", "Scratchpad": "Workspaces",
+    "Test runs: Godot games started by Claude (or by you) open here, out of the way.": "Workspaces",
     "Mouse": "Windows", "Rice": "HotCoffee", "Screenshots: region, and whole screen": "Screenshots",
     "Session": "Session", "Laptop keys": "Laptop keys",
 }

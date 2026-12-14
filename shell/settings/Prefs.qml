@@ -33,7 +33,7 @@ Singleton {
     }
 
     // These make Hyprland reload, which is heavy: wait until a drag has settled.
-    function heavy(keys) { return keys.some(k => ["look", "keyboard", "apps", "theme", "workspaces"].includes(k.split(".")[0])) }
+    function heavy(keys) { return keys.some(k => ["look", "keyboard", "apps", "theme", "workspaces", "tests"].includes(k.split(".")[0])) }
 
     function set(key, value) {
         const next = Object.assign({}, pending)

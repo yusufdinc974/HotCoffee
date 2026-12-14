@@ -51,6 +51,11 @@ hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mod .. " + S",         hl.dsp.workspace.toggle_special("scratch"))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:scratch" }))
 
+-- Test runs: Godot games started by Claude (or by you) open here, out of the way.
+-- tests.place (Settings > Windows): drawer (a hidden workspace), a numbered workspace, or off.
+hl.bind(mod .. " + D",         hl.dsp.workspace.toggle_special("tests"), { desc = "Show / hide the test runs drawer" })
+hl.bind(mod .. " + SHIFT + D", hl.dsp.window.move({ workspace = "special:tests", follow = false }), { desc = "Send the window to the test runs drawer" })
+
 -- Mouse
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })

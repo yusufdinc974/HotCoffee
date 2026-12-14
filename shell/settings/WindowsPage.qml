@@ -9,7 +9,7 @@ Page {
     blurb: "Space, borders and motion of your windows. The desktop reloads a moment after you let go."
     keys: ["snapshots.reuse", "look.scale", "look.gaps_in", "look.gaps_out", "look.border", "look.rounding", "look.opacity", "look.opacity_inactive",
            "look.shadow", "look.blur", "look.animations", "look.terminal_opacity", "look.blur_strength", "look.backdrop_dim", "look.terminal_padding",
-           "look.terminal_font_size", "look.focus_follows_mouse", "workspaces.follow"]
+           "look.terminal_font_size", "look.focus_follows_mouse", "workspaces.follow", "tests.place", "tests.workspace"]
 
     readonly property int gapsIn: Prefs.get("look.gaps_in", 0)
     readonly property int gapsOut: Prefs.get("look.gaps_out", 0)
@@ -26,6 +26,7 @@ Page {
     readonly property int rounding: Prefs.get("look.rounding", 0)
     readonly property bool blur: Prefs.get("look.blur", false)
     readonly property bool animations: Prefs.get("look.animations", true)
+    readonly property string testsPlace: Prefs.get("tests.place", "drawer")
 
     // Two windows on a small screen, with the real gaps, border and corners
     Rectangle {
@@ -184,6 +185,27 @@ Page {
             hint: "Super + Shift + 1\u20139 or 0 sends the window to that workspace, empty or not; Super + Shift + Space to a new empty one; Super + Shift + Tab lets you pick. On: you go with it. Off: you stay here."
             line: false
             Toggle { on: Prefs.get("workspaces.follow", true); onToggled: v => Prefs.set("workspaces.follow", v) }
+        }
+    }
+
+    // Godot games started for a test (by Claude, or F5 in the editor) open out of the way
+    Section {
+        SettingRow {
+            title: "Where test runs open"
+            hint: "Godot games started for a test, by Claude or by you. They never take the keys or jump in front. Drawer: a hidden workspace, Super + D shows it. Off: they open where you are."
+            line: page.testsPlace === "workspace"
+            Segmented {
+                model: [{ value: "drawer", label: "Drawer" }, { value: "workspace", label: "Workspace" }, { value: "off", label: "Off" }]
+                value: page.testsPlace
+                onPicked: v => Prefs.set("tests.place", v)
+            }
+        }
+        SettingRow {
+            visible: page.testsPlace === "workspace"
+            title: "Test runs workspace"
+            hint: "The numbered workspace they open on. Super + that number takes you there."
+            line: false
+            Stepper { from: 1; to: 10; value: Prefs.get("tests.workspace", 9); onMoved: v => Prefs.set("tests.workspace", v) }
         }
     }
 

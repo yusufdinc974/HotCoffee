@@ -621,6 +621,8 @@ tweaks go in `~/.config/hypr/user.lua`.
 | Super + scroll up | Previous workspace |
 | Super + S | Show / hide the scratchpad |
 | Super + Shift + S | Send the window to the scratchpad |
+| Super + D | Show / hide the test runs drawer |
+| Super + Shift + D | Send the window to the test runs drawer |
 
 **HotCoffee**
 
