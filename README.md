@@ -483,7 +483,9 @@ disturb and quiet hours. Volume and brightness show a small pill.
 
 **Super + I**: Wi-Fi, Bluetooth, do not disturb, night light, keep awake,
 VPN, the microphone, the power profile, and sliders for sound and brightness.
-The arrows on a tile list networks and devices to join or pair.
+The arrows on a tile list networks and devices to join or pair. Under
+**Apps**, every app that plays sound gets its own slider and mute; a right
+click on the bar's volume goes straight there (`hotcoffee quick apps`).
 
 <img src="docs/media/quick-settings.png" alt="Quick settings" width="100%">
 </td>

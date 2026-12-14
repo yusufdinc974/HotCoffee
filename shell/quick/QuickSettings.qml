@@ -46,6 +46,8 @@ PanelWindow {
         function open(): void   { win.open() }
         function close(): void  { win.close() }
         function page(name: string): void { win.open(); win.page = name }
+        // straight to the app sliders (a right click on the bar's volume)
+        function apps(): void { win.open(); win.focusApps() }
     }
 
     // ---------- what it shows ----------
@@ -57,6 +59,50 @@ PanelWindow {
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
     PwObjectTracker { objects: [win.sink, win.source] }
+
+    // ---------- apps playing sound: one slider each ----------
+    // PipeWire playback streams. WirePlumber remembers each app's level for next time.
+    readonly property var appStreams: Pipewire.nodes.values
+        .filter(n => n.audio && n.isStream && n.isSink)      // (properties only fill in once tracked)
+    // in the order they started: sorting by name would rebuild the sliders (and drop the
+    // keyboard focus) each time an app's details come in. If a rebuild still happens
+    // (an app starts or stops), the slider that had the keys gets them back.
+    property int appKeys: -1
+    PwObjectTracker { objects: win.shown ? win.appStreams : [] }
+    function appProp(n, key) { return n.properties?.[key] ?? "" }
+    function appName(n) {
+        const name = appProp(n, "application.name") || appProp(n, "application.process.binary")
+                  || n.description || n.nickname || n.name || "An app"
+        return name.charAt(0).toUpperCase() + name.slice(1)
+    }
+    // what it plays: the song or tab title, if it says something more than its own name
+    function appPlaying(n) {
+        const what = appProp(n, "media.name")
+        const plain = ["playback", "audio stream", "audiostream", "output", "simple dsp", "playstream", "audio", "sound"]
+        if (what === "" || plain.includes(what.toLowerCase()) || what.toLowerCase() === appName(n).toLowerCase()) return ""
+        return what
+    }
+    function appGlyph(n) {
+        const id = (appProp(n, "application.process.binary") + " " + appProp(n, "application.name") + " " + appProp(n, "application.icon-name")).toLowerCase()
+        const known = [
+            ["firefox", 0xf269], ["librewolf", 0xf269], ["zen", 0xf269],
+            ["chrom", 0xf268], ["brave", 0xf268], ["vivaldi", 0xf268],
+            ["spotify", 0xf1bc], ["youtube", 0xf16a],
+            ["discord", 0xf066f], ["vesktop", 0xf066f], ["webcord", 0xf066f],
+            ["steam", 0xf1b6], ["godot", 0xf11b], ["game", 0xf11b],
+            ["mpv", 0xf04b], ["vlc", 0xf03d], ["celluloid", 0xf03d], ["showtime", 0xf008],
+            ["kitty", 0xf120], ["foot", 0xf120], ["alacritty", 0xf120],
+            ["paplay", 0xf0f3], ["pw-play", 0xf0f3], ["canberra", 0xf0f3], ["quickshell", 0xf0f3]
+        ]
+        for (const k of known) if (id.includes(k[0])) return String.fromCodePoint(k[1])
+        return ""
+    }
+    function focusApps() {
+        Qt.callLater(() => {
+            const first = appRep.itemAt(0)
+            if (first) first.forceActiveFocus()
+        })
+    }
 
     // Scan only while a list is open
     Binding { when: win.shown && win.page === "wifi" && win.wifi !== null; target: win.wifi; property: "scannerEnabled"; value: true }
@@ -185,54 +231,76 @@ PanelWindow {
         }
     }
 
-    // A slider line: glyph (click: mute), the meter, a percent, and the device name (click: pick another)
-    component Level: Column {
+    // A slider line: glyph (click: mute), an optional name, the meter, a percent, and a
+    // line under it: the device (click: pick another), or for an app what it is playing.
+    component Level: Item {
         id: lvl
         property string glyph
+        property string name: ""          // an app's name, left of the meter
         property real value: 0
         property bool muted: false
         property string device: ""
+        property bool pickable: true      // the line under it opens the device list
         signal moved(real value)
         signal glyphClicked()
         signal deviceClicked()
         width: parent.width
-        spacing: 4
-        // Keys: Left and Right change it, Enter mutes, D picks the device
+        height: levelCol.implicitHeight
+        // Keys: Left and Right change it (by the bar's volume step), Home is silent, End full,
+        // Enter or M mutes, D picks the device. Up and Down stay with the panel: they move
+        // to the slider above or below.
         activeFocusOnTab: true
         Keys.onPressed: event => {
             const k = event.key
-            if (k === Qt.Key_Left || k === Qt.Key_Down) lvl.moved(Math.max(0, lvl.value - 0.05))
-            else if (k === Qt.Key_Right || k === Qt.Key_Up) lvl.moved(Math.min(1, lvl.value + 0.05))
+            const step = Settings.volumeStep / 100
+            if (k === Qt.Key_Left || k === Qt.Key_Minus) lvl.moved(Math.max(0, Math.round((lvl.value - step) * 100) / 100))
+            else if (k === Qt.Key_Right || k === Qt.Key_Plus || k === Qt.Key_Equal) lvl.moved(Math.min(1, Math.round((lvl.value + step) * 100) / 100))
+            else if (k === Qt.Key_Home) lvl.moved(0)
+            else if (k === Qt.Key_End) lvl.moved(1)
             else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space || k === Qt.Key_M) lvl.glyphClicked()
-            else if (k === Qt.Key_D && lvl.device !== "") lvl.deviceClicked()
+            else if (k === Qt.Key_D && lvl.device !== "" && lvl.pickable) lvl.deviceClicked()
             else return
             event.accepted = true
         }
-        FocusRing {}
-        Row {
-            width: parent.width
-            spacing: 8
-            Glyph {
-                width: 20; anchors.verticalCenter: parent.verticalCenter
-                text: lvl.glyph; color: lvl.muted ? Theme.muted : Theme.ink
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: lvl.glyphClicked() }
+        // The ring sits on the slider's own edges left and right (the panel clips anything
+        // wider), and a little above and below. Outside the column: in it, it would count
+        // in the height.
+        FocusRing { x: 0; y: -4; width: lvl.width; height: lvl.height + 8 }
+        Column {
+            id: levelCol
+            x: 6; width: parent.width - 12
+            spacing: 4
+            Row {
+                width: parent.width
+                spacing: 8
+                Glyph {
+                    width: 20; anchors.verticalCenter: parent.verticalCenter
+                    text: lvl.glyph; color: lvl.muted ? Theme.muted : Theme.ink
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: lvl.glyphClicked() }
+                }
+                Words {
+                    visible: lvl.name !== ""
+                    width: visible ? 92 : 0; anchors.verticalCenter: parent.verticalCenter
+                    text: lvl.name; font.weight: Font.DemiBold
+                    color: lvl.muted ? Theme.muted : Theme.ink
+                }
+                Meter {
+                    width: parent.width - 20 - 40 - 16 - (lvl.name !== "" ? 100 : 0); anchors.verticalCenter: parent.verticalCenter
+                    value: lvl.value; muted: lvl.muted
+                    onMoved: v => lvl.moved(v)
+                }
+                Words { width: 40; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter
+                        text: lvl.muted ? "off" : Math.round(lvl.value * 100) + "%"; font.family: Theme.monoFont }
             }
-            Meter {
-                width: parent.width - 20 - 40 - 16; anchors.verticalCenter: parent.verticalCenter
-                value: lvl.value; muted: lvl.muted
-                onMoved: v => lvl.moved(v)
+            Words {
+                visible: lvl.device !== ""
+                x: 28; width: parent.width - 28
+                text: lvl.device + (lvl.pickable ? "  " : "")
+                font.pixelSize: 10; color: Theme.muted
+                HoverHandler { enabled: lvl.pickable; cursorShape: Qt.PointingHandCursor }
+                TapHandler { enabled: lvl.pickable; onTapped: lvl.deviceClicked() }
             }
-            Words { width: 40; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter
-                    text: lvl.muted ? "off" : Math.round(lvl.value * 100) + "%"; font.family: Theme.monoFont }
-        }
-        Words {
-            visible: lvl.device !== ""
-            x: 28; width: parent.width - 28
-            text: lvl.device + "  "
-            font.pixelSize: 10; color: Theme.muted
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: lvl.deviceClicked() }
         }
     }
 
@@ -422,6 +490,7 @@ PanelWindow {
                 onGlyphClicked: if (win.sink?.audio) win.sink.audio.muted = !win.sink.audio.muted
                 onDeviceClicked: win.page = "out"
             }
+
             Level {
                 glyph: (win.source?.audio?.muted ?? false) ? "" : ""
                 value: win.source?.audio?.volume ?? 0
@@ -436,6 +505,66 @@ PanelWindow {
                 glyph: ""
                 value: Math.max(0, light.level)
                 onMoved: v => light.set(Math.max(0.05, v))
+            }
+            // Each app that plays sound gets its own slider (Settings > Bar > Apps in quick settings)
+            Rectangle { visible: appsBox.visible; width: parent.width; height: Theme.line; color: Theme.ink; opacity: 0.4 }
+            Column {
+                id: appsBox
+                visible: Settings.soundApps && win.appStreams.length > 0
+                width: parent.width
+                spacing: 6
+                Words {
+                    text: "APPS"
+                    font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1
+                    color: Theme.muted
+                }
+                Flickable {
+                    id: appFlick
+                    width: parent.width
+                    // as tall as the first few sliders (Settings > Bar), then it scrolls
+                    readonly property var shownRow: appRep.count > Settings.soundAppRows ? appRep.itemAt(Settings.soundAppRows - 1) : null
+                    height: shownRow ? shownRow.y + shownRow.height + 8 : appCol.implicitHeight
+                    contentHeight: appCol.implicitHeight
+                    clip: true
+                    interactive: contentHeight > height
+                    boundsBehavior: Flickable.StopAtBounds
+                    Column {
+                        id: appCol
+                        width: parent.width
+                        spacing: 6
+                        topPadding: 6; bottomPadding: 6
+                        Repeater {
+                            id: appRep
+                            model: win.appStreams
+                            Level {
+                                id: appLevel
+                                required property var modelData
+                                required property int index
+                                // Up and Down walk the app sliders themselves (the panel's
+                                // spatial arrows do not reach rows in a scrolled list well);
+                                // past the first or last one the panel takes over.
+                                function step(by) {
+                                    const next = appRep.itemAt(index + by)
+                                    if (!next) return false
+                                    next.forceActiveFocus(); return true
+                                }
+                                Keys.onUpPressed: event => { event.accepted = step(-1) }
+                                Keys.onDownPressed: event => { event.accepted = step(1) }
+                                width: appCol.width
+                                glyph: modelData.audio?.muted ? "" : win.appGlyph(modelData)
+                                name: win.appName(modelData)
+                                value: modelData.audio?.volume ?? 0
+                                muted: modelData.audio?.muted ?? false
+                                device: win.appPlaying(modelData)
+                                pickable: false
+                                onMoved: v => { if (modelData.audio) { modelData.audio.muted = false; modelData.audio.volume = v } }
+                                onGlyphClicked: if (modelData.audio) modelData.audio.muted = !modelData.audio.muted
+                                Component.onDestruction: if (activeFocus) win.appKeys = modelData.id
+                                Component.onCompleted: if (win.appKeys === modelData.id) { win.appKeys = -1; Qt.callLater(forceActiveFocus) }
+                            }
+                        }
+                    }
+                }
             }
 
             Rectangle { width: parent.width; height: Theme.line; color: Theme.ink; opacity: 0.4 }

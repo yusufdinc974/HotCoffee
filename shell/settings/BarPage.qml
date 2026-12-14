@@ -8,7 +8,7 @@ Page {
     name: "bar"; icon: ""
     title: "Bar"
     blurb: "Where the bar sits, its shape, and the island in the middle of it."
-    keys: ["bar.position", "bar.shape", "bar.height", "bar.margin", "bar.radius", "bar.workspaces", "bar.volume_step", "bar.clock24h", "bar.tray", "bar.system"]
+    keys: ["bar.position", "bar.shape", "bar.height", "bar.margin", "bar.radius", "bar.workspaces", "bar.volume_step", "sound.apps", "sound.app_rows", "bar.clock24h", "bar.tray", "bar.system"]
 
     readonly property int barHeight: Prefs.get("bar.height", 28)
     readonly property int barMargin: Prefs.get("bar.margin", 6)
@@ -161,6 +161,16 @@ Page {
             title: "Volume step"
             hint: "How much one turn of the mouse wheel over the bar's volume changes it."
             Stepper { from: 1; to: 20; implicitWidth: 120; value: Prefs.get("bar.volume_step", 5); label: v => v + "%"; onMoved: v => Prefs.set("bar.volume_step", v) }
+        }
+        SettingRow {
+            title: "Apps in quick settings"
+            hint: "A volume slider for each app playing sound, under the speakers (Super + I, or a right click on the bar's volume)."
+            Toggle { on: Prefs.get("sound.apps", true); onToggled: v => Prefs.set("sound.apps", v) }
+        }
+        SettingRow {
+            title: "App sliders before scrolling"
+            hint: "With more apps playing than this, the list scrolls."
+            Stepper { from: 2; to: 10; implicitWidth: 120; value: Prefs.get("sound.app_rows", 4); onMoved: v => Prefs.set("sound.app_rows", v) }
         }
         SettingRow {
             title: "24-hour clock"

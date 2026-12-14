@@ -179,7 +179,7 @@ Grid {
         TapHandler { onTapped: Quickshell.execDetached([Theme.riceId, "quick", "toggle"]) }
     }
 
-    // Volume: scroll to change, click to mute
+    // Volume: scroll to change, click to mute, right click for each app's volume
     Group {
         id: vol
         visible: root.has("vol")
@@ -193,6 +193,7 @@ Grid {
         }
         Label { text: Math.round(vol.level * 100) + (root.vertical ? "" : "%"); color: vol.muted ? Theme.barMuted : Theme.barInk }
         TapHandler { onTapped: if (vol.sink?.audio) vol.sink.audio.muted = !vol.sink.audio.muted }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: Quickshell.execDetached([Theme.riceId, "quick", "apps"]) }   // each app's volume
         VolumeWheel { sink: vol.sink }
     }
 

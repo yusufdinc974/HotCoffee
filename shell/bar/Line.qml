@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
@@ -82,6 +83,7 @@ Rectangle {
                 Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             }
             TapHandler { onTapped: if (vol.sink?.audio) vol.sink.audio.muted = !vol.sink.audio.muted }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: Quickshell.execDetached([Theme.riceId, "quick", "apps"]) }   // each app's volume
             VolumeWheel { sink: vol.sink }
         }
         Dash {

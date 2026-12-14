@@ -20,6 +20,10 @@ Singleton {
     readonly property int workspaces: bar.workspaces ?? 9
     readonly property bool clock24h:  bar.clock24h ?? true
     readonly property int volumeStep: Math.max(1, Math.min(20, bar.volume_step ?? 5))   // % per wheel notch on the bar
+    // Sound by app: a slider for each app playing sound, in Quick settings
+    readonly property var sound: all.sound ?? ({})
+    readonly property bool soundApps: sound.apps ?? true
+    readonly property int soundAppRows: Math.max(2, Math.min(10, sound.app_rows ?? 4))   // shown before it scrolls
     // Bar layout: which edge it sits on and what it looks like there
     readonly property string barPosition: ["top", "bottom", "left", "right"].includes(bar.position) ? bar.position : "top"
     // Media (what is playing) and Games (your library) are windows

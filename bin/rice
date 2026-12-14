@@ -1102,8 +1102,8 @@ def cmd_awake(args):
 
 
 def cmd_quick(args):
-    """Quick settings: toggle | open | close, or straight to a list: wifi | bt | vpn | out | in."""
-    call = [args.action] if args.action in ("toggle", "open", "close") else ["page", args.action]
+    """Quick settings: toggle | open | close | apps (the per-app volume sliders), or a list: wifi | bt | vpn | out | in."""
+    call = [args.action] if args.action in ("toggle", "open", "close", "apps") else ["page", args.action]
     subprocess.run(["qs", "-p", str(SHELL_DIR), "ipc", "call", "quick", *call], capture_output=True)
 
 
@@ -3323,7 +3323,7 @@ def main():
     music.add_argument("action", choices=["on", "off", "toggle", "status", "demo"], nargs="?", default="toggle")
     music.set_defaults(func=cmd_music)
     quick = sub.add_parser("quick", help="open or close quick settings (Wi-Fi, Bluetooth, sound, night light...)")
-    quick.add_argument("action", choices=["toggle", "open", "close", "wifi", "bt", "vpn", "out", "in"], nargs="?", default="toggle")
+    quick.add_argument("action", choices=["toggle", "open", "close", "apps", "wifi", "bt", "vpn", "out", "in"], nargs="?", default="toggle")
     quick.set_defaults(func=cmd_quick)
     lock = sub.add_parser("lock", help="lock the screen: watch shows the agents board, plain the clock")
     lock.add_argument("view", choices=["watch", "plain", "auto"], nargs="?")
